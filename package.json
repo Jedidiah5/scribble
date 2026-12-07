@@ -12,7 +12,8 @@
     "gen:types": "node scripts/gen-db-types.mjs",
     "import:cofid": "tsx --env-file=.env.local scripts/import-cofid.ts",
     "import:wafct": "tsx --env-file=.env.local scripts/import-wafct.ts",
-    "seed:nigerian": "tsx --env-file=.env.local scripts/seed-nigerian-foods.ts"
+    "seed:nigerian": "tsx --env-file=.env.local scripts/seed-nigerian-foods.ts",
+    "seed:recipes": "tsx --env-file=.env.local scripts/seed-nigerian-recipes.ts"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",
