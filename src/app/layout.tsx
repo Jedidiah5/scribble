@@ -23,6 +23,22 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Scribble",
   description: "Eat. Lift. Scribble.",
+  applicationName: "Scribble",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Scribble",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport = {
+  themeColor: "#C8402B",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover" as const,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
