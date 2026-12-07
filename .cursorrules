@@ -1,0 +1,59 @@
+# Scribble: rules for Cursor
+
+Read CONTEXT.md before every task. It is the source of truth. If a request conflicts with it, stop and ask.
+
+## Git workflow (mandatory, never skip)
+
+### Branches
+- `main` is production (Vercel production deploy). Never commit to `main` directly after the first scaffold commit.
+- `dev` is where all work happens (Vercel preview deploy).
+- Setup, once:
+  1. Initialise the repo on `main` with the bare scaffold (Next.js + TypeScript + Tailwind, README, .gitignore, .env.example, CONTEXT.md, .cursorrules). Commit: `chore: initial scaffold`.
+  2. Tag it `v0.0.0`.
+  3. Create `dev` from `main` and switch to it: `git checkout -b dev`.
+  4. Push both branches.
+- Before starting any task, run `git branch --show-current`. If it is not `dev`, switch to `dev` first.
+
+### Commit after every step
+- Each milestone in CONTEXT.md is split into small steps. **Commit after each step**, not just at the end of the milestone. One logical change per commit.
+- Typical steps that each get their own commit: add a dependency, add a migration, add a type or schema, add a lib function, add its test, add a component, wire a page, fix lint, update docs.
+- Before every commit:
+  1. `npm run lint` passes.
+  2. `npm run build` passes (or `npx tsc --noEmit` for small non-UI steps).
+  3. Tests pass if any exist for the touched area.
+  4. `git status` shows no secrets, no `.env` files, no build output.
+- Commit message format (Conventional Commits), with the milestone in brackets:
+  - `feat(food): add local food search by name and alias [M6]`
+  - `fix(train): keep rest timer correct after screen lock [M11]`
+  - `chore(db): add food_logs migration with RLS [M3]`
+  - Types: feat, fix, chore, refactor, test, docs, style, perf.
+- Push `dev` after every commit.
+- At the end of a milestone, make a final commit `chore(milestone): complete M<n> - <name>` and list what was done in the commit body.
+
+### Merging to main
+- Only at the end of a phase (Phase 0, 1, 2...), and **only when Enesi explicitly says to merge**.
+- Steps: make sure `dev` builds and passes, then `git checkout main && git merge --no-ff dev -m "release: phase <n> - <name>"`, tag `v0.<n>.0`, push `main` and tags, switch back to `dev`.
+
+### Safety
+- Never force-push. Never rewrite history on `dev` or `main` (no rebase -i, no reset --hard on pushed commits).
+- To undo something, use `git revert <sha>` so history stays readable.
+- Never commit secrets. If one is committed by mistake, stop and tell Enesi immediately.
+
+## Code rules
+- TypeScript strict. No `any` without a comment explaining why.
+- Validate every API input and every external API response with zod.
+- Server-only code (service role key, USDA key) lives in route handlers or server actions under `src/lib/supabase/admin.ts` and is never imported by client components.
+- Every new table gets RLS in the same migration that creates it.
+- IDs for user-created rows are generated on the client (`crypto.randomUUID()`).
+- All writes from the UI go through the Dexie outbox (`src/lib/db/sync.ts`), never straight to Supabase, once M17 lands. Until then, write through a single `saveX()` function per entity so it is easy to switch.
+- Food logs copy kcal and macros at log time.
+- Never call Open Food Facts for type-ahead search. Debounce barcode lookups.
+- Keep components small. One feature per folder.
+- Use the design tokens and fonts in CONTEXT.md section 10. Never use acid green. Never rotate numbers, inputs or the set table.
+- Accessibility: real buttons and labels, 44 px touch targets, 4.5:1 contrast.
+
+## Working style
+- Before coding a milestone, write a short plan of its steps in the chat, then do them one by one, committing after each.
+- If something in CONTEXT.md looks wrong or missing, say so instead of guessing.
+- Do not add dependencies that are not in CONTEXT.md without explaining why in the commit body.
+- Do not build anything listed as out of scope.
