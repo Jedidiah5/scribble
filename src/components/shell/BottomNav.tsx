@@ -3,15 +3,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const tabs = [
-  { href: "/today", label: "Today" },
-  { href: "/food", label: "Food" },
-  { href: "/train", label: "Train" },
-  { href: "/me", label: "Me" },
+const allTabs = [
+  { href: "/today", label: "Today", key: "today" },
+  { href: "/food", label: "Food", key: "food" },
+  { href: "/train", label: "Train", key: "gym" },
+  { href: "/me", label: "Me", key: "me" },
 ] as const;
 
-export function BottomNav() {
+function orderTabs(useFor: string | null | undefined) {
+  if (useFor === "food") {
+    return [allTabs[0], allTabs[1], allTabs[2], allTabs[3]];
+  }
+  if (useFor === "gym") {
+    return [allTabs[0], allTabs[2], allTabs[1], allTabs[3]];
+  }
+  return [...allTabs];
+}
+
+export function BottomNav({ useFor }: { useFor?: string | null }) {
   const pathname = usePathname();
+  const tabs = orderTabs(useFor);
 
   return (
     <nav
