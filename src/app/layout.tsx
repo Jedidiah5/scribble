@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo_Black, Caveat, IBM_Plex_Mono } from "next/font/google";
+import { SerwistProvider } from "@/components/pwa/SerwistProvider";
 import "./globals.css";
 
 const caveat = Caveat({
@@ -61,7 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${caveat.variable} ${archivoBlack.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans text-ink">
-        {children}
+        <SerwistProvider>{children}</SerwistProvider>
       </body>
     </html>
   );
