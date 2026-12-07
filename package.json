@@ -10,7 +10,8 @@
     "create-invite": "tsx --env-file=.env.local scripts/create-invite.ts",
     "test:rls": "node --test scripts/rls-food-logs.test.mjs",
     "gen:types": "node scripts/gen-db-types.mjs",
-    "import:cofid": "tsx --env-file=.env.local scripts/import-cofid.ts"
+    "import:cofid": "tsx --env-file=.env.local scripts/import-cofid.ts",
+    "import:wafct": "tsx --env-file=.env.local scripts/import-wafct.ts"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",
