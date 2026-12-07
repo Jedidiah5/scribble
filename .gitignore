@@ -40,3 +40,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Serwist (built output)
+public/sw*
+public/swe-worker*
+
+# Local food composition Excel downloads (CoFID / WAFCT)
+/data/
+
+.vercel
+.env*

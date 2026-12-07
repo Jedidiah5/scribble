@@ -1,0 +1,18 @@
+export default function TodayPage() {
+  return (
+    <section className="flex flex-1 flex-col gap-4">
+      <header>
+        <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
+          Today
+        </p>
+        <h1 className="mt-1 font-display text-4xl text-ink">Dashboard</h1>
+      </header>
+      <div className="rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[3px_3px_0_0_var(--ink)]">
+        <p className="font-hand text-2xl text-pen">Coming soon.</p>
+        <p className="mt-2 font-sans text-sm text-muted">
+          Food, training and calories left will live here.
+        </p>
+      </div>
+    </section>
+  );
+}
