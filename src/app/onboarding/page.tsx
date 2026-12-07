@@ -1,9 +1,13 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function OnboardingPage() {
+/** Onboarding reads the session — allowed to block. */
+export const instant = false;
+
+async function OnboardingGate() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -30,5 +34,19 @@ export default async function OnboardingPage() {
       </p>
       <OnboardingWizard />
     </main>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-full flex-1 items-center justify-center p-4 font-sans text-sm text-muted">
+          Loading…
+        </main>
+      }
+    >
+      <OnboardingGate />
+    </Suspense>
   );
 }

@@ -1,4 +1,8 @@
+import { Suspense } from "react";
+
 import { createClient } from "@/lib/supabase/server";
+
+export const instant = false;
 
 function Card({
   title,
@@ -21,7 +25,7 @@ function Card({
   );
 }
 
-export default async function TodayPage() {
+async function TodayContent() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -85,5 +89,17 @@ export default async function TodayPage() {
         body="Diary totals land here in the food MVP."
       />
     </section>
+  );
+}
+
+export default function TodayPage() {
+  return (
+    <Suspense
+      fallback={
+        <p className="font-sans text-sm text-muted">Loading today…</p>
+      }
+    >
+      <TodayContent />
+    </Suspense>
   );
 }
