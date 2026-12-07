@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build && serwist build serwist.config.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "create-invite": "tsx --env-file=.env.local scripts/create-invite.ts"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",
@@ -30,6 +31,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
