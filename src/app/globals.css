@@ -11,6 +11,8 @@
   --note: #f6de7a;
   --tape-pink: rgba(240, 170, 182, 0.75);
   --tape-blue: rgba(160, 190, 215, 0.7);
+  --grid-line: rgba(31, 27, 22, 0.06);
+  --border-ink: 1.5px solid var(--ink);
 }
 
 @theme inline {
@@ -31,8 +33,42 @@
   --font-mono: var(--font-ibm-plex-mono);
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
 body {
-  background: var(--paper);
+  min-height: 100%;
+  margin: 0;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 18px 18px;
   color: var(--ink);
   font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tomato);
+  outline-offset: 2px;
 }
