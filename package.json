@@ -9,7 +9,8 @@
     "lint": "eslint",
     "create-invite": "tsx --env-file=.env.local scripts/create-invite.ts",
     "test:rls": "node --test scripts/rls-food-logs.test.mjs",
-    "gen:types": "node scripts/gen-db-types.mjs"
+    "gen:types": "node scripts/gen-db-types.mjs",
+    "import:cofid": "tsx --env-file=.env.local scripts/import-cofid.ts"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",
@@ -34,6 +35,7 @@
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "xlsx": "^0.18.5"
   }
 }
