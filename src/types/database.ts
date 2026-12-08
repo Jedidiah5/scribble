@@ -288,6 +288,86 @@ export type Database = {
           },
         ]
       }
+      food_combo_items: {
+        Row: {
+          combo_id: string
+          created_at: string
+          deleted_at: string | null
+          food_id: string
+          grams: number
+          id: string
+          portion_label: string | null
+          position: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          combo_id: string
+          created_at?: string
+          deleted_at?: string | null
+          food_id: string
+          grams: number
+          id?: string
+          portion_label?: string | null
+          position?: number
+          updated_at?: string
+        }
+        Update: {
+          combo_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          food_id?: string
+          grams?: number
+          id?: string
+          portion_label?: string | null
+          position?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_combo_items_combo_id_fkey"
+            columns: ["combo_id"]
+            isOneToOne: false
+            referencedRelation: "food_combos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_combo_items_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_combos: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       food_logs: {
         Row: {
           carbs: number
@@ -615,6 +695,7 @@ export type Database = {
           id: string
           ingredient_food_id: string
           recipe_food_id: string
+          role: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -625,6 +706,7 @@ export type Database = {
           id?: string
           ingredient_food_id: string
           recipe_food_id: string
+          role?: string | null
           updated_at?: string
         }
         Update: {
@@ -634,6 +716,7 @@ export type Database = {
           id?: string
           ingredient_food_id?: string
           recipe_food_id?: string
+          role?: string | null
           updated_at?: string
         }
         Relationships: [
