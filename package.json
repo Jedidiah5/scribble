@@ -15,7 +15,7 @@
     "seed:nigerian": "tsx --env-file=.env.local scripts/seed-nigerian-foods.ts",
     "seed:recipes": "tsx --env-file=.env.local scripts/seed-nigerian-recipes.ts",
     "seed:portions": "tsx --env-file=.env.local scripts/seed-food-portions.ts",
-    "test:nutrition": "tsx --test src/lib/nutrition/*.test.ts",
+    "test:nutrition": "tsx --test src/lib/nutrition/*.test.ts src/lib/food/*.test.ts",
     "test": "npm run test:nutrition"
   },
   "dependencies": {
