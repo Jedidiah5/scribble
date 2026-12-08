@@ -3,8 +3,11 @@
 import { randomUUID } from "@/lib/id";
 import { createClient } from "@/lib/supabase/client";
 import { macrosForGrams } from "./macros";
+import { computeRecipePer100, isOilIngredient } from "./recipe";
+import { fetchRecipeIngredients } from "./save-recipe";
 import { foodLogInputSchema, type FoodLogInput } from "./schemas";
 import type { FoodLogRow, FoodSummary, Meal } from "./types";
+import { fetchPortionsForUser } from "./portions";
 
 export type SaveLogResult =
   | { ok: true; log: FoodLogRow }
@@ -56,7 +59,32 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
   const food = await loadFood(input.foodId);
   if ("error" in food) return { ok: false, error: food.error };
 
-  const macros = macrosForGrams(food, input.grams);
+  let per100 = food;
+  let portionLabel = input.portionLabel ?? null;
+
+  if (food.is_recipe && input.oilLevel && input.oilLevel !== "normal") {
+    try {
+      const ingredients = await fetchRecipeIngredients(food.id);
+      if (ingredients.some(isOilIngredient) && food) {
+        const yieldG =
+          // cooked_yield stored on food — reload if needed
+          (await loadCookedYield(food.id)) ?? 100;
+        const adjusted = computeRecipePer100(
+          ingredients,
+          yieldG,
+          input.oilLevel,
+        );
+        per100 = { ...food, ...adjusted };
+        portionLabel = [portionLabel, `oil:${input.oilLevel}`]
+          .filter(Boolean)
+          .join(" · ");
+      }
+    } catch {
+      // Fall back to stored recipe macros
+    }
+  }
+
+  const macros = macrosForGrams(per100, input.grams);
   const supabase = createClient();
   const {
     data: { user },
@@ -71,7 +99,7 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
     meal: input.meal,
     food_id: input.foodId,
     grams: input.grams,
-    portion_label: input.portionLabel ?? null,
+    portion_label: portionLabel,
     kcal: macros.kcal,
     protein: macros.protein,
     carbs: macros.carbs,
@@ -196,19 +224,15 @@ export async function fetchDayLogs(
 }
 
 export async function fetchPortions(foodId: string) {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("food_portions")
-    .select("id, unit_name, grams, calibrated")
-    .eq("food_id", foodId)
-    .is("deleted_at", null)
-    .order("unit_name");
+  return fetchPortionsForUser(foodId);
+}
 
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((p) => ({
-    id: p.id,
-    unit_name: p.unit_name,
-    grams: Number(p.grams),
-    calibrated: p.calibrated,
-  }));
+async function loadCookedYield(foodId: string): Promise<number | null> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("foods")
+    .select("cooked_yield_g")
+    .eq("id", foodId)
+    .maybeSingle();
+  return data?.cooked_yield_g != null ? Number(data.cooked_yield_g) : null;
 }
