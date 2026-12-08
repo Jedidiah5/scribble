@@ -896,6 +896,40 @@ export type Database = {
           total_workouts: number
         }[]
       }
+      foods_aliases_text: { Args: { aliases: string[] }; Returns: string }
+      search_foods: {
+        Args: { lim?: number; q: string }
+        Returns: {
+          aliases: string[]
+          barcode: string | null
+          brand: string | null
+          carbs_per_100g: number
+          confidence: string
+          cooked_yield_g: number | null
+          created_at: string
+          deleted_at: string | null
+          fat_per_100g: number
+          fibre_per_100g: number
+          id: string
+          is_recipe: boolean
+          kcal_per_100g: number
+          name: string
+          owner_id: string | null
+          protein_per_100g: number
+          region: string
+          source: string
+          source_ref: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "foods"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never
