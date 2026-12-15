@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function MePage() {
   return (
     <section className="flex flex-1 flex-col gap-4">
@@ -13,6 +15,12 @@ export default function MePage() {
           Targets, body metrics and settings will live here.
         </p>
       </div>
+      <Link
+        href="/about"
+        className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold shadow-[2px_2px_0_0_var(--ink)]"
+      >
+        About &amp; data credits
+      </Link>
     </section>
   );
 }
