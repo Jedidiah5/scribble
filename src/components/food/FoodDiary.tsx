@@ -15,6 +15,7 @@ import type { FoodLogRow, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
 import { createClient } from "@/lib/supabase/client";
 import { AddToMeal } from "./AddToMeal";
+import { BarcodeScanFlow } from "./BarcodeScanFlow";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { FoodSearch } from "./FoodSearch";
 import { ManualFoodForm } from "./ManualFoodForm";
@@ -24,6 +25,7 @@ type Mode =
   | { kind: "diary" }
   | { kind: "search"; meal: Meal }
   | { kind: "manual"; meal: Meal }
+  | { kind: "scan"; meal: Meal }
   | { kind: "recipe"; meal: Meal }
   | { kind: "combos"; meal: Meal }
   | {
@@ -84,12 +86,34 @@ export function FoodDiary({
   }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let alive = true;
+    fetchDayLogs(date).then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setError(null);
+      setLogs(result.logs);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [date]);
 
   useEffect(() => {
-    void reloadCombos();
-  }, [reloadCombos]);
+    let alive = true;
+    listCombos()
+      .then((rows) => {
+        if (alive) setCombos(rows);
+      })
+      .catch(() => {
+        if (alive) setCombos([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const dayTotals = useMemo(() => sumMacros(logs), [logs]);
 
@@ -200,6 +224,13 @@ export function FoodDiary({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setMode({ kind: "scan", meal: mode.meal })}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card"
+          >
+            Scan barcode
+          </button>
+          <button
+            type="button"
             onClick={() => setMode({ kind: "recipe", meal: mode.meal })}
             className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
           >
@@ -217,6 +248,20 @@ export function FoodDiary({
           userId={userId}
           onCreateManual={() => setMode({ kind: "manual", meal: mode.meal })}
           onSelect={(food) => setMode({ kind: "add", meal: mode.meal, food })}
+        />
+      </Panel>
+    );
+  }
+
+  if (mode.kind === "scan") {
+    return (
+      <Panel
+        onBack={() => setMode({ kind: "search", meal: mode.meal })}
+        title="Scan barcode"
+      >
+        <BarcodeScanFlow
+          onCancel={() => setMode({ kind: "search", meal: mode.meal })}
+          onFood={(food) => setMode({ kind: "add", meal: mode.meal, food })}
         />
       </Panel>
     );
