@@ -43,6 +43,11 @@ export default function AboutPage() {
             <strong>CoFID</strong> — UK Composition of Foods Integrated Dataset
             for UK generic foods.
           </li>
+          <li>
+            <strong>USDA FoodData Central</strong> — generic US foods via the
+            “Search online” button when local search has no good match (server
+            route only; results are cached after you pick one).
+          </li>
         </ul>
       </div>
 
