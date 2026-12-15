@@ -1,13 +1,17 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { createClient } from "@/lib/supabase/server";
 
-/** Onboarding reads the session — allowed to block. */
+/** Onboarding reads the session — request-time only. */
 export const instant = false;
 
 async function OnboardingGate() {
+  // Exclude this tree from the static prerender shell (auth + any Date reads).
+  await io();
+
   const supabase = await createClient();
   const {
     data: { user },
