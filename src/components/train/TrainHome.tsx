@@ -2,20 +2,29 @@
 
 import { useDeferredValue, useEffect, useState, useTransition } from "react";
 
+import type { ActiveWorkout } from "@/lib/db/dexie";
 import { listExercises } from "@/lib/train/exercises";
 import { installStarterPpl, listRoutines } from "@/lib/train/routines";
+import {
+  getActiveWorkout,
+  startEmptyWorkout,
+  startRoutineWorkout,
+} from "@/lib/train/session";
 import type { ExerciseSummary, RoutineSummary } from "@/lib/train/types";
 import { CustomExerciseForm } from "./CustomExerciseForm";
+import { WorkoutLogger } from "./WorkoutLogger";
 
-type Mode = "home" | "library" | "custom";
+type Mode = "home" | "library" | "custom" | "session";
 
-export function TrainHome() {
+export function TrainHome({ userId }: { userId: string }) {
   const [mode, setMode] = useState<Mode>("home");
+  const [session, setSession] = useState<ActiveWorkout | null>(null);
   const [routines, setRoutines] = useState<RoutineSummary[]>([]);
   const [exercises, setExercises] = useState<ExerciseSummary[]>([]);
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
   const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const reloadRoutines = async () => {
@@ -34,13 +43,24 @@ export function TrainHome() {
       })
       .catch((err) => {
         if (alive) {
-          setError(err instanceof Error ? err.message : "Could not load routines");
+          setError(
+            err instanceof Error ? err.message : "Could not load routines",
+          );
         }
+      });
+    getActiveWorkout(userId)
+      .then((active) => {
+        if (!alive || !active) return;
+        setSession(active);
+        setMode("session");
+      })
+      .catch(() => {
+        /* IndexedDB unavailable */
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     if (mode !== "library") return;
@@ -78,6 +98,53 @@ export function TrainHome() {
       await reloadRoutines();
     });
   };
+
+  const beginEmpty = () => {
+    startTransition(async () => {
+      setError(null);
+      setSummary(null);
+      const w = await startEmptyWorkout(userId);
+      setSession(w);
+      setMode("session");
+    });
+  };
+
+  const beginRoutine = (routine: RoutineSummary) => {
+    startTransition(async () => {
+      setError(null);
+      setSummary(null);
+      try {
+        const w = await startRoutineWorkout(userId, routine);
+        setSession(w);
+        setMode("session");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not start routine");
+      }
+    });
+  };
+
+  if (mode === "session" && session) {
+    return (
+      <WorkoutLogger
+        key={session.id}
+        initial={session}
+        onExit={() => {
+          void getActiveWorkout(userId).then((active) => {
+            setSession(active);
+            setMode("home");
+          });
+        }}
+        onFinished={({ volumeKg, estKcal, durationHours }) => {
+          setSession(null);
+          setMode("home");
+          setSummary(
+            `Finished · ${volumeKg} kg volume · ~${estKcal} kcal · ${Math.round(durationHours * 60)} min`,
+          );
+          void reloadRoutines();
+        }}
+      />
+    );
+  }
 
   if (mode === "custom") {
     return (
@@ -181,26 +248,61 @@ export function TrainHome() {
         </button>
       </header>
 
+      {summary ? (
+        <p className="rounded-sm border-[1.5px] border-ink bg-kraft/35 px-3 py-2 font-sans text-sm font-semibold">
+          {summary}
+        </p>
+      ) : null}
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={beginEmpty}
+          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+        >
+          Start empty workout
+        </button>
+        {session ? (
+          <button
+            type="button"
+            onClick={() => {
+              startTransition(async () => {
+                const active = await getActiveWorkout(userId);
+                if (active) {
+                  setSession(active);
+                  setMode("session");
+                } else {
+                  setSession(null);
+                }
+              });
+            }}
+            className="min-h-11 rounded-sm border-[1.5px] border-tomato bg-card px-3 font-sans text-sm font-semibold text-tomato"
+          >
+            Resume session
+          </button>
+        ) : null}
+      </div>
 
       <div className="rounded-sm border-[1.5px] border-ink bg-kraft/35 p-4 shadow-[3px_3px_0_0_var(--ink)]">
         <h2 className="font-hand text-2xl font-bold text-ink">Routines</h2>
         <p className="mt-1 font-sans text-sm text-muted">
-          Starter Push / Pull / Legs. Logging sessions lands in M11.
+          Install starter PPL, then start a day from the list.
         </p>
         <button
           type="button"
           disabled={pending}
           onClick={addPpl}
-          className="mt-3 min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="mt-3 min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold disabled:opacity-40"
         >
-          {pending ? "Installing…" : "Install starter PPL"}
+          {pending ? "Working…" : "Install starter PPL"}
         </button>
       </div>
 
       {routines.length === 0 ? (
         <p className="font-sans text-sm text-muted">
-          No routines yet. Install starter PPL or wait for the logger in M11.
+          No routines yet. Install starter PPL or start empty.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -209,15 +311,22 @@ export function TrainHome() {
               key={routine.id}
               className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]"
             >
-              <h3 className="font-hand text-2xl font-bold text-ink">
-                {routine.name}
-              </h3>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="font-hand text-2xl font-bold text-ink">
+                  {routine.name}
+                </h3>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => beginRoutine(routine)}
+                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card disabled:opacity-40"
+                >
+                  Start
+                </button>
+              </div>
               <ol className="mt-2 flex flex-col gap-1">
                 {routine.lines.map((line) => (
-                  <li
-                    key={line.id}
-                    className="font-sans text-sm text-ink"
-                  >
+                  <li key={line.id} className="font-sans text-sm text-ink">
                     <span className="font-semibold">
                       {line.exercises?.name ?? "Exercise"}
                     </span>
