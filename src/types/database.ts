@@ -288,6 +288,86 @@ export type Database = {
           },
         ]
       }
+      food_combo_items: {
+        Row: {
+          combo_id: string
+          created_at: string
+          deleted_at: string | null
+          food_id: string
+          grams: number
+          id: string
+          portion_label: string | null
+          position: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          combo_id: string
+          created_at?: string
+          deleted_at?: string | null
+          food_id: string
+          grams: number
+          id?: string
+          portion_label?: string | null
+          position?: number
+          updated_at?: string
+        }
+        Update: {
+          combo_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          food_id?: string
+          grams?: number
+          id?: string
+          portion_label?: string | null
+          position?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_combo_items_combo_id_fkey"
+            columns: ["combo_id"]
+            isOneToOne: false
+            referencedRelation: "food_combos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_combo_items_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_combos: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       food_logs: {
         Row: {
           carbs: number
@@ -615,6 +695,7 @@ export type Database = {
           id: string
           ingredient_food_id: string
           recipe_food_id: string
+          role: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -625,6 +706,7 @@ export type Database = {
           id?: string
           ingredient_food_id: string
           recipe_food_id: string
+          role?: string | null
           updated_at?: string
         }
         Update: {
@@ -634,6 +716,7 @@ export type Database = {
           id?: string
           ingredient_food_id?: string
           recipe_food_id?: string
+          role?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -896,6 +979,40 @@ export type Database = {
           total_workouts: number
         }[]
       }
+      foods_aliases_text: { Args: { aliases: string[] }; Returns: string }
+      search_foods: {
+        Args: { lim?: number; q: string }
+        Returns: {
+          aliases: string[]
+          barcode: string | null
+          brand: string | null
+          carbs_per_100g: number
+          confidence: string
+          cooked_yield_g: number | null
+          created_at: string
+          deleted_at: string | null
+          fat_per_100g: number
+          fibre_per_100g: number
+          id: string
+          is_recipe: boolean
+          kcal_per_100g: number
+          name: string
+          owner_id: string | null
+          protein_per_100g: number
+          region: string
+          source: string
+          source_ref: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "foods"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never

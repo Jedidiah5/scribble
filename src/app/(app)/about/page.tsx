@@ -1,0 +1,67 @@
+import Link from "next/link";
+
+export default function AboutPage() {
+  return (
+    <section className="flex flex-1 flex-col gap-4">
+      <header>
+        <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
+          Scribble
+        </p>
+        <h1 className="mt-1 font-display text-4xl text-ink">About</h1>
+      </header>
+
+      <div className="rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[3px_3px_0_0_var(--ink)]">
+        <h2 className="font-hand text-2xl font-bold text-ink">Data sources</h2>
+        <ul className="mt-3 flex flex-col gap-3 font-sans text-sm text-ink">
+          <li>
+            <strong>Open Food Facts</strong> — packaged product nutrition by
+            barcode, licensed under the{" "}
+            <a
+              href="https://opendatacommons.org/licenses/odbl/"
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open Database License (ODbL)
+            </a>
+            . Contributions welcome at{" "}
+            <a
+              href="https://world.openfoodfacts.org"
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              openfoodfacts.org
+            </a>
+            .
+          </li>
+          <li>
+            <strong>FAO / WAFCT</strong> — West African Food Composition Table
+            values used for shared Nigerian and regional staples.
+          </li>
+          <li>
+            <strong>CoFID</strong> — UK Composition of Foods Integrated Dataset
+            for UK generic foods.
+          </li>
+          <li>
+            <strong>USDA FoodData Central</strong> — generic US foods via the
+            “Search online” button when local search has no good match (server
+            route only; results are cached after you pick one).
+          </li>
+        </ul>
+      </div>
+
+      <p className="font-sans text-sm text-muted">
+        Barcode lookups hit Open Food Facts only when the product is not already
+        in Scribble. Type-ahead search stays local.
+      </p>
+
+      <Link
+        href="/me"
+        className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+      >
+        Back to Me
+      </Link>
+    </section>
+  );
+}

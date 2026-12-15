@@ -14,12 +14,16 @@
     "import:wafct": "tsx --env-file=.env.local scripts/import-wafct.ts",
     "seed:nigerian": "tsx --env-file=.env.local scripts/seed-nigerian-foods.ts",
     "seed:recipes": "tsx --env-file=.env.local scripts/seed-nigerian-recipes.ts",
-    "seed:portions": "tsx --env-file=.env.local scripts/seed-food-portions.ts"
+    "seed:portions": "tsx --env-file=.env.local scripts/seed-food-portions.ts",
+    "test:nutrition": "tsx --test src/lib/nutrition/*.test.ts src/lib/food/*.test.ts",
+    "test": "npm run test:nutrition",
+    "test:food": "tsx --test src/lib/food/*.test.ts"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@zxing/browser": "^0.2.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

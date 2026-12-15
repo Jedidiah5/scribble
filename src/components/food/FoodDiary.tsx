@@ -1,0 +1,543 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+
+import {
+  listCombos,
+  logCombo,
+  saveComboFromMealLogs,
+  type ComboSummary,
+} from "@/lib/food/combos";
+import { copyMealFromDate, yesterdayOf } from "@/lib/food/copy-meal";
+import { sumMacros } from "@/lib/food/macros";
+import { deleteFoodLog, fetchDayLogs } from "@/lib/food/save-log";
+import type { FoodLogRow, FoodSummary, Meal } from "@/lib/food/types";
+import { MEALS } from "@/lib/food/types";
+import { createClient } from "@/lib/supabase/client";
+import { AddToMeal } from "./AddToMeal";
+import { BarcodeScanFlow } from "./BarcodeScanFlow";
+import { ConfidenceBadge } from "./ConfidenceBadge";
+import { FoodSearch } from "./FoodSearch";
+import { ManualFoodForm } from "./ManualFoodForm";
+import { RecipeBuilder } from "./RecipeBuilder";
+
+type Mode =
+  | { kind: "diary" }
+  | { kind: "search"; meal: Meal }
+  | { kind: "manual"; meal: Meal }
+  | { kind: "scan"; meal: Meal }
+  | { kind: "recipe"; meal: Meal }
+  | { kind: "combos"; meal: Meal }
+  | {
+      kind: "add";
+      meal: Meal;
+      food: FoodSummary;
+      editing?: {
+        id: string;
+        grams: number;
+        meal: Meal;
+        portionLabel: string | null;
+      };
+    };
+
+function todayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function FoodDiary({
+  userId,
+  targets,
+}: {
+  userId: string;
+  targets: {
+    kcal: number | null;
+    protein: number | null;
+    carbs: number | null;
+    fat: number | null;
+  };
+}) {
+  const [date, setDate] = useState(todayISO);
+  const [logs, setLogs] = useState<FoodLogRow[]>([]);
+  const [combos, setCombos] = useState<ComboSummary[]>([]);
+  const [mode, setMode] = useState<Mode>({ kind: "diary" });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const reload = useCallback(async () => {
+    const result = await fetchDayLogs(date);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    setLogs(result.logs);
+  }, [date]);
+
+  const reloadCombos = useCallback(async () => {
+    try {
+      setCombos(await listCombos());
+    } catch {
+      setCombos([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetchDayLogs(date).then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setError(null);
+      setLogs(result.logs);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [date]);
+
+  useEffect(() => {
+    let alive = true;
+    listCombos()
+      .then((rows) => {
+        if (alive) setCombos(rows);
+      })
+      .catch(() => {
+        if (alive) setCombos([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const dayTotals = useMemo(() => sumMacros(logs), [logs]);
+
+  const byMeal = useMemo(() => {
+    const map: Record<Meal, FoodLogRow[]> = {
+      breakfast: [],
+      lunch: [],
+      dinner: [],
+      snack: [],
+    };
+    for (const log of logs) {
+      map[log.meal].push(log);
+    }
+    return map;
+  }, [logs]);
+
+  const startEdit = async (log: FoodLogRow) => {
+    if (!log.food_id) {
+      setError("This entry has no linked food to edit.");
+      return;
+    }
+    const supabase = createClient();
+    const { data, error: loadError } = await supabase
+      .from("foods")
+      .select(
+        "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
+      )
+      .eq("id", log.food_id)
+      .maybeSingle();
+    if (loadError || !data) {
+      setError(loadError?.message ?? "Food not found");
+      return;
+    }
+    setMode({
+      kind: "add",
+      meal: log.meal,
+      food: {
+        id: data.id,
+        name: data.name,
+        brand: data.brand,
+        aliases: data.aliases ?? [],
+        region: data.region,
+        source: data.source,
+        confidence: data.confidence as FoodSummary["confidence"],
+        kcal_per_100g: Number(data.kcal_per_100g),
+        protein_per_100g: Number(data.protein_per_100g),
+        carbs_per_100g: Number(data.carbs_per_100g),
+        fat_per_100g: Number(data.fat_per_100g),
+        fibre_per_100g: Number(data.fibre_per_100g),
+        is_recipe: data.is_recipe,
+      },
+      editing: {
+        id: log.id,
+        grams: log.grams,
+        meal: log.meal,
+        portionLabel: log.portion_label,
+      },
+    });
+  };
+
+  const remove = (id: string) => {
+    startTransition(async () => {
+      const result = await deleteFoodLog(id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      await reload();
+    });
+  };
+
+  const copyYesterday = (meal: Meal) => {
+    startTransition(async () => {
+      const result = await copyMealFromDate({
+        fromDate: yesterdayOf(date),
+        toDate: date,
+        meal,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      await reload();
+    });
+  };
+
+  const saveMealAsCombo = (meal: Meal) => {
+    const label = MEALS.find((m) => m.id === meal)?.label ?? meal;
+    const name = window.prompt(`Name this combo`, `${label} usual`);
+    if (!name?.trim()) return;
+    startTransition(async () => {
+      const result = await saveComboFromMealLogs({
+        name: name.trim(),
+        date,
+        meal,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      await reloadCombos();
+    });
+  };
+
+  if (mode.kind === "search") {
+    return (
+      <Panel onBack={() => setMode({ kind: "diary" })} title="Add food">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "scan", meal: mode.meal })}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card"
+          >
+            Scan barcode
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "recipe", meal: mode.meal })}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+          >
+            Recipe builder
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode({ kind: "combos", meal: mode.meal })}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+          >
+            Combos
+          </button>
+        </div>
+        <FoodSearch
+          userId={userId}
+          onCreateManual={() => setMode({ kind: "manual", meal: mode.meal })}
+          onSelect={(food) => setMode({ kind: "add", meal: mode.meal, food })}
+        />
+      </Panel>
+    );
+  }
+
+  if (mode.kind === "scan") {
+    return (
+      <Panel
+        onBack={() => setMode({ kind: "search", meal: mode.meal })}
+        title="Scan barcode"
+      >
+        <BarcodeScanFlow
+          onCancel={() => setMode({ kind: "search", meal: mode.meal })}
+          onFood={(food) => setMode({ kind: "add", meal: mode.meal, food })}
+        />
+      </Panel>
+    );
+  }
+
+  if (mode.kind === "manual") {
+    return (
+      <Panel
+        onBack={() => setMode({ kind: "search", meal: mode.meal })}
+        title="Custom food"
+      >
+        <ManualFoodForm
+          onCancel={() => setMode({ kind: "search", meal: mode.meal })}
+          onSaved={(food) => setMode({ kind: "add", meal: mode.meal, food })}
+        />
+      </Panel>
+    );
+  }
+
+  if (mode.kind === "recipe") {
+    return (
+      <Panel
+        onBack={() => setMode({ kind: "search", meal: mode.meal })}
+        title="Recipe"
+      >
+        <RecipeBuilder
+          userId={userId}
+          onCancel={() => setMode({ kind: "search", meal: mode.meal })}
+          onSaved={(food) => setMode({ kind: "add", meal: mode.meal, food })}
+        />
+      </Panel>
+    );
+  }
+
+  if (mode.kind === "combos") {
+    return (
+      <Panel
+        onBack={() => setMode({ kind: "search", meal: mode.meal })}
+        title="Combos"
+      >
+        {combos.length === 0 ? (
+          <p className="font-sans text-sm text-muted">
+            No saved combos yet. Log a meal, then use “Save as combo”.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {combos.map((combo) => (
+              <li key={combo.id}>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    startTransition(async () => {
+                      const result = await logCombo({
+                        comboId: combo.id,
+                        date,
+                        meal: mode.meal,
+                      });
+                      if (!result.ok) {
+                        setError(result.error);
+                        return;
+                      }
+                      setMode({ kind: "diary" });
+                      await reload();
+                    });
+                  }}
+                  className="flex min-h-11 w-full flex-col items-start rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-left shadow-[2px_2px_0_0_var(--ink)]"
+                >
+                  <span className="font-sans text-sm font-semibold">
+                    {combo.name}
+                  </span>
+                  <span className="font-sans text-xs text-muted">
+                    {combo.items
+                      .map((i) => i.foods?.name ?? "food")
+                      .join(" + ")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+      </Panel>
+    );
+  }
+
+  if (mode.kind === "add") {
+    return (
+      <Panel
+        onBack={() =>
+          setMode(
+            mode.editing
+              ? { kind: "diary" }
+              : { kind: "search", meal: mode.meal },
+          )
+        }
+        title={mode.editing ? "Edit entry" : "Log food"}
+      >
+        <AddToMeal
+          food={mode.food}
+          date={date}
+          defaultMeal={mode.meal}
+          editing={mode.editing}
+          onCancel={() => setMode({ kind: "diary" })}
+          onSaved={async () => {
+            setMode({ kind: "diary" });
+            await reload();
+          }}
+        />
+      </Panel>
+    );
+  }
+
+  return (
+    <section className="flex flex-1 flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
+            Food
+          </p>
+          <h1 className="mt-1 font-display text-4xl text-ink">Diary</h1>
+        </div>
+        <label className="block" htmlFor="diary-date">
+          <span className="sr-only">Date</span>
+          <input
+            id="diary-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3"
+          />
+        </label>
+      </header>
+
+      <div className="rounded-sm border-[1.5px] border-ink bg-kraft/35 p-4 shadow-[3px_3px_0_0_var(--ink)]">
+        <p className="font-display text-2xl text-ink">
+          {Math.round(dayTotals.kcal)}
+          {targets.kcal != null ? (
+            <span className="font-sans text-sm text-muted">
+              {" "}
+              / {targets.kcal} kcal
+            </span>
+          ) : null}
+        </p>
+        <p className="mt-1 font-sans text-sm text-muted">
+          P {dayTotals.protein}
+          {targets.protein != null ? ` / ${targets.protein}` : ""} · C{" "}
+          {dayTotals.carbs}
+          {targets.carbs != null ? ` / ${targets.carbs}` : ""} · F{" "}
+          {dayTotals.fat}
+          {targets.fat != null ? ` / ${targets.fat}` : ""}
+        </p>
+      </div>
+
+      {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+
+      {MEALS.map((meal) => {
+        const rows = byMeal[meal.id];
+        const mealTotal = sumMacros(rows);
+        return (
+          <div
+            key={meal.id}
+            className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-hand text-2xl font-bold text-ink">
+                {meal.label}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => copyYesterday(meal.id)}
+                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-2 font-sans text-xs font-semibold"
+                >
+                  Same as yesterday
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode({ kind: "search", meal: meal.id })}
+                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+            {rows.length === 0 ? (
+              <p className="mt-2 font-sans text-sm text-muted">Nothing logged.</p>
+            ) : (
+              <ul className="mt-3 flex flex-col gap-2">
+                {rows.map((log) => (
+                  <li
+                    key={log.id}
+                    className="flex items-start justify-between gap-2 border-t border-ink/15 pt-2"
+                  >
+                    <div>
+                      <p className="flex flex-wrap items-center gap-2 font-sans text-sm font-semibold">
+                        {log.foods?.name ?? "Unknown food"}
+                        {log.foods ? (
+                          <ConfidenceBadge confidence={log.foods.confidence} />
+                        ) : null}
+                      </p>
+                      <p className="font-sans text-xs text-muted">
+                        {log.grams} g
+                        {log.portion_label && log.portion_label !== "grams"
+                          ? ` · ${log.portion_label}`
+                          : ""}{" "}
+                        · {log.kcal} kcal
+                      </p>
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void startEdit(log)}
+                        className="min-h-11 min-w-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => remove(log.id)}
+                        className="min-h-11 min-w-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold text-tomato"
+                      >
+                        Del
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {rows.length > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-sans text-xs font-semibold text-muted">
+                  Meal · {mealTotal.kcal} kcal · P {mealTotal.protein} · C{" "}
+                  {mealTotal.carbs} · F {mealTotal.fat}
+                </p>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => saveMealAsCombo(meal.id)}
+                  className="min-h-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold"
+                >
+                  Save as combo
+                </button>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function Panel({
+  title,
+  onBack,
+  children,
+}: {
+  title: string;
+  onBack: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-1 flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+        >
+          Back
+        </button>
+        <h1 className="font-display text-2xl text-ink">{title}</h1>
+      </div>
+      {children}
+    </section>
+  );
+}

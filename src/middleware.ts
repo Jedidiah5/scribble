@@ -19,6 +19,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && (pathname === "/login" || pathname.startsWith("/invite"))) {
+    // App layout sends incomplete profiles to /onboarding.
     const todayUrl = request.nextUrl.clone();
     todayUrl.pathname = "/today";
     todayUrl.search = "";
