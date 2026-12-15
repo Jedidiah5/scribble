@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BrowserMultiFormatReader } from "@zxing/browser";
+import {
+  BarcodeFormat,
+  BrowserMultiFormatOneDReader,
+} from "@zxing/browser";
 
 type Props = {
   onDetected: (barcode: string) => void;
@@ -10,6 +13,29 @@ type Props = {
 
 function supportsBarcodeDetector(): boolean {
   return typeof window !== "undefined" && typeof window.BarcodeDetector === "function";
+}
+
+/** DecodeHintType.POSSIBLE_FORMATS — product 1D only (no QR/MicroQR warn spam). */
+const HINT_POSSIBLE_FORMATS = 2;
+
+function productBarcodeHints(): Map<number, BarcodeFormat[]> {
+  const hints = new Map<number, BarcodeFormat[]>();
+  hints.set(HINT_POSSIBLE_FORMATS, [
+    BarcodeFormat.EAN_13,
+    BarcodeFormat.EAN_8,
+    BarcodeFormat.UPC_A,
+    BarcodeFormat.UPC_E,
+    BarcodeFormat.CODE_128,
+  ]);
+  return hints;
+}
+
+async function playVideoQuietly(video: HTMLVideoElement) {
+  try {
+    await video.play();
+  } catch {
+    // AbortError when React Strict Mode remounts or stream is replaced — ignore.
+  }
 }
 
 export function BarcodeScanner({ onDetected, onCancel }: Props) {
@@ -45,8 +71,12 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
               height: { ideal: 720 },
             },
           });
+          if (stoppedRef.current) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
           video.srcObject = stream;
-          await video.play();
+          await playVideoQuietly(video);
 
           detector = new BarcodeDetector({
             formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
@@ -75,16 +105,18 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
           return;
         }
 
-        // iPhone / unsupported: ZXing owns the camera stream
-        const reader = new BrowserMultiFormatReader();
+        // iPhone / unsupported: 1D-only ZXing (no QR family → no MicroQR warn spam)
+        const reader = new BrowserMultiFormatOneDReader(productBarcodeHints());
         zxingControls = await reader.decodeFromConstraints(
           {
             audio: false,
             video: { facingMode: { ideal: "environment" } },
           },
           video,
-          (result) => {
-            if (stoppedRef.current || !result) return;
+          (result, err) => {
+            if (stoppedRef.current) return;
+            // Continuous scan: NotFound / Format are normal every frame
+            if (err || !result) return;
             const value = result.getText().replace(/\D/g, "");
             if (value.length >= 8) {
               stoppedRef.current = true;
@@ -94,6 +126,7 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
           },
         );
       } catch (err) {
+        if (stoppedRef.current) return;
         setError(
           err instanceof Error
             ? err.message
