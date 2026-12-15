@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { use, useMemo, useState, useTransition } from "react";
+import { io } from "next/cache";
 import { useRouter } from "next/navigation";
 
 import { ageFromBirthDate } from "@/lib/nutrition/bmr";
@@ -61,6 +62,9 @@ function NumberField({
 }
 
 export function OnboardingWizard() {
+  // Client SSR still prerenders — defer wall-clock reads to request time.
+  use(io());
+
   const router = useRouter();
   const [step, setStep] = useState<OnboardingStep>(1);
   const [draft, setDraft] = useState<DraftState>(INITIAL_DRAFT);
@@ -90,7 +94,10 @@ export function OnboardingWizard() {
     ) {
       return null;
     }
-    const age = ageFromBirthDate(new Date(`${draft.birthDate}T00:00:00`));
+    const age = ageFromBirthDate(
+      new Date(`${draft.birthDate}T00:00:00`),
+      new Date(),
+    );
     if (age < 13 || age > 100) return null;
 
     const paceLabel = (draft.paceLabel ?? "steady") as PaceLabel;

@@ -2,7 +2,8 @@
 
 export type Sex = "male" | "female";
 
-export function ageFromBirthDate(birthDate: Date, on: Date = new Date()): number {
+/** Pass `on` explicitly — avoid `new Date()` defaults (blocks Cache Components prerender). */
+export function ageFromBirthDate(birthDate: Date, on: Date): number {
   let age = on.getFullYear() - birthDate.getFullYear();
   const month = on.getMonth() - birthDate.getMonth();
   if (month < 0 || (month === 0 && on.getDate() < birthDate.getDate())) {

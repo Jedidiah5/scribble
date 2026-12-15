@@ -61,6 +61,12 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+/* Inputs inherit body ink; buttons must keep Tailwind text-* (e.g. text-card on bg-ink). */
+input,
+select,
+textarea {
   color: inherit;
 }
 
