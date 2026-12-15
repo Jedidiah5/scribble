@@ -66,6 +66,33 @@ export async function fetchRecentFoodIds(
   return ids;
 }
 
+/** Recent foods as summaries, most recent first. */
+export async function listRecentFoods(
+  supabase: Client,
+  userId: string,
+  limit = 20,
+): Promise<FoodSummary[]> {
+  const ids = await fetchRecentFoodIds(supabase, userId, limit);
+  return fetchFoodsByIds(supabase, ids);
+}
+
+/**
+ * True when local search already has a useful hit for the query
+ * (exact-ish name/alias contains), so USDA "search online" stays hidden.
+ */
+export function hasGoodLocalMatch(query: string, foods: FoodSummary[]): boolean {
+  const q = query.trim().toLowerCase();
+  if (q.length < 2 || foods.length === 0) return false;
+  return foods.some((f) => {
+    const name = f.name.toLowerCase();
+    if (name === q || name.startsWith(q) || name.includes(q)) return true;
+    return f.aliases.some((a) => {
+      const alias = a.toLowerCase();
+      return alias === q || alias.startsWith(q) || alias.includes(q);
+    });
+  });
+}
+
 async function fetchFoodsByIds(
   supabase: Client,
   ids: string[],
@@ -86,29 +113,44 @@ async function fetchFoodsByIds(
 }
 
 /**
- * Search shared + own foods. Recents matching the query (or all recents when
- * query is empty) are ranked first, then trigram/ilike hits.
+ * Search shared + own foods.
+ * Rank: favourite hits → recent hits → trigram/ilike. Empty query returns
+ * favourites then recents (caller may also show them as separate sections).
  */
 export async function searchFoods(
   supabase: Client,
   userId: string,
   query: string,
   limit = 25,
+  favouriteIds: Set<string> = new Set(),
 ): Promise<FoodSummary[]> {
   const q = query.trim();
   const recentIds = await fetchRecentFoodIds(supabase, userId);
   const recentFoods = await fetchFoodsByIds(supabase, recentIds);
+  const favouriteFoods =
+    favouriteIds.size > 0
+      ? await fetchFoodsByIds(supabase, [...favouriteIds])
+      : [];
 
   if (q.length < 2) {
-    return recentFoods.slice(0, limit);
+    const seen = new Set<string>();
+    const out: FoodSummary[] = [];
+    for (const food of [...favouriteFoods, ...recentFoods]) {
+      if (seen.has(food.id)) continue;
+      seen.add(food.id);
+      out.push(food);
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   const qLower = q.toLowerCase();
-  const recentHits = recentFoods.filter(
-    (f) =>
-      f.name.toLowerCase().includes(qLower) ||
-      f.aliases.some((a) => a.toLowerCase().includes(qLower)),
-  );
+  const matches = (f: FoodSummary) =>
+    f.name.toLowerCase().includes(qLower) ||
+    f.aliases.some((a) => a.toLowerCase().includes(qLower));
+
+  const favouriteHits = favouriteFoods.filter(matches);
+  const recentHits = recentFoods.filter(matches);
 
   const { data: rpcData, error: rpcError } = await supabase.rpc("search_foods", {
     q,
@@ -134,7 +176,7 @@ export async function searchFoods(
 
   const seen = new Set<string>();
   const out: FoodSummary[] = [];
-  for (const food of [...recentHits, ...ranked]) {
+  for (const food of [...favouriteHits, ...recentHits, ...ranked]) {
     if (seen.has(food.id)) continue;
     seen.add(food.id);
     out.push(food);
