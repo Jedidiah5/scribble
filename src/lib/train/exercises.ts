@@ -1,0 +1,84 @@
+"use client";
+
+import { randomUUID } from "@/lib/id";
+import { createClient } from "@/lib/supabase/client";
+import { customExerciseSchema, type CustomExerciseInput } from "./schemas";
+import type { ExerciseSummary, ExerciseType } from "./types";
+
+function mapExercise(row: {
+  id: string;
+  name: string;
+  muscle_group: string | null;
+  equipment: string | null;
+  type: string;
+  owner_id: string | null;
+}): ExerciseSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    muscle_group: row.muscle_group,
+    equipment: row.equipment,
+    type: row.type as ExerciseType,
+    owner_id: row.owner_id,
+  };
+}
+
+/** Shared + own exercises, optional name filter. */
+export async function listExercises(query = ""): Promise<ExerciseSummary[]> {
+  const supabase = createClient();
+  const q = query.trim();
+
+  let req = supabase
+    .from("exercises")
+    .select("id, name, muscle_group, equipment, type, owner_id")
+    .is("deleted_at", null)
+    .order("name")
+    .limit(80);
+
+  if (q.length >= 1) {
+    req = req.ilike("name", `%${q}%`);
+  }
+
+  const { data, error } = await req;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapExercise);
+}
+
+export type SaveExerciseResult =
+  | { ok: true; exercise: ExerciseSummary }
+  | { ok: false; error: string };
+
+/** Private custom exercise (owner_id = auth user). */
+export async function saveCustomExercise(
+  raw: CustomExerciseInput,
+): Promise<SaveExerciseResult> {
+  const parsed = customExerciseSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid exercise",
+    };
+  }
+
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not signed in" };
+
+  const input = parsed.data;
+  const id = randomUUID();
+  const row = {
+    id,
+    name: input.name,
+    muscle_group: input.muscle_group ?? null,
+    equipment: input.equipment ?? null,
+    type: input.type,
+    owner_id: user.id,
+  };
+
+  const { error } = await supabase.from("exercises").insert(row);
+  if (error) return { ok: false, error: error.message };
+
+  return { ok: true, exercise: mapExercise(row) };
+}
