@@ -1,6 +1,7 @@
 "use client";
 
 import type { ActiveWorkout } from "@/lib/db/dexie";
+import { enqueue, enqueueAndFlush, flushOutbox } from "@/lib/db/sync";
 import { estimateWorkoutKcal } from "@/lib/nutrition/burn";
 import { randomUUID } from "@/lib/id";
 import { createClient } from "@/lib/supabase/client";
@@ -18,8 +19,7 @@ export type FinishWorkoutResult =
   | { ok: false; error: string };
 
 /**
- * Persist finished session to Supabase, then clear Dexie.
- * Single write entry point until the M17 outbox lands.
+ * Persist finished session via Dexie outbox, then clear the active session.
  */
 export async function finishWorkout(
   workout: ActiveWorkout,
@@ -42,7 +42,7 @@ export async function finishWorkout(
   );
 
   let weightKg = opts?.weightKg ?? null;
-  if (weightKg == null) {
+  if (weightKg == null && navigator.onLine) {
     const { data: weightRow } = await supabase
       .from("body_measurements")
       .select("value")
@@ -62,17 +62,26 @@ export async function finishWorkout(
       : 0;
 
   const volumeKg = Math.round(sessionVolumeKg(workout));
+  const updatedAt = endedAt.toISOString();
 
-  const { error: wError } = await supabase.from("workouts").insert({
-    id: workout.id,
-    user_id: user.id,
-    routine_id: workout.routineId,
-    started_at: workout.startedAt,
-    ended_at: endedAt.toISOString(),
-    notes: workout.notes.trim() || null,
-    est_kcal: estKcal,
+  await enqueueAndFlush({
+    userId: user.id,
+    table: "workouts",
+    entityId: workout.id,
+    op: "upsert",
+    payload: {
+      id: workout.id,
+      user_id: user.id,
+      routine_id: workout.routineId,
+      started_at: workout.startedAt,
+      ended_at: updatedAt,
+      notes: workout.notes.trim() || null,
+      est_kcal: estKcal,
+      updated_at: updatedAt,
+      deleted_at: null,
+    },
+    updatedAt,
   });
-  if (wError) return { ok: false, error: wError.message };
 
   const setRows = workout.exercises.flatMap((ex) =>
     ex.sets
@@ -87,19 +96,22 @@ export async function finishWorkout(
         rpe: s.rpe,
         is_warmup: s.isWarmup,
         completed_at: s.completedAt,
+        updated_at: updatedAt,
+        deleted_at: null,
       })),
   );
 
-  if (setRows.length > 0) {
-    const { error: sError } = await supabase
-      .from("workout_sets")
-      .insert(setRows);
-    if (sError) {
-      await supabase.from("workouts").delete().eq("id", workout.id);
-      return { ok: false, error: sError.message };
-    }
+  for (const setRow of setRows) {
+    await enqueue({
+      userId: user.id,
+      table: "workout_sets",
+      entityId: setRow.id,
+      op: "upsert",
+      payload: setRow,
+      updatedAt,
+    });
   }
-
+  await flushOutbox();
   await clearActiveWorkout(user.id);
 
   return {

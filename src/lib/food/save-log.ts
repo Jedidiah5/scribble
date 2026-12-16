@@ -1,5 +1,7 @@
 "use client";
 
+import { getDb } from "@/lib/db/dexie";
+import { cacheFoodLog, enqueueAndFlush } from "@/lib/db/sync";
 import { randomUUID } from "@/lib/id";
 import { createClient } from "@/lib/supabase/client";
 import { macrosForGrams } from "./macros";
@@ -92,6 +94,7 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
   if (!user) return { ok: false, error: "Not signed in" };
 
   const id = input.id ?? randomUUID();
+  const updatedAt = new Date().toISOString();
   const payload = {
     id,
     user_id: user.id,
@@ -104,33 +107,36 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
     protein: macros.protein,
     carbs: macros.carbs,
     fat: macros.fat,
-    updated_at: new Date().toISOString(),
+    updated_at: updatedAt,
     deleted_at: null,
   };
 
-  if (input.id) {
-    const { error } = await supabase
-      .from("food_logs")
-      .update({
-        date: payload.date,
-        meal: payload.meal,
-        food_id: payload.food_id,
-        grams: payload.grams,
-        portion_label: payload.portion_label,
-        kcal: payload.kcal,
-        protein: payload.protein,
-        carbs: payload.carbs,
-        fat: payload.fat,
-        updated_at: payload.updated_at,
-        deleted_at: null,
-      })
-      .eq("id", id)
-      .eq("user_id", user.id);
-    if (error) return { ok: false, error: error.message };
-  } else {
-    const { error } = await supabase.from("food_logs").insert(payload);
-    if (error) return { ok: false, error: error.message };
-  }
+  await cacheFoodLog({
+    id,
+    userId: user.id,
+    date: payload.date,
+    meal: payload.meal,
+    food_id: payload.food_id,
+    grams: payload.grams,
+    portion_label: payload.portion_label,
+    kcal: payload.kcal,
+    protein: payload.protein,
+    carbs: payload.carbs,
+    fat: payload.fat,
+    food_name: food.name,
+    food_confidence: food.confidence,
+    updatedAt,
+    deletedAt: null,
+  });
+
+  await enqueueAndFlush({
+    userId: user.id,
+    table: "food_logs",
+    entityId: id,
+    op: "upsert",
+    payload,
+    updatedAt,
+  });
 
   return {
     ok: true,
@@ -159,17 +165,54 @@ export async function deleteFoodLog(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
-  const { error } = await supabase
-    .from("food_logs")
-    .update({
-      deleted_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("user_id", user.id);
+  const updatedAt = new Date().toISOString();
+  const deletedAt = updatedAt;
+  const db = getDb();
+  const cached = await db.foodLogs.get(id);
+  if (cached) {
+    await cacheFoodLog({ ...cached, updatedAt, deletedAt });
+  }
 
-  if (error) return { ok: false, error: error.message };
+  await enqueueAndFlush({
+    userId: user.id,
+    table: "food_logs",
+    entityId: id,
+    op: "delete",
+    payload: { deleted_at: deletedAt, updated_at: updatedAt },
+    updatedAt,
+  });
+
   return { ok: true };
+}
+
+async function fetchDayLogsFromCache(
+  userId: string,
+  date: string,
+): Promise<FoodLogRow[]> {
+  const rows = await getDb()
+    .foodLogs.where({ userId, date })
+    .filter((r) => r.deletedAt == null)
+    .toArray();
+  rows.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+  return rows.map((row) => ({
+    id: row.id,
+    date: row.date,
+    meal: row.meal as Meal,
+    food_id: row.food_id,
+    grams: row.grams,
+    portion_label: row.portion_label,
+    kcal: row.kcal,
+    protein: row.protein,
+    carbs: row.carbs,
+    fat: row.fat,
+    foods:
+      row.food_name && row.food_confidence
+        ? {
+            name: row.food_name,
+            confidence: row.food_confidence as FoodSummary["confidence"],
+          }
+        : null,
+  }));
 }
 
 export async function fetchDayLogs(
@@ -181,17 +224,23 @@ export async function fetchDayLogs(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return { ok: true, logs: await fetchDayLogsFromCache(user.id, date) };
+  }
+
   const { data, error } = await supabase
     .from("food_logs")
     .select(
-      "id, date, meal, food_id, grams, portion_label, kcal, protein, carbs, fat, foods(name, confidence)",
+      "id, date, meal, food_id, grams, portion_label, kcal, protein, carbs, fat, updated_at, foods(name, confidence)",
     )
     .eq("user_id", user.id)
     .eq("date", date)
     .is("deleted_at", null)
     .order("created_at", { ascending: true });
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return { ok: true, logs: await fetchDayLogsFromCache(user.id, date) };
+  }
 
   const logs: FoodLogRow[] = (data ?? []).map((row) => {
     const foodsJoin = row.foods as
@@ -199,6 +248,24 @@ export async function fetchDayLogs(
       | { name: string; confidence: string }[]
       | null;
     const foods = Array.isArray(foodsJoin) ? foodsJoin[0] ?? null : foodsJoin;
+
+    void cacheFoodLog({
+      id: row.id,
+      userId: user.id,
+      date: row.date,
+      meal: row.meal,
+      food_id: row.food_id,
+      grams: Number(row.grams),
+      portion_label: row.portion_label,
+      kcal: Number(row.kcal),
+      protein: Number(row.protein),
+      carbs: Number(row.carbs),
+      fat: Number(row.fat),
+      food_name: foods?.name ?? null,
+      food_confidence: foods?.confidence ?? null,
+      updatedAt: String(row.updated_at ?? new Date().toISOString()),
+      deletedAt: null,
+    });
 
     return {
       id: row.id,
