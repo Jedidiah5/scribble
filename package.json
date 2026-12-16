@@ -16,7 +16,7 @@
     "seed:recipes": "tsx --env-file=.env.local scripts/seed-nigerian-recipes.ts",
     "seed:portions": "tsx --env-file=.env.local scripts/seed-food-portions.ts",
     "seed:exercises": "tsx --env-file=.env.local scripts/seed-exercises.ts",
-    "test:nutrition": "tsx --test src/lib/nutrition/*.test.ts src/lib/food/*.test.ts src/lib/train/*.test.ts src/lib/body/*.test.ts src/lib/today/*.test.ts",
+    "test:nutrition": "tsx --test src/lib/nutrition/*.test.ts src/lib/food/*.test.ts src/lib/train/*.test.ts src/lib/body/*.test.ts src/lib/today/*.test.ts src/lib/db/*.test.ts",
     "test:voice": "tsx --test src/lib/food/parse-voice.test.ts",
     "test": "npm run test:nutrition",
     "test:food": "tsx --test src/lib/food/*.test.ts",
