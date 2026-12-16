@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { BodyMeasurements } from "@/components/body/BodyMeasurements";
+import { StepsLog } from "@/components/body/StepsLog";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -19,9 +20,26 @@ async function MeContent() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, units, kcal_target, protein_g, carbs_g, fat_g")
+    .select(
+      "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g",
+    )
     .eq("id", user.id)
     .maybeSingle();
+
+  const { data: weightRow } = await supabase
+    .from("body_measurements")
+    .select("value")
+    .eq("user_id", user.id)
+    .eq("kind", "weight")
+    .is("deleted_at", null)
+    .order("date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const weightKg =
+    weightRow?.value != null ? Number(weightRow.value) : null;
+  const heightCm =
+    profile?.height_cm != null ? Number(profile.height_cm) : null;
 
   return (
     <section className="flex flex-1 flex-col gap-6">
@@ -42,6 +60,7 @@ async function MeContent() {
       </header>
 
       <BodyMeasurements units={profile?.units ?? "metric"} />
+      <StepsLog weightKg={weightKg} heightCm={heightCm} />
 
       <Link
         href="/about"
