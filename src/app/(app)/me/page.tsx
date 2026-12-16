@@ -21,7 +21,7 @@ async function MeContent() {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g",
+      "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, is_admin",
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -62,12 +62,22 @@ async function MeContent() {
       <BodyMeasurements units={profile?.units ?? "metric"} />
       <StepsLog weightKg={weightKg} heightCm={heightCm} />
 
-      <Link
-        href="/about"
-        className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold shadow-[2px_2px_0_0_var(--ink)]"
-      >
-        About &amp; data credits
-      </Link>
+      <div className="flex flex-col gap-2">
+        <Link
+          href="/about"
+          className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold shadow-[2px_2px_0_0_var(--ink)]"
+        >
+          About &amp; data credits
+        </Link>
+        {profile?.is_admin ? (
+          <Link
+            href="/admin"
+            className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold shadow-[2px_2px_0_0_var(--ink)]"
+          >
+            Admin metrics
+          </Link>
+        ) : null}
+      </div>
     </section>
   );
 }

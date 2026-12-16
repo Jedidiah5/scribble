@@ -51,10 +51,23 @@ export default function AboutPage() {
         </ul>
       </div>
 
-      <p className="font-sans text-sm text-muted">
-        Barcode lookups hit Open Food Facts only when the product is not already
-        in Scribble. Type-ahead search stays local.
-      </p>
+      <div className="rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[3px_3px_0_0_var(--ink)]">
+        <h2 className="font-hand text-2xl font-bold text-ink">App</h2>
+        <ul className="mt-3 flex flex-col gap-2 font-sans text-sm text-ink">
+          <li>
+            Scribble is a free installable PWA. Logging works offline; writes
+            sync when you are back online.
+          </li>
+          <li>
+            Barcode lookups hit Open Food Facts only when the product is not
+            already in Scribble. Type-ahead search stays local.
+          </li>
+          <li>
+            Calorie burn figures are estimates. Fixed targets do not double-count
+            training; dynamic targets earn back a share of estimated burn.
+          </li>
+        </ul>
+      </div>
 
       <Link
         href="/me"
