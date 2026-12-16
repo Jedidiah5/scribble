@@ -14,3 +14,12 @@ export const bodyMeasurementInputSchema = z.object({
 });
 
 export type BodyMeasurementInput = z.infer<typeof bodyMeasurementInputSchema>;
+
+export const dailyStepsInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  steps: z.number().int().min(0).max(200_000),
+  source: z.string().trim().max(40).optional().nullable(),
+});
+
+export type DailyStepsInput = z.infer<typeof dailyStepsInputSchema>;
