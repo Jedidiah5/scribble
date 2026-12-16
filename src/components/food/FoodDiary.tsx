@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 
 import {
   listCombos,
@@ -20,6 +27,7 @@ import { ConfidenceBadge } from "./ConfidenceBadge";
 import { FoodSearch } from "./FoodSearch";
 import { ManualFoodForm } from "./ManualFoodForm";
 import { RecipeBuilder } from "./RecipeBuilder";
+import { speechSupported, VoiceLog } from "./VoiceLog";
 
 type Mode =
   | { kind: "diary" }
@@ -28,6 +36,7 @@ type Mode =
   | { kind: "scan"; meal: Meal }
   | { kind: "recipe"; meal: Meal }
   | { kind: "combos"; meal: Meal }
+  | { kind: "voice"; meal: Meal }
   | {
       kind: "add";
       meal: Meal;
@@ -66,6 +75,11 @@ export function FoodDiary({
   const [mode, setMode] = useState<Mode>({ kind: "diary" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const micOk = useSyncExternalStore(
+    () => () => {},
+    () => speechSupported(),
+    () => false,
+  );
 
   const reload = useCallback(async () => {
     const result = await fetchDayLogs(date);
@@ -243,6 +257,15 @@ export function FoodDiary({
           >
             Combos
           </button>
+          {micOk ? (
+            <button
+              type="button"
+              onClick={() => setMode({ kind: "voice", meal: mode.meal })}
+              className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+            >
+              Voice
+            </button>
+          ) : null}
         </div>
         <FoodSearch
           userId={userId}
@@ -291,6 +314,26 @@ export function FoodDiary({
           userId={userId}
           onCancel={() => setMode({ kind: "search", meal: mode.meal })}
           onSaved={(food) => setMode({ kind: "add", meal: mode.meal, food })}
+        />
+      </Panel>
+    );
+  }
+
+  if (mode.kind === "voice") {
+    return (
+      <Panel
+        onBack={() => setMode({ kind: "search", meal: mode.meal })}
+        title="Voice log"
+      >
+        <VoiceLog
+          userId={userId}
+          date={date}
+          meal={mode.meal}
+          onBack={() => setMode({ kind: "search", meal: mode.meal })}
+          onDone={async () => {
+            await reload();
+            setMode({ kind: "diary" });
+          }}
         />
       </Panel>
     );
