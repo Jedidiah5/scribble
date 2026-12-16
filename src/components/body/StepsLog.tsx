@@ -21,9 +21,15 @@ type Props = {
   heightCm: number | null;
   /** When provided, lock the date (e.g. Today dashboard). */
   date?: string;
+  onSaved?: () => void;
 };
 
-export function StepsLog({ weightKg, heightCm, date: dateProp }: Props) {
+export function StepsLog({
+  weightKg,
+  heightCm,
+  date: dateProp,
+  onSaved,
+}: Props) {
   const [pickedDate, setPickedDate] = useState(todayISO);
   const date = dateProp ?? pickedDate;
   const [steps, setSteps] = useState("");
@@ -103,6 +109,7 @@ export function StepsLog({ weightKg, heightCm, date: dateProp }: Props) {
       }
       setSavedSteps(result.row.steps);
       await reload(date);
+      onSaved?.();
     });
   }
 
