@@ -92,7 +92,24 @@ Share `https://<host>/invite/<code>`.
 
 ## 7. Vercel checklist
 
-- Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (and later `NEXT_PUBLIC_OFF_CONTACT`, `USDA_API_KEY`, `CRON_SECRET`)
+- Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_OFF_CONTACT`, `USDA_API_KEY`, `CRON_SECRET`
 - Production branch: `main`
 - Preview branch: `dev`
 - Confirm a friend can open an invite link on the preview deploy and a random email cannot sign up at `/login`
+
+## 8. Daily cron
+
+`vercel.json` schedules `GET /api/cron/daily` at 05:00 UTC. Vercel sends
+`Authorization: Bearer <CRON_SECRET>`. Set the same `CRON_SECRET` in Vercel
+(Production + Preview). The route keep-alives Supabase and upserts
+`daily_metrics` for the UTC day (active users, food logs, workouts — totals only).
+
+## 9. Weekly Postgres backup (GitHub Actions)
+
+Workflow: `.github/workflows/weekly-db-backup.yml`.
+
+1. In the GitHub repo → **Settings** → **Secrets** → add `DATABASE_URL`
+   (Supabase → Project Settings → Database → connection string; use the
+   direct or session pooler URI with SSL).
+2. The job runs `pg_dump` weekly and uploads a `.dump` artifact (30-day retention).
+3. You can also run it manually from the Actions tab.

@@ -1,5 +1,7 @@
 "use client";
 
+import { getDb } from "@/lib/db/dexie";
+import { cacheDailySteps, enqueueAndFlush } from "@/lib/db/sync";
 import { randomUUID } from "@/lib/id";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -18,7 +20,7 @@ export type SaveStepsResult =
   | { ok: true; row: DailyStepsRow }
   | { ok: false; error: string };
 
-/** Upsert today's (or any date's) step count. Unique on (user_id, date). */
+/** Upsert steps via Dexie outbox. Unique on (user_id, date) remotely. */
 export async function saveSteps(
   raw: DailyStepsInput,
 ): Promise<SaveStepsResult> {
@@ -37,29 +39,56 @@ export async function saveSteps(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
-  const { data: existing } = await supabase
-    .from("daily_steps")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("date", input.date)
-    .is("deleted_at", null)
-    .maybeSingle();
+  let existingId: string | undefined = input.id;
+  if (!existingId) {
+    const cached = await getDb()
+      .dailySteps.where({ userId: user.id, date: input.date })
+      .filter((r) => r.deletedAt == null)
+      .first();
+    existingId = cached?.id;
+  }
+  if (!existingId && navigator.onLine) {
+    const { data: existing } = await supabase
+      .from("daily_steps")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("date", input.date)
+      .is("deleted_at", null)
+      .maybeSingle();
+    existingId = existing?.id;
+  }
 
-  const id = input.id ?? existing?.id ?? randomUUID();
+  const id = existingId ?? randomUUID();
+  const updatedAt = new Date().toISOString();
+  const source = input.source ?? "manual";
   const row = {
     id,
     user_id: user.id,
     date: input.date,
     steps: input.steps,
-    source: input.source ?? "manual",
-    updated_at: new Date().toISOString(),
+    source,
+    updated_at: updatedAt,
     deleted_at: null,
   };
 
-  const { error } = await supabase.from("daily_steps").upsert(row, {
-    onConflict: "id",
+  await cacheDailySteps({
+    id,
+    userId: user.id,
+    date: input.date,
+    steps: input.steps,
+    source,
+    updatedAt,
+    deletedAt: null,
   });
-  if (error) return { ok: false, error: error.message };
+
+  await enqueueAndFlush({
+    userId: user.id,
+    table: "daily_steps",
+    entityId: id,
+    op: "upsert",
+    payload: row,
+    updatedAt,
+  });
 
   return {
     ok: true,
@@ -67,7 +96,7 @@ export async function saveSteps(
       id,
       date: input.date,
       steps: input.steps,
-      source: row.source,
+      source,
     },
   };
 }
@@ -83,9 +112,26 @@ export async function fetchStepsForDate(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    const cached = await getDb()
+      .dailySteps.where({ userId: user.id, date })
+      .filter((r) => r.deletedAt == null)
+      .first();
+    if (!cached) return { ok: true, row: null };
+    return {
+      ok: true,
+      row: {
+        id: cached.id,
+        date: cached.date,
+        steps: cached.steps,
+        source: cached.source,
+      },
+    };
+  }
+
   const { data, error } = await supabase
     .from("daily_steps")
-    .select("id, date, steps, source")
+    .select("id, date, steps, source, updated_at")
     .eq("user_id", user.id)
     .eq("date", date)
     .is("deleted_at", null)
@@ -93,6 +139,16 @@ export async function fetchStepsForDate(
 
   if (error) return { ok: false, error: error.message };
   if (!data) return { ok: true, row: null };
+
+  await cacheDailySteps({
+    id: data.id,
+    userId: user.id,
+    date: data.date,
+    steps: data.steps,
+    source: data.source,
+    updatedAt: String(data.updated_at ?? new Date().toISOString()),
+    deletedAt: null,
+  });
 
   return {
     ok: true,

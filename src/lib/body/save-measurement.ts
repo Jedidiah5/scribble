@@ -1,5 +1,7 @@
 "use client";
 
+import { getDb } from "@/lib/db/dexie";
+import { cacheBodyMeasurement, enqueueAndFlush } from "@/lib/db/sync";
 import { randomUUID } from "@/lib/id";
 import { createClient } from "@/lib/supabase/client";
 import { sevenDayWeightAverage } from "./average";
@@ -13,7 +15,7 @@ export type SaveMeasurementResult =
   | { ok: true; measurement: BodyMeasurement }
   | { ok: false; error: string };
 
-/** Insert or update a body measurement. Single write entry until M17 outbox. */
+/** Insert or update a body measurement via Dexie outbox. */
 export async function saveMeasurement(
   raw: BodyMeasurementInput,
 ): Promise<SaveMeasurementResult> {
@@ -33,20 +35,35 @@ export async function saveMeasurement(
   if (!user) return { ok: false, error: "Not signed in" };
 
   const id = input.id ?? randomUUID();
+  const updatedAt = new Date().toISOString();
   const row = {
     id,
     user_id: user.id,
     date: input.date,
     kind: input.kind,
     value: input.value,
-    updated_at: new Date().toISOString(),
+    updated_at: updatedAt,
     deleted_at: null,
   };
 
-  const { error } = await supabase.from("body_measurements").upsert(row, {
-    onConflict: "id",
+  await cacheBodyMeasurement({
+    id,
+    userId: user.id,
+    date: input.date,
+    kind: input.kind,
+    value: input.value,
+    updatedAt,
+    deletedAt: null,
   });
-  if (error) return { ok: false, error: error.message };
+
+  await enqueueAndFlush({
+    userId: user.id,
+    table: "body_measurements",
+    entityId: id,
+    op: "upsert",
+    payload: row,
+    updatedAt,
+  });
 
   return {
     ok: true,
@@ -68,16 +85,25 @@ export async function softDeleteMeasurement(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
-  const { error } = await supabase
-    .from("body_measurements")
-    .update({
-      deleted_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("user_id", user.id);
+  const updatedAt = new Date().toISOString();
+  const cached = await getDb().bodyMeasurements.get(id);
+  if (cached) {
+    await cacheBodyMeasurement({
+      ...cached,
+      updatedAt,
+      deletedAt: updatedAt,
+    });
+  }
 
-  if (error) return { ok: false, error: error.message };
+  await enqueueAndFlush({
+    userId: user.id,
+    table: "body_measurements",
+    entityId: id,
+    op: "delete",
+    payload: { deleted_at: updatedAt, updated_at: updatedAt },
+    updatedAt,
+  });
+
   return { ok: true };
 }
 
@@ -94,9 +120,30 @@ export async function fetchMeasurements(opts?: {
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    let rows = await getDb()
+      .bodyMeasurements.where("userId")
+      .equals(user.id)
+      .filter((r) => r.deletedAt == null)
+      .toArray();
+    if (opts?.kind) rows = rows.filter((r) => r.kind === opts.kind);
+    if (opts?.since) rows = rows.filter((r) => r.date >= opts.since!);
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+    if (opts?.limit) rows = rows.slice(0, opts.limit);
+    return {
+      ok: true,
+      rows: rows.map((r) => ({
+        id: r.id,
+        date: r.date,
+        kind: r.kind as MeasurementKind,
+        value: r.value,
+      })),
+    };
+  }
+
   let q = supabase
     .from("body_measurements")
-    .select("id, date, kind, value")
+    .select("id, date, kind, value, updated_at")
     .eq("user_id", user.id)
     .is("deleted_at", null)
     .order("date", { ascending: true })
@@ -108,6 +155,18 @@ export async function fetchMeasurements(opts?: {
 
   const { data, error } = await q;
   if (error) return { ok: false, error: error.message };
+
+  for (const r of data ?? []) {
+    await cacheBodyMeasurement({
+      id: r.id,
+      userId: user.id,
+      date: r.date,
+      kind: r.kind,
+      value: Number(r.value),
+      updatedAt: String(r.updated_at ?? new Date().toISOString()),
+      deletedAt: null,
+    });
+  }
 
   return {
     ok: true,
