@@ -1,0 +1,39 @@
+name: Weekly database backup
+
+on:
+  schedule:
+    # Mondays 05:30 UTC
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+jobs:
+  pg-dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not set. Add the Supabase Postgres connection string."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Dump database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          mkdir -p backups
+          stamp=$(date -u +%Y%m%d)
+          # Prefer session pooler / direct URL with sslmode
+          pg_dump "$DATABASE_URL" --no-owner --no-acl -F c -f "backups/scribble-${stamp}.dump"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scribble-db-backup
+          path: backups/*.dump
+          retention-days: 30
