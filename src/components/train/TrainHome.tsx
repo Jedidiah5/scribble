@@ -12,9 +12,11 @@ import {
 } from "@/lib/train/session";
 import type { ExerciseSummary, RoutineSummary } from "@/lib/train/types";
 import { CustomExerciseForm } from "./CustomExerciseForm";
+import { ExerciseCharts } from "./ExerciseCharts";
+import { WorkoutHistory } from "./WorkoutHistory";
 import { WorkoutLogger } from "./WorkoutLogger";
 
-type Mode = "home" | "library" | "custom" | "session";
+type Mode = "home" | "library" | "custom" | "session" | "history" | "charts";
 
 export function TrainHome({ userId }: { userId: string }) {
   const [mode, setMode] = useState<Mode>("home");
@@ -146,6 +148,19 @@ export function TrainHome({ userId }: { userId: string }) {
     );
   }
 
+  if (mode === "history") {
+    return (
+      <WorkoutHistory
+        onBack={() => setMode("home")}
+        onOpenCharts={() => setMode("charts")}
+      />
+    );
+  }
+
+  if (mode === "charts") {
+    return <ExerciseCharts onBack={() => setMode("history")} />;
+  }
+
   if (mode === "custom") {
     return (
       <section className="flex flex-1 flex-col gap-4">
@@ -239,13 +254,22 @@ export function TrainHome({ userId }: { userId: string }) {
           </p>
           <h1 className="mt-1 font-display text-4xl text-ink">Workouts</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setMode("library")}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
-        >
-          Exercise library
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setMode("history")}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          >
+            History
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("library")}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          >
+            Library
+          </button>
+        </div>
       </header>
 
       {summary ? (
