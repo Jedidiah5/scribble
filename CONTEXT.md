@@ -161,36 +161,35 @@ Three short screens, with sensible defaults:
 
 Defaults: metric, both food and gym, moderate activity, 3 training days, fixed targets, steady pace. Tabs stay in the fixed order Today, Food, Train, Me.
 
-## 10. Design system (paper theme)
+## 10. Design system (white and black)
 
-Reference designs: https://claude.ai/artifact/DqVDD6ELHF4MecUM6vCQaM
+Apple-website-inspired minimal UI. White canvas, black ink, generous whitespace.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `paper` | `#F3EEE3` | App background, with an 18 px grid of `rgba(31,27,22,0.06)` lines |
-| `card` | `#FFFDF8` | Cards, inputs |
-| `ink` | `#1F1B16` | Text, borders (1.5 px), primary buttons |
-| `muted` | `#5E554A` | Secondary text |
-| `kraft` | `#CFA977` | Hero card (torn edge) |
-| `tomato` | `#C8402B` | Accent, active tab, app icon background |
-| `pen` | `#2B4C9B` | Handwritten notes, carbs bar |
-| `note` | `#F6DE7A` | Sticky notes |
-| `tape-pink` | `rgba(240,170,182,0.75)` | Washi tape |
-| `tape-blue` | `rgba(160,190,215,0.7)` | Washi tape |
+| `paper` | `#FFFFFF` | App background |
+| `card` | `#FFFFFF` | Cards, inputs |
+| `fill` | `#F5F5F7` | Secondary surface |
+| `ink` | `#1D1D1F` | Text, primary buttons, active tab |
+| `muted` | `#6E6E73` | Secondary text |
+| `line` | `#E5E5EA` | Hairline borders |
+| `tomato` | `#FF3B30` | Destructive actions and errors only |
 
-Fonts (Google Fonts): **Caveat** 500/700 for handwritten headings and notes; **Archivo Black** for big numbers and section titles; **IBM Plex Mono** 400/600 for body and UI.
+Fonts: `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif`. Tight headings. Tabular numerals for calories, macros, and weights.
 
 Rules:
 
-- Cards may tilt slightly (−1.5° to +1.5°) and carry tape or stamps. **Numbers, inputs and the set-logging table are never rotated.**
+- No rotated cards, handwritten fonts, kraft, sticky-note yellow, or paper grid.
 - Never use acid green anywhere.
+- Primary buttons are black pills with white text. Secondary buttons are white with hairline borders.
 - Touch targets at least 44 px. Text contrast at least 4.5:1.
-- Bottom nav: Today, Food, Train, Me.
+- Bottom nav: frosted translucent white, Today, Food, Train, Me.
+- Motion is light CSS only and must respect `prefers-reduced-motion`. No Three.js until a dedicated follow-up.
 
 ## 11. Brand
 
-- Name: **Scribble**, lowercase in the wordmark (Caveat 700) with a tomato hand-drawn underline.
-- App icon: a black standing woman silhouette (hand on hip, ponytail) on tomato `#C8402B`. Source: `public/icon.svg`. Generate PNG sizes 192, 512, maskable 512, and the Apple touch icon from it.
+- Name: **Scribble**, set in the system sans wordmark beside the black lady mark.
+- App icon: a solid black standing woman silhouette (hand on hip, ponytail) on pure white `#FFFFFF`. Source: `public/icon.svg`. Generate PNG sizes 192, 512, maskable 512, and the Apple touch icon from it.
 
 ## 12. Git workflow (mandatory)
 
