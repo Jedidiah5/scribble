@@ -13,6 +13,10 @@ import {
   saveActiveWorkout,
   updateSet,
 } from "@/lib/train/session";
+import {
+  libraryMusclesForFilter,
+  type MuscleMapGroup,
+} from "@/lib/train/muscle-week";
 import type { ExerciseSummary } from "@/lib/train/types";
 import { sessionVolumeKg } from "@/lib/train/volume";
 import {
@@ -30,6 +34,7 @@ import { RestTimer } from "./RestTimer";
 
 type Props = {
   initial: ActiveWorkout;
+  muscleFilter?: MuscleMapGroup | null;
   onExit: () => void;
   onFinished: (summary: {
     volumeKg: number;
@@ -38,7 +43,12 @@ type Props = {
   }) => void;
 };
 
-export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
+export function WorkoutLogger({
+  initial,
+  muscleFilter = null,
+  onExit,
+  onFinished,
+}: Props) {
   const [workout, setWorkout] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -72,7 +82,10 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
   useEffect(() => {
     if (!pickerOpen) return;
     let alive = true;
-    listExercises(pickerQuery)
+    listExercises(
+      pickerQuery,
+      muscleFilter ? libraryMusclesForFilter(muscleFilter) : undefined,
+    )
       .then((rows) => {
         if (alive) setPickerRows(rows);
       })
@@ -82,7 +95,7 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
     return () => {
       alive = false;
     };
-  }, [pickerOpen, pickerQuery]);
+  }, [pickerOpen, pickerQuery, muscleFilter]);
 
   const volumeKg = sessionVolumeKg(workout);
   const volume = Math.round(displayWeight(volumeKg, unit));

@@ -34,6 +34,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | Validation | zod for every API input and every external API response |
 | Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
 | Charts | Recharts |
+| 3D | `three` (direct, no React wrapper) for the login/onboarding sculpture, Today rings, and Train muscle map |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |
 | Email | Resend as custom SMTP inside Supabase Auth settings (not app code) |
 | Cron | One daily Vercel cron: keep Supabase awake + roll up metrics |
@@ -184,7 +185,8 @@ Rules:
 - Primary buttons are black pills with white text. Secondary buttons are white with hairline borders.
 - Touch targets at least 44 px. Text contrast at least 4.5:1.
 - Bottom nav: frosted translucent white, Today, Food, Train, Me.
-- Motion is light CSS only and must respect `prefers-reduced-motion`. No Three.js until a dedicated follow-up.
+- Motion is light CSS only and must respect `prefers-reduced-motion`.
+- Three.js canvases live on `/login`, `/onboarding`, `/today`, and `/train`. Lazy-load them with `ssr: false`, cap pixel ratio at 2, pause when hidden or off-screen, dispose on unmount, and keep a static SVG fallback when WebGL is missing. Reduced motion turns off auto-rotation and keeps drag/tap.
 
 ## 11. Brand
 

@@ -28,14 +28,17 @@ function mapExercise(row: {
   };
 }
 
-/** Shared + own exercises, optional name filter. */
-export async function listExercises(query = ""): Promise<ExerciseSummary[]> {
+/** Shared + own exercises, optional name and muscle-group filters. */
+export async function listExercises(
+  query = "",
+  muscleGroups?: string[],
+): Promise<ExerciseSummary[]> {
   if (!canUseRemoteBackend()) {
-    return listLocalExercises(query);
+    return listLocalExercises(query, muscleGroups);
   }
 
   const supabase = tryCreateClient();
-  if (!supabase) return listLocalExercises(query);
+  if (!supabase) return listLocalExercises(query, muscleGroups);
   const q = query.trim();
 
   let req = supabase
@@ -48,11 +51,14 @@ export async function listExercises(query = ""): Promise<ExerciseSummary[]> {
   if (q.length >= 1) {
     req = req.ilike("name", `%${q}%`);
   }
+  if (muscleGroups && muscleGroups.length > 0) {
+    req = req.in("muscle_group", muscleGroups);
+  }
 
   const { data, error } = await req;
-  if (error) return listLocalExercises(query);
+  if (error) return listLocalExercises(query, muscleGroups);
   const rows = (data ?? []).map(mapExercise);
-  if (rows.length === 0) return listLocalExercises(query);
+  if (rows.length === 0) return listLocalExercises(query, muscleGroups);
   return rows;
 }
 

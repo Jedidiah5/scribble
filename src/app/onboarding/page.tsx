@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { Wordmark } from "@/components/brand/BrandMark";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
+import { SculpturalHero } from "@/components/three/SculpturalHero";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
 /** Onboarding reads the session — request-time only. */
@@ -26,9 +27,10 @@ async function OnboardingGate() {
 
   return (
     <main className="scribble-enter flex min-h-full flex-1 flex-col">
-      <div className="flex justify-center px-4 pt-6">
+      <div className="flex justify-center px-4 pt-4">
         <Wordmark />
       </div>
+      <SculpturalHero className="px-4" />
       <OnboardingWizard />
     </main>
   );
