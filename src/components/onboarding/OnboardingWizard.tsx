@@ -53,7 +53,7 @@ function NumberField({
           max={max}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
+          className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
         />
         {suffix ? (
           <span className="shrink-0 font-sans text-sm text-muted">{suffix}</span>
@@ -187,7 +187,7 @@ export function OnboardingWizard() {
             id="displayName"
             value={draft.displayName ?? ""}
             onChange={(e) => patch({ displayName: e.target.value })}
-            className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
+            className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
             autoComplete="nickname"
           />
         </label>
@@ -274,7 +274,7 @@ export function OnboardingWizard() {
             type="date"
             value={draft.birthDate ?? ""}
             onChange={(e) => patch({ birthDate: e.target.value })}
-            className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
+            className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
           />
         </label>
         {imperial ? (
@@ -405,7 +405,7 @@ export function OnboardingWizard() {
             suffix="g"
           />
           {(computed.belowFloor || floorWarn) && (
-            <p className="rounded-sm border-[1.5px] border-tomato bg-note/40 px-3 py-2 font-sans text-sm text-ink">
+            <p className="rounded-2xl border border-ink bg-fill px-3 py-2 font-sans text-sm text-ink">
               Safety floor: we don&apos;t suggest below {computed.floorKcal} kcal.
               Manual values under the floor are allowed but flagged.
             </p>
@@ -431,9 +431,9 @@ function TargetField({
   suffix: string;
 }) {
   return (
-    <label className="block rounded-sm border-[1.5px] border-ink bg-card p-3">
+    <label className="block rounded-2xl border border-black/[0.08] bg-card p-3">
       <span className="flex items-baseline justify-between gap-2">
-        <span className="font-display text-xl">{label}</span>
+        <span className="font-sans text-xl font-semibold tracking-tight">{label}</span>
         <span className="font-sans text-xs text-muted">{suffix}</span>
       </span>
       <input
@@ -441,9 +441,9 @@ function TargetField({
         inputMode="numeric"
         value={Number.isFinite(value) ? value : ""}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-paper px-3 font-display text-2xl"
+        className="mt-2 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-2xl font-semibold tracking-tight"
       />
-      <span className="mt-2 block font-hand text-lg text-pen">{why}</span>
+      <span className="mt-2 block font-sans text-sm text-muted">{why}</span>
     </label>
   );
 }

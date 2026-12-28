@@ -6,7 +6,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SyncBootstrap />
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-28 pt-6">
+      <div className="scribble-enter mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-28 pt-6">
         {children}
       </div>
       <InstallPrompt />

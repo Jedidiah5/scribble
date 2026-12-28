@@ -20,7 +20,7 @@ function MacroBar({ label, eaten, target, accent }: BarProps) {
         </span>
       </div>
       <div
-        className="mt-1 h-3 overflow-hidden rounded-sm border-[1.5px] border-ink bg-paper"
+        className="mt-1 h-2 overflow-hidden rounded-full bg-fill"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
@@ -28,7 +28,7 @@ function MacroBar({ label, eaten, target, accent }: BarProps) {
         aria-label={`${label} ${pct}%`}
       >
         <div
-          className="h-full transition-[width] duration-300"
+          className="h-full rounded-full transition-[width] duration-500 ease-out"
           style={{ width: `${pct}%`, backgroundColor: accent }}
         />
       </div>
@@ -49,19 +49,19 @@ export function MacroBars({
         label="Protein"
         eaten={eaten.protein}
         target={targets.protein}
-        accent="var(--tomato)"
+        accent="#1D1D1F"
       />
       <MacroBar
         label="Carbs"
         eaten={eaten.carbs}
         target={targets.carbs}
-        accent="var(--pen)"
+        accent="#6E6E73"
       />
       <MacroBar
         label="Fat"
         eaten={eaten.fat}
         target={targets.fat}
-        accent="var(--kraft)"
+        accent="#86868B"
       />
     </div>
   );

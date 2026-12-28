@@ -59,15 +59,15 @@ export function TodayDashboard() {
   const foodBlock = (
     <div
       key="food"
-      className={`rounded-sm border-[1.5px] border-ink p-5 shadow-[3px_3px_0_0_var(--ink)] ${
-        data.useFor === "food" ? "bg-kraft/40" : "bg-card"
+      className={`rounded-2xl border border-black/[0.08] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)] ${
+        data.useFor === "food" ? "bg-fill" : "bg-card"
       }`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-display text-2xl text-ink">Food</h2>
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Food</h2>
         <Link
           href="/food"
-          className="min-h-11 inline-flex items-center font-sans text-sm font-semibold text-pen underline"
+          className="min-h-11 inline-flex items-center font-sans text-sm font-semibold text-ink underline"
         >
           Diary
         </Link>
@@ -85,15 +85,15 @@ export function TodayDashboard() {
   const trainBlock = (
     <div
       key="train"
-      className={`rounded-sm border-[1.5px] border-ink p-5 shadow-[3px_3px_0_0_var(--ink)] ${
-        data.useFor === "gym" ? "bg-kraft/40" : "bg-card"
+      className={`rounded-2xl border border-black/[0.08] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)] ${
+        data.useFor === "gym" ? "bg-fill" : "bg-card"
       }`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-display text-2xl text-ink">Train</h2>
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Train</h2>
         <Link
           href="/train"
-          className="min-h-11 inline-flex items-center font-sans text-sm font-semibold text-pen underline"
+          className="min-h-11 inline-flex items-center font-sans text-sm font-semibold text-ink underline"
         >
           Log
         </Link>
@@ -112,7 +112,7 @@ export function TodayDashboard() {
         <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
           Today
         </p>
-        <h1 className="mt-1 font-hand text-4xl font-bold text-ink">
+        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">
           Hey {data.name}
         </h1>
         <p className="mt-1 font-sans text-sm text-muted">
@@ -122,11 +122,11 @@ export function TodayDashboard() {
         </p>
       </header>
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[3px_3px_0_0_var(--ink)]">
+      <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
         <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
           Calories left
         </p>
-        <p className="mt-1 font-display text-5xl text-ink">{burn.leftKcal}</p>
+        <p className="mt-1 font-sans text-5xl font-semibold tracking-tight tabular-nums text-ink">{burn.leftKcal}</p>
         <p className="mt-2 font-sans text-sm text-muted">
           In {burn.inKcal} · allowance {burn.allowanceKcal}
           {burn.earnedKcal > 0 ? ` (+${burn.earnedKcal} earned)` : ""}
@@ -146,21 +146,21 @@ export function TodayDashboard() {
       <div className="grid grid-cols-2 gap-3">
         <Link
           href="/food?log=1"
-          className="inline-flex min-h-12 items-center justify-center rounded-sm border-[1.5px] border-ink bg-ink px-3 text-center font-sans text-sm font-semibold text-card shadow-[3px_3px_0_0_var(--ink)]"
+          className="inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-3 text-center font-sans text-sm font-semibold text-card"
         >
           + Log food
         </Link>
         <Link
           href="/train?start=1"
-          className="inline-flex min-h-12 items-center justify-center rounded-sm border-[1.5px] border-ink bg-tomato px-3 text-center font-sans text-sm font-semibold text-card shadow-[3px_3px_0_0_var(--ink)]"
+          className="inline-flex min-h-12 items-center justify-center rounded-full border border-black/[0.08] bg-card px-3 text-center font-sans text-sm font-semibold text-ink"
         >
           Start workout
         </Link>
       </div>
 
       {nudge ? (
-        <div className="rotate-[-0.5deg] rounded-sm border-[1.5px] border-ink bg-note p-4 shadow-[2px_2px_0_0_var(--ink)]">
-          <p className="font-hand text-xl text-ink">{nudge}</p>
+        <div className="rounded-2xl border border-black/[0.08] bg-fill p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+          <p className="font-sans text-lg text-ink">{nudge}</p>
         </div>
       ) : null}
 
@@ -177,7 +177,7 @@ export function TodayDashboard() {
         type="button"
         onClick={reload}
         disabled={pending}
-        className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold disabled:opacity-60"
+        className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold disabled:opacity-60"
       >
         {pending ? "Refreshing…" : "Refresh"}
       </button>

@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-card/95 backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.08] bg-white/72 backdrop-blur-[18px]"
     >
       <ul className="mx-auto flex max-w-lg items-stretch">
         {tabs.map((tab) => {
@@ -29,19 +29,19 @@ export function BottomNav() {
               <Link
                 href={tab.href}
                 className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-2 py-2 ${
-                  active ? "text-tomato" : "text-muted"
+                  active ? "text-ink" : "text-muted"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
                 <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-sm ${
-                    active ? "bg-tomato/15" : ""
+                  className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                    active ? "bg-fill" : ""
                   }`}
                 >
                   <Icon active={active} />
                 </span>
                 <span
-                  className={`font-sans text-xs tracking-wide ${
+                  className={`font-sans text-[11px] tracking-tight ${
                     active ? "font-semibold" : "font-medium"
                   }`}
                 >
@@ -66,7 +66,7 @@ function TodayIcon({ active }: { active: boolean }) {
       aria-hidden="true"
       fill="none"
       stroke="currentColor"
-      strokeWidth={active ? 2.2 : 1.8}
+      strokeWidth={active ? 2.2 : 1.7}
     >
       <rect x="4" y="5" width="16" height="15" rx="1.5" />
       <path d="M8 3.5v3M16 3.5v3M4 10h16" />
@@ -83,7 +83,7 @@ function FoodIcon({ active }: { active: boolean }) {
       aria-hidden="true"
       fill="none"
       stroke="currentColor"
-      strokeWidth={active ? 2.2 : 1.8}
+      strokeWidth={active ? 2.2 : 1.7}
     >
       <path d="M5 11c0 5 3 8 7 8s7-3 7-8" />
       <path d="M4 11h16" />
@@ -101,7 +101,7 @@ function TrainIcon({ active }: { active: boolean }) {
       aria-hidden="true"
       fill="none"
       stroke="currentColor"
-      strokeWidth={active ? 2.2 : 1.8}
+      strokeWidth={active ? 2.2 : 1.7}
     >
       <path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" />
     </svg>
@@ -117,7 +117,7 @@ function MeIcon({ active }: { active: boolean }) {
       aria-hidden="true"
       fill="none"
       stroke="currentColor"
-      strokeWidth={active ? 2.2 : 1.8}
+      strokeWidth={active ? 2.2 : 1.7}
     >
       <circle cx="12" cy="8" r="3.2" />
       <path d="M5.5 19c1.2-3.2 3.4-4.8 6.5-4.8S17.3 15.8 18.5 19" />

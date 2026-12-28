@@ -181,7 +181,7 @@ export function TrainHome({
         <button
           type="button"
           onClick={() => setMode("library")}
-          className="min-h-11 w-fit rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          className="min-h-11 w-fit rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
@@ -203,11 +203,11 @@ export function TrainHome({
           <button
             type="button"
             onClick={() => setMode("home")}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
           >
             Back
           </button>
-          <h1 className="font-display text-2xl text-ink">Exercises</h1>
+          <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">Exercises</h1>
         </div>
 
         <label className="block" htmlFor="ex-search">
@@ -217,7 +217,7 @@ export function TrainHome({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Bench, squat, curl…"
-            className="min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
+            className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
             autoComplete="off"
           />
         </label>
@@ -225,7 +225,7 @@ export function TrainHome({
         <button
           type="button"
           onClick={() => setMode("custom")}
-          className="min-h-11 rounded-sm border-[1.5px] border-dashed border-ink bg-card px-3 text-left font-sans text-sm font-semibold"
+          className="min-h-11 rounded-2xl border border-dashed border-ink bg-card px-3 text-left font-sans text-sm font-semibold"
         >
           + Create custom exercise
         </button>
@@ -236,7 +236,7 @@ export function TrainHome({
           {exercises.map((ex) => (
             <li
               key={ex.id}
-              className="rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 shadow-[2px_2px_0_0_var(--ink)]"
+              className="rounded-2xl border border-black/[0.08] bg-card px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
             >
               <p className="font-sans text-sm font-semibold text-ink">{ex.name}</p>
               <p className="font-sans text-xs text-muted">
@@ -266,20 +266,20 @@ export function TrainHome({
           <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
             Train
           </p>
-          <h1 className="mt-1 font-display text-4xl text-ink">Workouts</h1>
+          <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">Workouts</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setMode("history")}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
           >
             History
           </button>
           <button
             type="button"
             onClick={() => setMode("library")}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
           >
             Library
           </button>
@@ -287,7 +287,7 @@ export function TrainHome({
       </header>
 
       {summary ? (
-        <p className="rounded-sm border-[1.5px] border-ink bg-kraft/35 px-3 py-2 font-sans text-sm font-semibold">
+        <p className="rounded-2xl border border-black/[0.08] bg-fill px-3 py-2 font-sans text-sm font-semibold">
           {summary}
         </p>
       ) : null}
@@ -298,7 +298,7 @@ export function TrainHome({
           type="button"
           disabled={pending}
           onClick={beginEmpty}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
         >
           Start empty workout
         </button>
@@ -316,15 +316,15 @@ export function TrainHome({
                 }
               });
             }}
-            className="min-h-11 rounded-sm border-[1.5px] border-tomato bg-card px-3 font-sans text-sm font-semibold text-tomato"
+            className="min-h-11 rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold text-ink"
           >
             Resume session
           </button>
         ) : null}
       </div>
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-kraft/35 p-4 shadow-[3px_3px_0_0_var(--ink)]">
-        <h2 className="font-hand text-2xl font-bold text-ink">Routines</h2>
+      <div className="rounded-2xl border border-black/[0.08] bg-fill p-4 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Routines</h2>
         <p className="mt-1 font-sans text-sm text-muted">
           Install starter PPL, then start a day from the list.
         </p>
@@ -332,7 +332,7 @@ export function TrainHome({
           type="button"
           disabled={pending}
           onClick={addPpl}
-          className="mt-3 min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold disabled:opacity-40"
+          className="mt-3 min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold disabled:opacity-40"
         >
           {pending ? "Working…" : "Install starter PPL"}
         </button>
@@ -347,17 +347,17 @@ export function TrainHome({
           {routines.map((routine) => (
             <li
               key={routine.id}
-              className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]"
+              className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="font-hand text-2xl font-bold text-ink">
+                <h3 className="font-sans text-2xl font-semibold tracking-tight text-ink">
                   {routine.name}
                 </h3>
                 <button
                   type="button"
                   disabled={pending}
                   onClick={() => beginRoutine(routine)}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card disabled:opacity-40"
+                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card disabled:opacity-40"
                 >
                   Start
                 </button>

@@ -282,21 +282,21 @@ export function FoodDiary({
           <button
             type="button"
             onClick={() => setMode({ kind: "scan", meal: mode.meal })}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card"
           >
             Scan barcode
           </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "recipe", meal: mode.meal })}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
           >
             Recipe builder
           </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "combos", meal: mode.meal })}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
           >
             Combos
           </button>
@@ -304,7 +304,7 @@ export function FoodDiary({
             <button
               type="button"
               onClick={() => setMode({ kind: "voice", meal: mode.meal })}
-              className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+              className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
             >
               Voice
             </button>
@@ -414,7 +414,7 @@ export function FoodDiary({
                       await reload();
                     });
                   }}
-                  className="flex min-h-11 w-full flex-col items-start rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-left shadow-[2px_2px_0_0_var(--ink)]"
+                  className="flex min-h-11 w-full flex-col items-start rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
                 >
                   <span className="font-sans text-sm font-semibold">
                     {combo.name}
@@ -468,7 +468,7 @@ export function FoodDiary({
           <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
             Food
           </p>
-          <h1 className="mt-1 font-display text-4xl text-ink">Diary</h1>
+          <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">Diary</h1>
         </div>
         <label className="block" htmlFor="diary-date">
           <span className="sr-only">Date</span>
@@ -477,13 +477,13 @@ export function FoodDiary({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3"
           />
         </label>
       </header>
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-kraft/35 p-4 shadow-[3px_3px_0_0_var(--ink)]">
-        <p className="font-display text-2xl text-ink">
+      <div className="rounded-2xl border border-black/[0.08] bg-fill p-4 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+        <p className="font-sans text-2xl font-semibold tracking-tight text-ink">
           {Math.round(dayTotals.kcal)}
           {targets.kcal != null ? (
             <span className="font-sans text-sm text-muted">
@@ -508,21 +508,21 @@ export function FoodDiary({
         <button
           type="button"
           onClick={() => setMode({ kind: "scan", meal: activeMealNow() })}
-          className="min-h-12 rounded-sm border-[1.5px] border-ink bg-ink px-2 font-sans text-xs font-semibold text-card"
+          className="min-h-12 rounded-full bg-ink px-2 font-sans text-xs font-semibold text-card"
         >
           Barcode Scan
         </button>
         <button
           type="button"
           onClick={() => setMode({ kind: "voice", meal: activeMealNow() })}
-          className="min-h-12 rounded-sm border-[1.5px] border-ink bg-card px-2 font-sans text-xs font-semibold"
+          className="min-h-12 rounded-full border border-black/[0.08] bg-card px-2 font-sans text-xs font-semibold"
         >
           Voice Log
         </button>
         <button
           type="button"
           onClick={() => setMode({ kind: "recipe", meal: activeMealNow() })}
-          className="min-h-12 rounded-sm border-[1.5px] border-ink bg-card px-2 font-sans text-xs font-semibold"
+          className="min-h-12 rounded-full border border-black/[0.08] bg-card px-2 font-sans text-xs font-semibold"
         >
           Recipes
         </button>
@@ -540,10 +540,10 @@ export function FoodDiary({
         return (
           <div
             key={meal.id}
-            className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]"
+            className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-hand text-2xl font-bold text-ink">
+              <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
                 {meal.label}
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -551,14 +551,14 @@ export function FoodDiary({
                   type="button"
                   disabled={pending}
                   onClick={() => copyYesterday(meal.id)}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-2 font-sans text-xs font-semibold"
+                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-2 font-sans text-xs font-semibold"
                 >
                   Same as yesterday
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode({ kind: "search", meal: meal.id })}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card"
+                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card"
                 >
                   Add
                 </button>
@@ -571,7 +571,7 @@ export function FoodDiary({
                 {rows.map((log) => (
                   <li
                     key={log.id}
-                    className="rounded-sm border border-ink/20 bg-paper/60 p-3"
+                    className="rounded-2xl border border-ink/20 bg-fill p-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -588,7 +588,7 @@ export function FoodDiary({
                             : ""}
                         </p>
                       </div>
-                      <p className="shrink-0 font-display text-xl text-ink">
+                      <p className="shrink-0 font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">
                         {Math.round(log.kcal)}
                         <span className="ml-1 font-sans text-xs text-muted">
                           kcal
@@ -602,7 +602,7 @@ export function FoodDiary({
                       <button
                         type="button"
                         onClick={() => void startEdit(log)}
-                        className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold"
+                        className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold"
                       >
                         Edit
                       </button>
@@ -610,7 +610,7 @@ export function FoodDiary({
                         type="button"
                         disabled={pending}
                         onClick={() => setPendingDelete(log)}
-                        className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold text-tomato"
+                        className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold text-tomato"
                       >
                         Remove
                       </button>
@@ -629,7 +629,7 @@ export function FoodDiary({
                   type="button"
                   disabled={pending}
                   onClick={() => openComboNamer(meal.id)}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold"
+                  className="min-h-11 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold"
                 >
                   Save as combo
                 </button>
@@ -653,7 +653,7 @@ export function FoodDiary({
             id="combo-name"
             value={comboName}
             onChange={(e) => setComboName(e.target.value)}
-            className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-paper px-3"
+            className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
           />
         </label>
       </PaperDialog>
@@ -696,11 +696,11 @@ function Panel({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
-        <h1 className="font-display text-2xl text-ink">{title}</h1>
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">{title}</h1>
       </div>
       {children}
     </section>

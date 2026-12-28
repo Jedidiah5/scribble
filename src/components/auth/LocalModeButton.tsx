@@ -29,7 +29,7 @@ export function LocalModeButton() {
         type="button"
         onClick={() => void onClick()}
         disabled={pending}
-        className="min-h-11 rounded-sm border-[1.5px] border-ink bg-note px-4 py-2 font-sans text-sm font-semibold text-ink disabled:opacity-60"
+        className="min-h-11 rounded-full border border-black/[0.08] bg-fill px-4 py-2 font-sans text-sm font-semibold text-ink disabled:opacity-60"
       >
         {pending ? "Starting…" : "Continue on this device (no account needed yet)"}
       </button>

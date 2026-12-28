@@ -83,13 +83,13 @@ export function ProfileEditor({
   };
 
   return (
-    <section className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]">
+    <section className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-2xl text-ink">Profile & targets</h2>
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Profile & targets</h2>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
         >
           {open ? "Close" : "Edit Profile & Daily Targets"}
         </button>
@@ -108,7 +108,7 @@ export function ProfileEditor({
               id="me-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-paper px-3"
+              className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
             />
           </label>
 
@@ -121,9 +121,9 @@ export function ProfileEditor({
                   type="button"
                   aria-pressed={nextGoal === item.id}
                   onClick={() => setNextGoal(item.id)}
-                  className={`min-h-11 rounded-sm border-[1.5px] px-2 font-sans text-xs font-semibold ${
+                  className={`min-h-11 rounded-2xl border px-2 font-sans text-xs font-semibold ${
                     nextGoal === item.id
-                      ? "border-tomato bg-card shadow-[2px_2px_0_0_var(--tomato)]"
+                      ? "border-ink bg-fill"
                       : "border-ink bg-card"
                   }`}
                 >
@@ -140,9 +140,9 @@ export function ProfileEditor({
                 type="button"
                 aria-pressed={nextUnits === "metric"}
                 onClick={() => setNextUnits("metric")}
-                className={`min-h-11 rounded-sm border-[1.5px] px-2 font-sans text-sm font-semibold ${
+                className={`min-h-11 rounded-2xl border px-2 font-sans text-sm font-semibold ${
                   nextUnits === "metric"
-                    ? "border-tomato bg-card shadow-[2px_2px_0_0_var(--tomato)]"
+                    ? "border-ink bg-fill"
                     : "border-ink bg-card"
                 }`}
               >
@@ -152,9 +152,9 @@ export function ProfileEditor({
                 type="button"
                 aria-pressed={nextUnits === "imperial"}
                 onClick={() => setNextUnits("imperial")}
-                className={`min-h-11 rounded-sm border-[1.5px] px-2 font-sans text-sm font-semibold ${
+                className={`min-h-11 rounded-2xl border px-2 font-sans text-sm font-semibold ${
                   nextUnits === "imperial"
-                    ? "border-tomato bg-card shadow-[2px_2px_0_0_var(--tomato)]"
+                    ? "border-ink bg-fill"
                     : "border-ink bg-card"
                 }`}
               >
@@ -172,14 +172,14 @@ export function ProfileEditor({
 
           {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
           {saved ? (
-            <p className="font-sans text-sm text-pen">Saved.</p>
+            <p className="font-sans text-sm text-ink">Saved.</p>
           ) : null}
 
           <button
             type="button"
             disabled={pending}
             onClick={save}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
           >
             {pending ? "Saving…" : "Save profile"}
           </button>
@@ -209,7 +209,7 @@ function NumberField({
         inputMode="numeric"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-paper px-3"
+        className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
       />
     </label>
   );

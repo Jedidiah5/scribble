@@ -99,7 +99,7 @@ export function ResetPasswordForm() {
         </p>
         <Link
           href="/forgot-password"
-          className="font-sans text-sm text-tomato underline underline-offset-2"
+          className="font-sans text-sm text-ink underline underline-offset-2"
         >
           Request a new reset link
         </Link>
@@ -133,7 +133,7 @@ export function ResetPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 rounded-sm bg-ink px-4 py-2 font-sans text-sm font-semibold text-card disabled:opacity-60"
+        className="min-h-11 rounded-2xl bg-ink px-4 py-2 font-sans text-sm font-semibold text-card disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save password"}
       </button>

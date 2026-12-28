@@ -7,11 +7,11 @@ export default function AboutPage() {
         <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
           Scribble
         </p>
-        <h1 className="mt-1 font-display text-4xl text-ink">About</h1>
+        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">About</h1>
       </header>
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[3px_3px_0_0_var(--ink)]">
-        <h2 className="font-hand text-2xl font-bold text-ink">Data sources</h2>
+      <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Data sources</h2>
         <ul className="mt-3 flex flex-col gap-3 font-sans text-sm text-ink">
           <li>
             <strong>Open Food Facts</strong> — packaged product nutrition by
@@ -52,8 +52,8 @@ export default function AboutPage() {
         </ul>
       </div>
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[3px_3px_0_0_var(--ink)]">
-        <h2 className="font-hand text-2xl font-bold text-ink">App</h2>
+      <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">App</h2>
         <ul className="mt-3 flex flex-col gap-2 font-sans text-sm text-ink">
           <li>
             Scribble is a free installable PWA. Logging works offline; writes
@@ -72,7 +72,7 @@ export default function AboutPage() {
 
       <Link
         href="/me"
-        className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+        className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
       >
         Back to Me
       </Link>

@@ -60,7 +60,7 @@ export function Sparkline({
         <path
           d={path}
           fill="none"
-          stroke="var(--tomato)"
+          stroke="var(--ink)"
           strokeWidth={2.5}
           strokeLinejoin="round"
           strokeLinecap="round"

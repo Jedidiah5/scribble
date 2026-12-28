@@ -9,6 +9,7 @@ import { safeNextPath } from "@/lib/auth/safe-next";
 import { signInSchema, signUpSchema } from "@/lib/auth/schemas";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { tryCreateClient } from "@/lib/supabase/client";
+import { Wordmark } from "@/components/brand/BrandMark";
 import { GoogleButton } from "./GoogleButton";
 import { LocalModeButton } from "./LocalModeButton";
 import { PasswordField } from "./PasswordField";
@@ -41,7 +42,7 @@ export function LoginForm() {
             setError(null);
             setMessage(null);
           }}
-          className={`min-h-11 rounded-sm border-[1.5px] border-ink px-3 font-sans text-sm font-semibold whitespace-nowrap ${
+          className={`min-h-11 rounded-full border border-black/[0.08] px-3 font-sans text-sm font-semibold whitespace-nowrap ${
             mode === "signin" ? "bg-ink text-card" : "bg-card text-ink"
           }`}
         >
@@ -54,7 +55,7 @@ export function LoginForm() {
             setError(null);
             setMessage(null);
           }}
-          className={`min-h-11 rounded-sm border-[1.5px] border-ink px-3 font-sans text-sm font-semibold whitespace-nowrap ${
+          className={`min-h-11 rounded-full border border-black/[0.08] px-3 font-sans text-sm font-semibold whitespace-nowrap ${
             mode === "signup" ? "bg-ink text-card" : "bg-card text-ink"
           }`}
         >
@@ -173,10 +174,8 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <p className="font-hand text-4xl font-bold text-ink underline decoration-tomato decoration-2 underline-offset-4">
-          scribble
-        </p>
-        <h1 className="mt-4 font-display text-3xl text-ink">
+        <Wordmark />
+        <h1 className="mt-4 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
           {mode === "signup" ? "Join Scribble" : "Welcome back"}
         </h1>
         <p className="mt-2 font-sans text-sm text-muted">
@@ -184,7 +183,7 @@ export function LoginForm() {
         </p>
       </header>
 
-      <div className="flex flex-col gap-4 rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[3px_3px_0_0_var(--ink)]">
+      <div className="flex flex-col gap-4 rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
       {switcher}
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -199,7 +198,7 @@ export function LoginForm() {
               required
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
-              className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-tomato"
+              className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
             />
           </label>
         ) : null}
@@ -213,7 +212,7 @@ export function LoginForm() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-tomato"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
           />
         </label>
 
@@ -229,7 +228,7 @@ export function LoginForm() {
           <p className="font-sans text-sm text-muted">
             <Link
               href="/forgot-password"
-              className="text-tomato underline underline-offset-2"
+              className="text-ink underline underline-offset-2"
             >
               Forgot password?
             </Link>
@@ -248,7 +247,7 @@ export function LoginForm() {
           </p>
         ) : null}
         {message ? (
-          <p className="font-sans text-sm text-pen" role="status">
+          <p className="font-sans text-sm text-ink" role="status">
             {message}
           </p>
         ) : null}
@@ -256,7 +255,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 rounded-sm bg-ink px-4 py-2 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="min-h-11 rounded-full bg-ink px-4 py-2 font-sans text-sm font-semibold text-card disabled:opacity-60"
         >
           {pending
             ? mode === "signup"

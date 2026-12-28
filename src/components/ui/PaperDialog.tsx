@@ -41,7 +41,7 @@ export function PaperDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center">
+    <div className="scribble-fade fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-4 backdrop-blur-sm sm:items-center">
       <button
         type="button"
         aria-label="Close dialog"
@@ -52,9 +52,9 @@ export function PaperDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 w-full max-w-md rounded-sm border-[1.5px] border-ink bg-card p-5 shadow-[4px_4px_0_0_var(--ink)]"
+        className="scribble-sheet relative z-10 w-full max-w-md rounded-3xl border border-black/[0.08] bg-card p-5 shadow-[0_20px_50px_rgba(0,0,0,0.12)]"
       >
-        <h2 id={titleId} className="font-hand text-3xl font-bold text-ink">
+        <h2 id={titleId} className="font-sans text-3xl font-semibold tracking-tight text-ink">
           {title}
         </h2>
         <div className="mt-3 font-sans text-sm text-ink">{children}</div>
@@ -63,7 +63,7 @@ export function PaperDialog({
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+            className="min-h-11 flex-1 rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
           >
             {cancelLabel}
           </button>
@@ -72,7 +72,7 @@ export function PaperDialog({
               type="button"
               disabled={pending}
               onClick={onConfirm}
-              className={`min-h-11 flex-1 rounded-sm border-[1.5px] border-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40 ${
+              className={`min-h-11 flex-1 rounded-full px-3 font-sans text-sm font-semibold text-card disabled:opacity-40 ${
                 tone === "danger" ? "bg-tomato" : "bg-ink"
               }`}
             >
