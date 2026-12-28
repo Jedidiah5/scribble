@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BodyMeasurements } from "@/components/body/BodyMeasurements";
 import { StepsLog } from "@/components/body/StepsLog";
+import { ProfileEditor } from "@/components/me/ProfileEditor";
+import { SyncStatus } from "@/components/me/SyncStatus";
 import {
   getServerAppUser,
   getServerLatestWeight,
@@ -34,19 +36,19 @@ async function MeContent() {
         <h1 className="mt-1 font-display text-4xl text-ink">
           {profile?.display_name?.trim() || "Profile"}
         </h1>
-        {user.mode === "local" ? (
-          <p className="mt-1 font-sans text-sm text-muted">
-            Using Scribble on this device. Sign in later to sync.
-          </p>
-        ) : null}
-        {profile?.kcal_target != null ? (
-          <p className="mt-1 font-sans text-sm text-muted">
-            Targets · {Number(profile.kcal_target)} kcal · P{" "}
-            {profile.protein_g ?? "—"} · C {profile.carbs_g ?? "—"} · F{" "}
-            {profile.fat_g ?? "—"}
-          </p>
-        ) : null}
       </header>
+
+      <SyncStatus mode={user.mode} />
+
+      <ProfileEditor
+        displayName={profile?.display_name?.trim() || ""}
+        goal={profile?.goal ?? null}
+        units={profile?.units ?? "metric"}
+        kcalTarget={profile?.kcal_target != null ? Number(profile.kcal_target) : null}
+        proteinG={profile?.protein_g != null ? Number(profile.protein_g) : null}
+        carbsG={profile?.carbs_g != null ? Number(profile.carbs_g) : null}
+        fatG={profile?.fat_g != null ? Number(profile.fat_g) : null}
+      />
 
       <BodyMeasurements units={profile?.units ?? "metric"} />
       <StepsLog weightKg={weightKg} heightCm={heightCm} />
