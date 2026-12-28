@@ -1,44 +1,59 @@
-# Scribble setup (Supabase + Auth)
+# Scribble setup (self-hosted Supabase + Auth)
 
-Manual steps to get magic-link auth and invites working on Vercel preview/production.
+Scribble can run in **Local Mode** with no backend. When Jedidiah's self-hosted Supabase is ready, drop in the URL and anon key and real accounts work.
 
-## 1. Create a Supabase project
+## 0. Local Mode (no server yet)
 
-1. Create a free project at [supabase.com](https://supabase.com).
+If `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` is missing, or the server is unreachable, open `/login` and tap **Continue on this device (no account needed yet)**. Data stays in this browser. Middleware checks the local session cookie first, then probes Supabase with a short timeout so a dead URL cannot hang the page.
+
+## 1. Point the app at self-hosted Supabase
+
+1. Run open-source Supabase (GoTrue, Postgres, Kong) on the Oracle host.
 2. Copy **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
 3. Copy **anon public** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-4. Copy **service_role** key → `SUPABASE_SERVICE_ROLE_KEY` (server only; never expose to the browser)
+4. Copy **service_role** key → `SUPABASE_SERVICE_ROLE_KEY` (server only)
 
 Put these in `.env.local` locally and in the Vercel project env (Preview + Production).
 
-## 2. Run the migration
+## 2. Run the migrations
 
-Apply `supabase/migrations/20261207190000_profiles_invites.sql` to the project:
+Apply every file in `supabase/migrations/` in filename order, including `20261228120000_open_signup_profiles.sql`.
 
-- Supabase Dashboard → **SQL** → paste and run, or
-- `supabase db push` if you use the Supabase CLI linked to this project
+Do **not** drop the `invites` table. Old invite links now redirect to `/login?mode=signup`.
 
-This creates `profiles`, `invites`, RLS, and the signup trigger that inserts a profile (and marks an invite used when `invite_code` is in user metadata).
+## 3. Auth providers (Dashboard)
 
-## 3. Disable open sign-ups
+Authentication → Providers:
 
-Auth must be invite-only:
+1. **Email** enabled
+2. **Allow new users to sign up** enabled (open sign-up)
+3. Confirm email: either setting works. If confirmations are on, the app shows a check-your-email message.
+4. **Google** enabled, with a Google Cloud OAuth client:
+   - Authorized JavaScript origins: your site URL(s)
+   - Authorized redirect URI: `https://<supabase-host>/auth/v1/callback`
+   - Paste Client ID and Client Secret into the Google provider
 
-1. Supabase Dashboard → **Authentication** → **Providers** → **Email**
-2. Turn **off** “Enable sign ups” (or equivalent “Allow new users to sign up”)
-3. Keep email magic links / OTP enabled
+Existing magic-link users can set a password from **Forgot password**.
 
-Existing users still get magic links from `/login` (`shouldCreateUser: false`).  
-New users only join via `/invite/[code]`, which uses the service role `inviteUserByEmail`.
+## 4. Site URL and redirect URLs
 
-## 4. Configure Resend as custom SMTP
+Authentication → URL Configuration:
 
-Scribble does not send mail from app code. Point Supabase Auth at Resend:
+**Site URL:** production origin, or `http://localhost:3000` while testing.
 
-1. Create a free [Resend](https://resend.com) account and API key
-2. Verify a sending domain (or use Resend’s onboarding domain for tests)
-3. Supabase Dashboard → **Project Settings** → **Authentication** → **SMTP Settings**
-4. Enable custom SMTP:
+**Redirect URLs:**
+
+- `http://localhost:3000/auth/callback`
+- `http://localhost:3000/auth/callback?next=/reset-password`
+- `https://<production-domain>/auth/callback`
+- `https://<production-domain>/auth/callback?next=/reset-password`
+- Vercel preview URLs you actually use
+
+Google, email confirmation, and password reset all return to `/auth/callback`.
+
+## 5. Optional Resend SMTP
+
+Scribble does not send mail from app code. Point Supabase Auth at Resend if you want branded confirm / reset mail:
 
 | Field | Value |
 | --- | --- |
@@ -49,30 +64,9 @@ Scribble does not send mail from app code. Point Supabase Auth at Resend:
 | Sender email | an address on your verified domain |
 | Sender name | `Scribble` |
 
-Send a test magic link from `/login` after you have a user.
+## 6. First admin
 
-## 5. Site URL and redirect URLs
-
-Supabase Dashboard → **Authentication** → **URL Configuration**:
-
-**Site URL**
-
-- Production: `https://<your-production-domain>`
-- While testing locally: `http://localhost:3000` is fine as Site URL temporarily
-
-**Redirect URLs** (add all that apply)
-
-- `http://localhost:3000/auth/callback`
-- `https://<production-domain>/auth/callback`
-- `https://*-<team>.vercel.app/auth/callback` (Vercel preview wildcard, if available on your plan)
-- Or each preview URL you use: `https://scribble-git-dev-….vercel.app/auth/callback`
-
-The app always redirects magic links to `/auth/callback`, which exchanges the code for a session and sends the user to `/today`.
-
-## 6. Create your first admin + invites
-
-1. Temporarily enable sign-ups **or** insert a user via Dashboard → Authentication → Users → Add user
-2. After the profile row exists, set admin:
+After the first user signs up and a profile row exists:
 
 ```sql
 update public.profiles
@@ -80,22 +74,12 @@ set is_admin = true
 where id = '<your-auth-user-uuid>';
 ```
 
-3. Create invite codes:
-
-```bash
-npm run create-invite
-# or
-npx tsx --env-file=.env.local scripts/create-invite.ts --code friend-01 --days 14 --created-by <your-uuid>
-```
-
-Share `https://<host>/invite/<code>`.
-
 ## 7. Vercel checklist
 
 - Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_OFF_CONTACT`, `USDA_API_KEY`, `CRON_SECRET`
 - Production branch: `main`
 - Preview branch: `dev`
-- Confirm a friend can open an invite link on the preview deploy and a random email cannot sign up at `/login`
+- Confirm a new email can create an account at `/login?mode=signup` once Supabase is connected
 
 ## 8. Daily cron
 
@@ -109,7 +93,6 @@ Share `https://<host>/invite/<code>`.
 Workflow: `.github/workflows/weekly-db-backup.yml`.
 
 1. In the GitHub repo → **Settings** → **Secrets** → add `DATABASE_URL`
-   (Supabase → Project Settings → Database → connection string; use the
-   direct or session pooler URI with SSL).
+   (self-hosted Postgres connection string with SSL if you terminate TLS).
 2. The job runs `pg_dump` weekly and uploads a `.dump` artifact (30-day retention).
 3. You can also run it manually from the Actions tab.

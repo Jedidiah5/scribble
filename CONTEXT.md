@@ -30,7 +30,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | App | Next.js (App Router) + TypeScript (strict) + Tailwind CSS |
 | PWA | Serwist (`@serwist/next`) for the service worker; web app manifest |
 | Local store | Dexie (IndexedDB): outbox, active workout, food cache |
-| Backend | Supabase: Postgres, Auth (email magic link), RLS. Use `@supabase/ssr` |
+| Backend | Supabase: Postgres, Auth (email + password, Google), RLS. Use `@supabase/ssr`. Local Mode works on-device when the server is missing. |
 | Validation | zod for every API input and every external API response |
 | Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
 | Charts | Recharts |
@@ -58,7 +58,7 @@ Keep a `.env.example` with these names and no values. `.env*` (except `.env.exam
 ```
 src/
   app/
-    (auth)/login, (auth)/invite
+    (auth)/login, (auth)/signup, (auth)/forgot-password, (auth)/reset-password
     (app)/today, (app)/food, (app)/train, (app)/me
     onboarding/
     admin/                      # is_admin only, server-checked
