@@ -33,6 +33,7 @@ export async function saveLocalOnboardingProfile(
     carbs_g: draft.carbsG,
     fat_g: draft.fatG,
     use_for: draft.useFor,
+    goal: draft.goal,
     target_mode: draft.targetMode,
     eat_back_pct: current.eat_back_pct,
     latest_weight_kg: draft.weightKg,

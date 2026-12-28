@@ -12,6 +12,7 @@ export type LocalProfile = {
   carbs_g: number | null;
   fat_g: number | null;
   use_for: "food" | "gym" | "both" | null;
+  goal: "lose" | "maintain" | "build" | "recomp" | null;
   target_mode: "fixed" | "dynamic";
   eat_back_pct: number;
   latest_weight_kg: number | null;
@@ -27,6 +28,7 @@ export const EMPTY_LOCAL_PROFILE: LocalProfile = {
   carbs_g: null,
   fat_g: null,
   use_for: null,
+  goal: null,
   target_mode: "fixed",
   eat_back_pct: 50,
   latest_weight_kg: null,
@@ -54,6 +56,13 @@ export function parseLocalProfile(
       ...raw,
       is_admin: false,
       units: raw.units === "imperial" ? "imperial" : "metric",
+      goal:
+        raw.goal === "lose" ||
+        raw.goal === "maintain" ||
+        raw.goal === "build" ||
+        raw.goal === "recomp"
+          ? raw.goal
+          : null,
       target_mode: raw.target_mode === "dynamic" ? "dynamic" : "fixed",
     };
   } catch {

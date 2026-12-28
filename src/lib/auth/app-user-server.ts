@@ -28,6 +28,7 @@ export type ServerProfile = {
   carbs_g: number | null;
   fat_g: number | null;
   use_for: string | null;
+  goal: string | null;
   target_mode: string | null;
   eat_back_pct: number | null;
   is_admin: boolean;
@@ -81,6 +82,7 @@ export async function getServerProfile(
       carbs_g: profile.carbs_g,
       fat_g: profile.fat_g,
       use_for: profile.use_for,
+      goal: profile.goal,
       target_mode: profile.target_mode,
       eat_back_pct: profile.eat_back_pct,
       is_admin: false,
@@ -93,7 +95,7 @@ export async function getServerProfile(
     const { data } = await supabase
       .from("profiles")
       .select(
-        "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, use_for, target_mode, eat_back_pct, is_admin",
+        "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, use_for, goal, target_mode, eat_back_pct, is_admin",
       )
       .eq("id", user.id)
       .maybeSingle();
@@ -107,6 +109,7 @@ export async function getServerProfile(
       carbs_g: data.carbs_g != null ? Number(data.carbs_g) : null,
       fat_g: data.fat_g != null ? Number(data.fat_g) : null,
       use_for: data.use_for,
+      goal: data.goal,
       target_mode: data.target_mode,
       eat_back_pct: data.eat_back_pct != null ? Number(data.eat_back_pct) : null,
       is_admin: Boolean(data.is_admin),
