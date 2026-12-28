@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { getAppUser } from "@/lib/auth/app-user";
 import { flushOutbox, syncAll } from "@/lib/db/sync";
+import { ensureLocalExercises, ensureLocalFoods } from "@/lib/local/catalog";
 
 /**
  * Flushes the Dexie outbox when we come online / gain visibility,
@@ -16,6 +17,7 @@ export function SyncBootstrap() {
     async function run() {
       if (!alive) return;
       try {
+        await Promise.all([ensureLocalFoods(), ensureLocalExercises()]);
         const user = await getAppUser();
         if (!user || user.mode === "local") {
           await flushOutbox();

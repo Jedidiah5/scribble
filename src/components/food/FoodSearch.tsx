@@ -8,7 +8,7 @@ import {
   toggleFavourite,
 } from "@/lib/food/favourites";
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
-import { searchLocalFoods } from "@/lib/local/catalog";
+import { listStarterLocalFoods, searchLocalFoods } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { hasGoodLocalMatch, searchFoods } from "@/lib/food/search";
 import type { FoodSummary } from "@/lib/food/types";
@@ -34,6 +34,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
   const [usdaLoading, setUsdaLoading] = useState(false);
   const [usdaError, setUsdaError] = useState<string | null>(null);
   const [pendingFav, startFav] = useTransition();
+  const [starters, setStarters] = useState<FoodSummary[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,14 +67,20 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
       setUsdaError(null);
       try {
         if (!canUseRemoteBackend()) {
-          const foods = await searchLocalFoods(q, 25);
-          if (!cancelled) setResults(foods);
+          const foods = q ? await searchLocalFoods(q, 25) : [];
+          if (!cancelled) {
+            setResults(foods);
+            if (!q) setStarters(await listStarterLocalFoods());
+          }
           return;
         }
         const supabase = tryCreateClient();
         if (!supabase) {
-          const foods = await searchLocalFoods(q, 25);
-          if (!cancelled) setResults(foods);
+          const foods = q ? await searchLocalFoods(q, 25) : [];
+          if (!cancelled) {
+            setResults(foods);
+            if (!q) setStarters(await listStarterLocalFoods());
+          }
           return;
         }
         const ids =
@@ -220,6 +227,21 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
         </Section>
       ) : null}
 
+      {showBrowse && starters.length > 0 ? (
+        <Section title="Nigerian & UK staples">
+          {starters.map((food) => (
+            <FoodRow
+              key={`starter-${food.id}`}
+              food={food}
+              favourited={favouriteIds.has(food.id)}
+              pending={pendingFav}
+              onSelect={onSelect}
+              onToggleFavourite={() => star(food.id)}
+            />
+          ))}
+        </Section>
+      ) : null}
+
       {showBrowse ? (
         <Section title="Recents">
           {(() => {
@@ -227,8 +249,9 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
             if (recentOnly.length === 0) {
               return (
                 <p className="font-sans text-sm text-muted">
-                  Recent foods show here once you log something. Type at least 2
-                  letters to search.
+                  {starters.length > 0
+                    ? "Type a name like iyan, jollof, or baked beans."
+                    : "Recent foods show here once you log something. Type at least 2 letters to search."}
                 </p>
               );
             }
@@ -258,8 +281,8 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
           ))}
           {!loading && results.length === 0 ? (
             <li className="font-sans text-sm text-muted">
-              No local matches. Try another name, search online, or create a
-              custom food.
+              No matches for that name. Try iyan, jollof, baked beans, or create
+              a custom food.
             </li>
           ) : null}
         </ul>

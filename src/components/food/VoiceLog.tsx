@@ -198,41 +198,27 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
     });
   }
 
-  if (!supported) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="font-sans text-sm text-muted">
-          Voice logging needs the Web Speech API (Chrome / Edge). It isn’t
-          available here — use search instead.
-        </p>
-        <button
-          type="button"
-          onClick={onBack}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
-        >
-          Back
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-4">
       <p className="font-sans text-sm text-muted">
-        Try: “200 grams of jollof and a wrap of egusi”. Confirm before saving.
+        {supported
+          ? "Try: “200 grams of jollof and a wrap of egusi”. Confirm before saving."
+          : "This browser cannot hear speech, so type the meal instead. Example: “200 grams of jollof and a wrap of egusi”."}
       </p>
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={listening ? stopListening : startListening}
-          className={`min-h-11 rounded-sm border-[1.5px] border-ink px-4 font-sans text-sm font-semibold ${
-            listening ? "bg-tomato text-card" : "bg-ink text-card"
-          }`}
-          aria-pressed={listening}
-        >
-          {listening ? "Stop" : "Mic"}
-        </button>
+        {supported ? (
+          <button
+            type="button"
+            onClick={listening ? stopListening : startListening}
+            className={`min-h-11 rounded-sm border-[1.5px] border-ink px-4 font-sans text-sm font-semibold ${
+              listening ? "bg-tomato text-card" : "bg-ink text-card"
+            }`}
+            aria-pressed={listening}
+          >
+            {listening ? "Stop" : "Mic"}
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={parseAndResolve}
