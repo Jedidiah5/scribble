@@ -143,6 +143,21 @@ export function TodayDashboard() {
         </p>
       </div>
 
+      <div className="grid grid-cols-2 gap-3">
+        <Link
+          href="/food?log=1"
+          className="inline-flex min-h-12 items-center justify-center rounded-sm border-[1.5px] border-ink bg-ink px-3 text-center font-sans text-sm font-semibold text-card shadow-[3px_3px_0_0_var(--ink)]"
+        >
+          + Log food
+        </Link>
+        <Link
+          href="/train?start=1"
+          className="inline-flex min-h-12 items-center justify-center rounded-sm border-[1.5px] border-ink bg-tomato px-3 text-center font-sans text-sm font-semibold text-card shadow-[3px_3px_0_0_var(--ink)]"
+        >
+          Start workout
+        </Link>
+      </div>
+
       {nudge ? (
         <div className="rotate-[-0.5deg] rounded-sm border-[1.5px] border-ink bg-note p-4 shadow-[2px_2px_0_0_var(--ink)]">
           <p className="font-hand text-xl text-ink">{nudge}</p>
