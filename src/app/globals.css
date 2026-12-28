@@ -1,36 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f3eee3;
-  --card: #fffdf8;
-  --ink: #1f1b16;
-  --muted: #5e554a;
-  --kraft: #cfa977;
-  --tomato: #c8402b;
-  --pen: #2b4c9b;
-  --note: #f6de7a;
-  --tape-pink: rgba(240, 170, 182, 0.75);
-  --tape-blue: rgba(160, 190, 215, 0.7);
-  --grid-line: rgba(31, 27, 22, 0.06);
-  --border-ink: 1.5px solid var(--ink);
+  --paper: #ffffff;
+  --card: #ffffff;
+  --fill: #f5f5f7;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+  --kraft: #f5f5f7;
+  --tomato: #ff3b30;
+  --pen: #1d1d1f;
+  --note: #f5f5f7;
+  --line: #e5e5ea;
+  --hairline: rgba(0, 0, 0, 0.08);
+  --tape-pink: rgba(0, 0, 0, 0.08);
+  --tape-blue: rgba(0, 0, 0, 0.08);
+  --grid-line: transparent;
+  --border-ink: 1px solid var(--hairline);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-card: var(--card);
+  --color-fill: var(--fill);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-kraft: var(--kraft);
   --color-tomato: var(--tomato);
   --color-pen: var(--pen);
   --color-note: var(--note);
+  --color-line: var(--line);
   --color-tape-pink: var(--tape-pink);
   --color-tape-blue: var(--tape-blue);
 
-  --font-hand: var(--font-caveat);
-  --font-display: var(--font-archivo-black);
-  --font-sans: var(--font-ibm-plex-mono);
-  --font-mono: var(--font-ibm-plex-mono);
+  --font-hand: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Inter", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 * {
@@ -45,15 +55,13 @@ body {
   min-height: 100%;
   margin: 0;
   background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 18px 18px;
   color: var(--ink);
-  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.5;
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button,
@@ -63,7 +71,6 @@ textarea {
   font: inherit;
 }
 
-/* Inputs inherit body ink; buttons must keep Tailwind text-* (e.g. text-card on bg-ink). */
 input,
 select,
 textarea {
@@ -75,6 +82,91 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--tomato);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.tabular-nums,
+[data-numeric] {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display,
+.font-hand {
+  letter-spacing: -0.03em;
+}
+
+@keyframes scribble-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scribble-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes scribble-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.scribble-enter {
+  animation: scribble-enter 420ms var(--ease-apple) both;
+}
+
+.scribble-sheet {
+  animation: scribble-sheet 320ms var(--ease-apple) both;
+}
+
+.scribble-fade {
+  animation: scribble-fade 240ms var(--ease-apple) both;
+}
+
+button,
+a[href] {
+  transition:
+    transform 160ms var(--ease-apple),
+    background-color 160ms var(--ease-apple),
+    color 160ms var(--ease-apple),
+    border-color 160ms var(--ease-apple),
+    opacity 160ms var(--ease-apple),
+    box-shadow 160ms var(--ease-apple);
+}
+
+button:active:not(:disabled),
+a[href]:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button:active:not(:disabled),
+  a[href]:active {
+    transform: none;
+  }
 }
