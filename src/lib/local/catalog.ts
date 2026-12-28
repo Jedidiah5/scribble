@@ -128,15 +128,31 @@ export async function ensureLocalFoods(): Promise<void> {
   );
 }
 
-/** Seed the on-device exercise library once. */
-export async function ensureLocalExercises(): Promise<void> {
+let exerciseSeedLock: Promise<void> | null = null;
+
+async function seedLocalExercises(): Promise<void> {
   const db = getDb();
-  const count = await db.localExercises.count();
-  if (count > 0) {
-    await markSeeded(EXERCISE_SEED_KEY);
-    return;
+  const rows = await db.localExercises.toArray();
+  const shared = rows.filter((row) => row.owner_id == null);
+  const keptByName = new Map<string, LocalExerciseRow>();
+  const duplicateIds: string[] = [];
+
+  for (const row of shared) {
+    const key = row.name.trim().toLowerCase();
+    if (keptByName.has(key)) {
+      duplicateIds.push(row.id);
+      continue;
+    }
+    keptByName.set(key, row);
   }
-  const rows: LocalExerciseRow[] = EXERCISE_SEEDS.map((seed) => ({
+
+  if (duplicateIds.length > 0) {
+    await db.localExercises.bulkDelete(duplicateIds);
+  }
+
+  const missing: LocalExerciseRow[] = EXERCISE_SEEDS.filter(
+    (seed) => !keptByName.has(seed.name.trim().toLowerCase()),
+  ).map((seed) => ({
     id: crypto.randomUUID(),
     name: seed.name,
     muscle_group: seed.muscle_group,
@@ -144,8 +160,22 @@ export async function ensureLocalExercises(): Promise<void> {
     type: seed.type,
     owner_id: null,
   }));
-  await db.localExercises.bulkPut(rows);
+
+  if (missing.length > 0) {
+    await db.localExercises.bulkPut(missing);
+  }
+
   await markSeeded(EXERCISE_SEED_KEY);
+}
+
+/** Seed the on-device exercise library once, even if two callers race. */
+export async function ensureLocalExercises(): Promise<void> {
+  if (!exerciseSeedLock) {
+    exerciseSeedLock = seedLocalExercises().finally(() => {
+      exerciseSeedLock = null;
+    });
+  }
+  await exerciseSeedLock;
 }
 
 export async function saveLocalFood(
@@ -285,10 +315,16 @@ export async function listLocalExercises(
 ): Promise<ExerciseSummary[]> {
   await ensureLocalExercises();
   const rows = await getDb().localExercises.toArray();
+  const unique = new Map<string, LocalExerciseRow>();
+  for (const row of rows) {
+    const key = `${row.owner_id ?? "shared"}:${row.name.trim().toLowerCase()}`;
+    if (!unique.has(key)) unique.set(key, row);
+  }
+  const deduped = [...unique.values()];
   const q = query.trim().toLowerCase();
   const matched = q
-    ? rows.filter((row) => row.name.toLowerCase().includes(q))
-    : rows;
+    ? deduped.filter((row) => row.name.toLowerCase().includes(q))
+    : deduped;
   matched.sort((a, b) => a.name.localeCompare(b.name));
   return matched.slice(0, 80).map(exerciseFromRow);
 }
