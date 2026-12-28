@@ -1,7 +1,12 @@
 "use client";
 
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import {
+  listLocalExercises,
+  saveLocalExercise,
+} from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { customExerciseSchema, type CustomExerciseInput } from "./schemas";
 import type { ExerciseSummary, ExerciseType } from "./types";
 
@@ -25,7 +30,12 @@ function mapExercise(row: {
 
 /** Shared + own exercises, optional name filter. */
 export async function listExercises(query = ""): Promise<ExerciseSummary[]> {
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) {
+    return listLocalExercises(query);
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return listLocalExercises(query);
   const q = query.trim();
 
   let req = supabase
@@ -40,7 +50,7 @@ export async function listExercises(query = ""): Promise<ExerciseSummary[]> {
   }
 
   const { data, error } = await req;
-  if (error) throw new Error(error.message);
+  if (error) return listLocalExercises(query);
   return (data ?? []).map(mapExercise);
 }
 
@@ -60,10 +70,7 @@ export async function saveCustomExercise(
     };
   }
 
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
   const input = parsed.data;
@@ -76,9 +83,18 @@ export async function saveCustomExercise(
     type: input.type,
     owner_id: user.id,
   };
+  const exercise = mapExercise(row);
+  await saveLocalExercise(exercise);
+
+  if (!canUseRemoteBackend()) {
+    return { ok: true, exercise };
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return { ok: true, exercise };
 
   const { error } = await supabase.from("exercises").insert(row);
   if (error) return { ok: false, error: error.message };
 
-  return { ok: true, exercise: mapExercise(row) };
+  return { ok: true, exercise };
 }

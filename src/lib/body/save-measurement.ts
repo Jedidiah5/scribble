@@ -2,8 +2,13 @@
 
 import { getDb } from "@/lib/db/dexie";
 import { cacheBodyMeasurement, enqueueAndFlush } from "@/lib/db/sync";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import {
+  readLocalProfile,
+  writeLocalProfile,
+} from "@/lib/auth/local-session-client";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { sevenDayWeightAverage } from "./average";
 import {
   bodyMeasurementInputSchema,
@@ -28,10 +33,7 @@ export async function saveMeasurement(
   }
 
   const input = parsed.data;
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
   const id = input.id ?? randomUUID();
@@ -65,6 +67,11 @@ export async function saveMeasurement(
     updatedAt,
   });
 
+  if (user.mode === "local" && input.kind === "weight") {
+    const profile = await readLocalProfile();
+    await writeLocalProfile({ ...profile, latest_weight_kg: input.value });
+  }
+
   return {
     ok: true,
     measurement: {
@@ -79,10 +86,7 @@ export async function saveMeasurement(
 export async function softDeleteMeasurement(
   id: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
   const updatedAt = new Date().toISOString();
@@ -114,13 +118,14 @@ export async function fetchMeasurements(opts?: {
 }): Promise<
   { ok: true; rows: BodyMeasurement[] } | { ok: false; error: string }
 > {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
+  if (
+    user.mode === "local" ||
+    !canUseRemoteBackend() ||
+    (typeof navigator !== "undefined" && !navigator.onLine)
+  ) {
     let rows = await getDb()
       .bodyMeasurements.where("userId")
       .equals(user.id)
@@ -139,6 +144,11 @@ export async function fetchMeasurements(opts?: {
         value: r.value,
       })),
     };
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) {
+    return { ok: false, error: "Scribble's server is not connected." };
   }
 
   let q = supabase

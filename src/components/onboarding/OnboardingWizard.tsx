@@ -14,6 +14,8 @@ import {
 } from "@/lib/nutrition/targets";
 import { cmFromIn, inFromCm, kgFromLb, lbFromKg } from "@/lib/nutrition/units";
 import { INITIAL_DRAFT, type DraftState } from "@/lib/onboarding/defaults";
+import { isLocalModeActive } from "@/lib/auth/local-session-client";
+import { saveLocalOnboardingProfile } from "@/lib/onboarding/save-local-profile";
 import { saveOnboardingProfile } from "@/lib/onboarding/save-profile";
 import type { OnboardingStep } from "@/lib/onboarding/schema";
 import { ChoiceButton } from "./ChoiceButton";
@@ -163,7 +165,9 @@ export function OnboardingWizard() {
     };
 
     startTransition(async () => {
-      const result = await saveOnboardingProfile(payload);
+      const result = isLocalModeActive()
+        ? await saveLocalOnboardingProfile(payload)
+        : await saveOnboardingProfile(payload);
       if (!result.ok) {
         setError(result.error);
         return;

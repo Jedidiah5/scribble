@@ -2,15 +2,12 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { TrainHome } from "@/components/train/TrainHome";
-import { createClient } from "@/lib/supabase/server";
+import { getServerAppUser } from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
 async function TrainPageContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login?next=/train");

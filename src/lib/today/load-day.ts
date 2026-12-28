@@ -1,7 +1,10 @@
 "use client";
 
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { readLocalProfile } from "@/lib/auth/local-session-client";
+import { getDb } from "@/lib/db/dexie";
 import { sumMacros } from "@/lib/food/macros";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { computeDayBurn, type DayBurnResult } from "@/lib/nutrition/day-burn";
 import type { TargetMode } from "@/lib/nutrition/targets";
 import {
@@ -39,18 +42,33 @@ function todayISO() {
 export async function loadTodaySnapshot(
   date = todayISO(),
 ): Promise<{ ok: true; data: TodaySnapshot } | { ok: false; error: string }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
+
+  if (user.mode === "local" || !canUseRemoteBackend()) {
+    return loadTodayFromLocal(user.id, date);
+  }
+
+  try {
+    return await loadTodayFromRemote(user.id, date);
+  } catch {
+    return loadTodayFromLocal(user.id, date);
+  }
+}
+
+async function loadTodayFromRemote(
+  userId: string,
+  date: string,
+): Promise<{ ok: true; data: TodaySnapshot } | { ok: false; error: string }> {
+  const supabase = tryCreateClient();
+  if (!supabase) return loadTodayFromLocal(userId, date);
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select(
       "display_name, use_for, height_cm, target_mode, eat_back_pct, kcal_target, protein_g, carbs_g, fat_g",
     )
-    .eq("id", user.id)
+    .eq("id", userId)
     .maybeSingle();
 
   if (profileError) return { ok: false, error: profileError.message };
@@ -60,20 +78,20 @@ export async function loadTodaySnapshot(
       supabase
         .from("food_logs")
         .select("kcal, protein, carbs, fat")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .eq("date", date)
         .is("deleted_at", null),
       supabase
         .from("daily_steps")
         .select("steps")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .eq("date", date)
         .is("deleted_at", null)
         .maybeSingle(),
       supabase
         .from("workouts")
         .select("est_kcal, ended_at")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .is("deleted_at", null)
         .not("ended_at", "is", null)
         .order("ended_at", { ascending: false })
@@ -81,7 +99,7 @@ export async function loadTodaySnapshot(
       supabase
         .from("body_measurements")
         .select("value")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .eq("kind", "weight")
         .is("deleted_at", null)
         .order("date", { ascending: false })
@@ -163,6 +181,92 @@ export async function loadTodaySnapshot(
       workoutCount: finished.length,
       burn,
       nudge,
+    },
+  };
+}
+
+async function loadTodayFromLocal(
+  userId: string,
+  date: string,
+): Promise<{ ok: true; data: TodaySnapshot } | { ok: false; error: string }> {
+  const profile = await readLocalProfile();
+  const db = getDb();
+  const logs = await db.foodLogs
+    .where({ userId, date })
+    .filter((r) => r.deletedAt == null)
+    .toArray();
+  const stepsRow = await db.dailySteps
+    .where({ userId, date })
+    .filter((r) => r.deletedAt == null)
+    .first();
+  const weights = await db.bodyMeasurements
+    .where("userId")
+    .equals(userId)
+    .filter((r) => r.deletedAt == null && r.kind === "weight")
+    .toArray();
+  weights.sort((a, b) => a.date.localeCompare(b.date));
+  const workouts = await db.localWorkouts
+    .where("userId")
+    .equals(userId)
+    .toArray();
+
+  const eaten = sumMacros(
+    logs.map((r) => ({
+      kcal: r.kcal,
+      protein: r.protein,
+      carbs: r.carbs,
+      fat: r.fat,
+    })),
+  );
+
+  const finished = workouts.filter((w) => w.endedAt.slice(0, 10) === date);
+  const workoutKcal = finished.reduce((acc, w) => acc + (w.estKcal ?? 0), 0);
+  const isTrainingDay = finished.length > 0;
+  const baseTargets: MacroTargets = {
+    kcal: profile.kcal_target ?? 0,
+    protein: profile.protein_g ?? 0,
+    carbs: profile.carbs_g ?? 0,
+    fat: profile.fat_g ?? 0,
+  };
+  const dayTargets = trainingDayMacros(baseTargets, isTrainingDay);
+  const weightKg =
+    weights.length > 0
+      ? weights[weights.length - 1]!.value
+      : profile.latest_weight_kg;
+  const steps = stepsRow?.steps ?? 0;
+  const burn = computeDayBurn({
+    targetMode: profile.target_mode,
+    eatBackPct: profile.eat_back_pct,
+    kcalTarget: dayTargets.kcal,
+    foodKcal: eaten.kcal,
+    steps,
+    weightKg,
+    heightCm: profile.height_cm,
+    workoutKcal,
+  });
+
+  return {
+    ok: true,
+    data: {
+      date,
+      name: profile.display_name?.trim() || "friend",
+      useFor: profile.use_for ?? "both",
+      targetMode: profile.target_mode,
+      eatBackPct: profile.eat_back_pct,
+      heightCm: profile.height_cm,
+      weightKg,
+      baseTargets,
+      dayTargets,
+      eaten,
+      steps,
+      workoutKcal,
+      workoutCount: finished.length,
+      burn,
+      nudge: proteinNudge({
+        isTrainingDay,
+        proteinEaten: eaten.protein,
+        proteinTarget: dayTargets.protein,
+      }),
     },
   };
 }

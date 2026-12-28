@@ -2,27 +2,26 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
-import { createClient } from "@/lib/supabase/server";
+import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
+import { tryCreateClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
 async function AdminContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login?next=/admin");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_admin, display_name")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await getServerProfile(user);
 
   if (!profile?.is_admin) {
+    redirect("/today");
+  }
+
+  const supabase = await tryCreateClient();
+  if (!supabase) {
     redirect("/today");
   }
 
