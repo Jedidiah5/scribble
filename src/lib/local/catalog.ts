@@ -312,6 +312,7 @@ export async function saveLocalPortion(row: LocalPortionRow): Promise<void> {
 
 export async function listLocalExercises(
   query = "",
+  muscleGroups?: string[],
 ): Promise<ExerciseSummary[]> {
   await ensureLocalExercises();
   const rows = await getDb().localExercises.toArray();
@@ -322,9 +323,15 @@ export async function listLocalExercises(
   }
   const deduped = [...unique.values()];
   const q = query.trim().toLowerCase();
-  const matched = q
-    ? deduped.filter((row) => row.name.toLowerCase().includes(q))
-    : deduped;
+  const muscles = muscleGroups?.map((group) => group.toLowerCase()) ?? [];
+  const matched = deduped.filter((row) => {
+    const nameOk = !q || row.name.toLowerCase().includes(q);
+    const muscleOk =
+      muscles.length === 0 ||
+      (row.muscle_group != null &&
+        muscles.includes(row.muscle_group.toLowerCase()));
+    return nameOk && muscleOk;
+  });
   matched.sort((a, b) => a.name.localeCompare(b.name));
   return matched.slice(0, 80).map(exerciseFromRow);
 }

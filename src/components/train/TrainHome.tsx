@@ -10,9 +10,14 @@ import {
   startEmptyWorkout,
   startRoutineWorkout,
 } from "@/lib/train/session";
+import {
+  libraryMusclesForFilter,
+  type MuscleMapGroup,
+} from "@/lib/train/muscle-week";
 import type { ExerciseSummary, RoutineSummary } from "@/lib/train/types";
 import { CustomExerciseForm } from "./CustomExerciseForm";
 import { ExerciseCharts } from "./ExerciseCharts";
+import { TrainMuscleMap } from "./TrainMuscleMap";
 import { WorkoutHistory } from "./WorkoutHistory";
 import { WorkoutLogger } from "./WorkoutLogger";
 
@@ -31,6 +36,8 @@ export function TrainHome({
   const [exercises, setExercises] = useState<ExerciseSummary[]>([]);
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
+  const [muscleFilter, setMuscleFilter] = useState<MuscleMapGroup | null>(null);
+  const [mapRefresh, setMapRefresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -82,7 +89,10 @@ export function TrainHome({
     if (mode !== "library") return;
     let alive = true;
     const t = setTimeout(() => {
-      listExercises(deferred)
+      listExercises(
+        deferred,
+        muscleFilter ? libraryMusclesForFilter(muscleFilter) : undefined,
+      )
         .then((rows) => {
           if (alive) setExercises(rows);
         })
@@ -98,7 +108,7 @@ export function TrainHome({
       alive = false;
       clearTimeout(t);
     };
-  }, [mode, deferred]);
+  }, [mode, deferred, muscleFilter]);
 
   const addPpl = () => {
     startTransition(async () => {
@@ -150,9 +160,11 @@ export function TrainHome({
             setMode("home");
           });
         }}
+        muscleFilter={muscleFilter}
         onFinished={({ volumeKg, estKcal, durationHours }) => {
           setSession(null);
           setMode("home");
+          setMapRefresh((n) => n + 1);
           setSummary(
             `Finished · ${volumeKg} kg volume · ~${estKcal} kcal · ${Math.round(durationHours * 60)} min`,
           );
@@ -221,6 +233,21 @@ export function TrainHome({
             autoComplete="off"
           />
         </label>
+
+        {muscleFilter ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2">
+            <p className="font-sans text-sm font-semibold text-ink">
+              Showing {muscleFilter.replace("_", " ")} exercises
+            </p>
+            <button
+              type="button"
+              onClick={() => setMuscleFilter(null)}
+              className="min-h-11 rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            >
+              Clear filter
+            </button>
+          </div>
+        ) : null}
 
         <button
           type="button"
@@ -292,6 +319,15 @@ export function TrainHome({
         </p>
       ) : null}
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+
+      <TrainMuscleMap
+        selected={muscleFilter}
+        refreshKey={mapRefresh}
+        onSelect={(group) => {
+          setMuscleFilter(group);
+          if (group) setMode("library");
+        }}
+      />
 
       <div className="flex flex-wrap gap-2">
         <button
