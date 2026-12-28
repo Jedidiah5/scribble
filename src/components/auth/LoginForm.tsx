@@ -173,11 +173,11 @@ export function LoginForm() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <header>
         <Wordmark />
-        <SculpturalHero className="mt-3" />
-        <h1 className="mt-3 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
+        <SculpturalHero className="mt-2" />
+        <h1 className="mt-2 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
           {mode === "signup" ? "Join Scribble" : "Welcome back"}
         </h1>
         <p className="mt-2 font-sans text-sm text-muted">

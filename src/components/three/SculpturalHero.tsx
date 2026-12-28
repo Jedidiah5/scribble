@@ -10,7 +10,7 @@ const SculpturalHeroCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <CanvasFallback variant="hero" className="h-28 w-full sm:h-32" />
+      <CanvasFallback variant="hero" className="h-24 w-full sm:h-28" />
     ),
   },
 );
@@ -19,7 +19,7 @@ export function SculpturalHero({ className = "" }: { className?: string }) {
   return (
     <div
       data-scribble-canvas="hero"
-      className={`relative mx-auto h-28 w-full max-w-sm sm:h-32 ${className}`}
+      className={`relative mx-auto h-24 w-full max-w-sm sm:h-28 ${className}`}
     >
       <SculpturalHeroCanvas />
     </div>
