@@ -75,16 +75,16 @@ function Stat({
       <dt className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
         {label}
       </dt>
-      <dd className="mt-0.5 font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">
+      <dd className="mt-0.5 whitespace-nowrap font-sans text-lg font-semibold tracking-tight tabular-nums text-ink sm:text-xl">
         {value}
         {target > 0 ? (
-          <span className="text-sm font-medium text-muted">
+          <span className="text-xs font-medium text-muted sm:text-sm">
             {" "}
             / {target}
             {unit ? ` ${unit}` : ""}
           </span>
         ) : unit ? (
-          <span className="text-sm font-medium text-muted"> {unit}</span>
+          <span className="text-xs font-medium text-muted sm:text-sm"> {unit}</span>
         ) : null}
       </dd>
     </div>

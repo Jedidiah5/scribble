@@ -209,6 +209,7 @@ export function MuscleMapCanvas({
   const facingRef = useRef(facing);
   const onSelectRef = useRef(onSelect);
   const [webgl] = useState(() => detectWebGL());
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     summaryRef.current = summary;
@@ -224,8 +225,8 @@ export function MuscleMapCanvas({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
-    camera.position.set(0, 0.18, 3.4);
-    camera.lookAt(0, 0.12, 0);
+    camera.position.set(0, 0.12, 4.35);
+    camera.lookAt(0, 0.1, 0);
     addStudioLights(scene);
 
     const mats = {} as MuscleMats;
@@ -238,6 +239,7 @@ export function MuscleMapCanvas({
     }
 
     const figure = buildFigure(mats);
+    figure.scale.setScalar(0.9);
     scene.add(figure);
 
     const reduced = prefersReducedMotion();
@@ -304,13 +306,19 @@ export function MuscleMapCanvas({
       },
     });
 
+    if (!runtime) {
+      unbind();
+      setFailed(true);
+      return;
+    }
+
     return () => {
       unbind();
       runtime.dispose();
     };
   }, [webgl]);
 
-  if (!webgl) {
+  if (!webgl || failed) {
     return <CanvasFallback variant="muscle" className="h-full w-full" />;
   }
 

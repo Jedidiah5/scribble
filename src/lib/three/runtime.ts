@@ -36,19 +36,23 @@ export function detectWebGL(): boolean {
 
 export function createStudioRenderer(
   canvas: HTMLCanvasElement,
-): THREE.WebGLRenderer {
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-    powerPreference: "high-performance",
-  });
-  renderer.setPixelRatio(cappedPixelRatio());
-  renderer.setClearColor(0x000000, 0);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  return renderer;
+): THREE.WebGLRenderer | null {
+  try {
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(cappedPixelRatio());
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    return renderer;
+  } catch {
+    return null;
+  }
 }
 
 export function addStudioLights(scene: THREE.Scene): void {
@@ -93,11 +97,9 @@ export function disposeObject3D(root: THREE.Object3D): void {
 }
 
 export function disposeRenderer(renderer: THREE.WebGLRenderer): void {
+  // Do not forceContextLoss(): React StrictMode remounts the same canvas,
+  // and a lost context cannot create a new WebGLRenderer.
   renderer.dispose();
-  renderer.forceContextLoss();
-  const canvas = renderer.domElement;
-  canvas.width = 0;
-  canvas.height = 0;
 }
 
 export type CanvasRuntime = {
@@ -116,9 +118,11 @@ export function startCanvasRuntime(opts: {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   onFrame: (dt: number, elapsed: number) => void;
-}): CanvasRuntime {
+}): CanvasRuntime | null {
   const renderer = createStudioRenderer(opts.canvas);
-  const clock = new THREE.Clock();
+  if (!renderer) return null;
+  let last = performance.now();
+  let elapsed = 0;
   let frame = 0;
   let running = true;
   let inView = true;
@@ -136,8 +140,10 @@ export function startCanvasRuntime(opts: {
   const tick = () => {
     if (!running || disposed) return;
     frame = requestAnimationFrame(tick);
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const elapsed = clock.elapsedTime;
+    const now = performance.now();
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    elapsed += dt;
     if (document.hidden || !inView) return;
     opts.onFrame(dt, elapsed);
     renderer.render(opts.scene, opts.camera);
@@ -145,7 +151,7 @@ export function startCanvasRuntime(opts: {
 
   const onVisibility = () => {
     if (!document.hidden && inView && !disposed) {
-      clock.getDelta();
+      last = performance.now();
       renderer.render(opts.scene, opts.camera);
     }
   };

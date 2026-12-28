@@ -19,6 +19,7 @@ export function SculpturalHeroCanvas() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [webgl] = useState(() => detectWebGL());
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -27,7 +28,7 @@ export function SculpturalHeroCanvas() {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
-    camera.position.set(0, 0.12, 3.35);
+    camera.position.set(0, 0.08, 3.95);
 
     addStudioLights(scene);
 
@@ -75,7 +76,7 @@ export function SculpturalHeroCanvas() {
     root.add(ribbon);
 
     const orbitA = new THREE.Mesh(
-      new THREE.TorusGeometry(1.06, 0.012, 10, 96),
+      new THREE.TorusGeometry(0.98, 0.012, 10, 96),
       silver,
     );
     orbitA.rotation.x = 1.12;
@@ -83,7 +84,7 @@ export function SculpturalHeroCanvas() {
     root.add(orbitA);
 
     const orbitB = new THREE.Mesh(
-      new THREE.TorusGeometry(1.18, 0.008, 10, 96),
+      new THREE.TorusGeometry(1.08, 0.008, 10, 96),
       mist,
     );
     orbitB.rotation.x = 0.72;
@@ -107,6 +108,11 @@ export function SculpturalHeroCanvas() {
         orbitB.rotation.y -= reduced ? 0 : dt * 0.08;
       },
     });
+    if (!runtime) {
+      unbind();
+      setFailed(true);
+      return;
+    }
 
     return () => {
       unbind();
@@ -114,7 +120,7 @@ export function SculpturalHeroCanvas() {
     };
   }, [webgl]);
 
-  if (!webgl) {
+  if (!webgl || failed) {
     return <CanvasFallback variant="hero" className="h-full w-full" />;
   }
 

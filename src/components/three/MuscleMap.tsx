@@ -10,7 +10,7 @@ const MuscleMapCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <CanvasFallback variant="muscle" className="h-64 w-full sm:h-72" />
+      <CanvasFallback variant="muscle" className="h-72 w-full sm:h-80" />
     ),
   },
 );
@@ -27,7 +27,7 @@ export function MuscleMap({
   onSelect: (group: MuscleMapGroup | null) => void;
 }) {
   return (
-    <div data-scribble-canvas="muscle" className="relative h-64 w-full sm:h-72">
+    <div data-scribble-canvas="muscle" className="relative h-72 w-full sm:h-80">
       <MuscleMapCanvas
         summary={summary}
         selected={selected}

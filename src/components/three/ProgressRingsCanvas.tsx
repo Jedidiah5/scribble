@@ -54,6 +54,7 @@ export function ProgressRingsCanvas({ ratios }: { ratios: DailyRingRatios }) {
   const ratiosRef = useRef(ratios);
   const highlightRef = useRef<keyof DailyRingRatios | null>(null);
   const [webgl] = useState(() => detectWebGL());
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     ratiosRef.current = ratios;
@@ -192,13 +193,19 @@ export function ProgressRingsCanvas({ ratios }: { ratios: DailyRingRatios }) {
       },
     });
 
+    if (!runtime) {
+      unbind();
+      setFailed(true);
+      return;
+    }
+
     return () => {
       unbind();
       runtime.dispose();
     };
   }, [webgl]);
 
-  if (!webgl) {
+  if (!webgl || failed) {
     return <CanvasFallback variant="rings" className="h-full w-full" />;
   }
 
