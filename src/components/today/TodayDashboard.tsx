@@ -9,6 +9,7 @@ import {
   type TodaySnapshot,
 } from "@/lib/today/load-day";
 import { MacroBars } from "./MacroBars";
+import { TodayRingsHero } from "./TodayRingsHero";
 
 export function TodayDashboard() {
   const [data, setData] = useState<TodaySnapshot | null>(null);
@@ -121,6 +122,14 @@ export function TodayDashboard() {
             : "Fixed — training is already in your allowance."}
         </p>
       </header>
+
+      <TodayRingsHero
+        kcalEaten={eaten.kcal}
+        kcalTarget={dayTargets.kcal}
+        proteinEaten={eaten.protein}
+        proteinTarget={dayTargets.protein}
+        steps={data.steps}
+      />
 
       <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
         <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
