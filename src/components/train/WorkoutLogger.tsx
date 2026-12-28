@@ -15,6 +15,17 @@ import {
 } from "@/lib/train/session";
 import type { ExerciseSummary } from "@/lib/train/types";
 import { sessionVolumeKg } from "@/lib/train/volume";
+import {
+  displayWeight,
+  storeWeightKg,
+  type WeightUnit,
+} from "@/lib/nutrition/units";
+import {
+  readPreferredWeightUnit,
+  savePreferredWeightUnit,
+} from "@/lib/onboarding/save-units";
+import { clearActiveWorkout } from "@/lib/train/session";
+import { PaperDialog } from "@/components/ui/PaperDialog";
 import { RestTimer } from "./RestTimer";
 
 type Props = {
@@ -34,6 +45,8 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
   const [pickerRows, setPickerRows] = useState<ExerciseSummary[]>([]);
+  const [unit, setUnit] = useState<WeightUnit>("kg");
+  const [discardOpen, setDiscardOpen] = useState(false);
 
   const skipRest = useCallback(() => {
     startTransition(async () => {
@@ -41,6 +54,20 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
       setWorkout(next);
     });
   }, [workout]);
+
+  useEffect(() => {
+    let alive = true;
+    readPreferredWeightUnit()
+      .then((next) => {
+        if (alive) setUnit(next);
+      })
+      .catch(() => {
+        /* keep kg */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -57,7 +84,13 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
     };
   }, [pickerOpen, pickerQuery]);
 
-  const volume = Math.round(sessionVolumeKg(workout));
+  const volumeKg = sessionVolumeKg(workout);
+  const volume = Math.round(displayWeight(volumeKg, unit));
+
+  const toggleUnit = (next: WeightUnit) => {
+    setUnit(next);
+    void savePreferredWeightUnit(next);
+  };
 
   const patchSet = (
     exerciseId: string,
@@ -138,6 +171,13 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
           className="min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
         />
         <ul className="flex flex-col gap-2">
+          {pickerRows.length === 0 ? (
+            <li className="font-sans text-sm text-muted">
+              {pickerQuery.trim()
+                ? "No exercises match that search. Try another name."
+                : "Loading the exercise library…"}
+            </li>
+          ) : null}
           {pickerRows.map((ex) => (
             <li key={ex.id}>
               <button
@@ -169,20 +209,37 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
             {workout.routineName ?? "Empty workout"}
           </h1>
           <p className="mt-1 font-sans text-sm text-muted">
-            Volume {volume} kg · started{" "}
+            Volume {volume} {unit} · started{" "}
             {new Date(workout.startedAt).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
             })}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onExit}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
-        >
-          Minimize
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <div className="flex rounded-sm border-[1.5px] border-ink">
+            {(["kg", "lb"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={unit === option}
+                onClick={() => toggleUnit(option)}
+                className={`min-h-11 min-w-11 px-3 font-sans text-sm font-semibold ${
+                  unit === option ? "bg-ink text-card" : "bg-card text-ink"
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onExit}
+            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          >
+            Minimize
+          </button>
+        </div>
       </header>
 
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
@@ -203,7 +260,10 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
             {(ex.lastWeightKg != null || ex.lastReps != null) && (
               <p className="font-sans text-xs text-muted">
                 Last{" "}
-                {ex.lastWeightKg != null ? `${ex.lastWeightKg} kg` : "—"} ×{" "}
+                {ex.lastWeightKg != null
+                  ? `${displayWeight(ex.lastWeightKg, unit)} ${unit}`
+                  : "—"}{" "}
+                ×{" "}
                 {ex.lastReps ?? "—"}
               </p>
             )}
@@ -215,7 +275,7 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
               <thead>
                 <tr className="font-sans text-xs font-semibold uppercase tracking-wide text-muted">
                   <th className="px-1 py-2">Set</th>
-                  <th className="px-1 py-2">kg</th>
+                  <th className="px-1 py-2">{unit}</th>
                   <th className="px-1 py-2">Reps</th>
                   <th className="px-1 py-2"> </th>
                 </tr>
@@ -238,20 +298,24 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
                           step="0.5"
                           disabled={done || pending}
                           aria-label={`${ex.name} set ${set.setIndex + 1} weight`}
-                          value={set.weightKg ?? ""}
+                          value={
+                            set.weightKg == null
+                              ? ""
+                              : String(displayWeight(set.weightKg, unit))
+                          }
                           onChange={(e) =>
                             patchSet(ex.exerciseId, set.id, {
                               weightKg:
                                 e.target.value === ""
                                   ? null
-                                  : Number(e.target.value),
+                                  : storeWeightKg(Number(e.target.value), unit),
                             })
                           }
                           className="min-h-11 w-20 rounded-sm border-[1.5px] border-ink bg-card px-2"
                           placeholder={
                             ex.lastWeightKg != null
-                              ? String(ex.lastWeightKg)
-                              : "kg"
+                              ? String(displayWeight(ex.lastWeightKg, unit))
+                              : unit
                           }
                         />
                       </td>
@@ -326,7 +390,34 @@ export function WorkoutLogger({ initial, onExit, onFinished }: Props) {
         >
           {pending ? "Saving…" : "Finish workout"}
         </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => setDiscardOpen(true)}
+          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold text-tomato"
+        >
+          Discard workout
+        </button>
       </div>
+
+      <PaperDialog
+        open={discardOpen}
+        title="Discard this workout?"
+        confirmLabel="Discard"
+        cancelLabel="Keep logging"
+        tone="danger"
+        pending={pending}
+        onCancel={() => setDiscardOpen(false)}
+        onConfirm={() => {
+          startTransition(async () => {
+            await clearActiveWorkout(workout.userId);
+            setDiscardOpen(false);
+            onExit();
+          });
+        }}
+      >
+        <p>This session will be deleted and will not appear in history.</p>
+      </PaperDialog>
 
       <label className="block" htmlFor="wo-notes">
         <span className="font-sans text-sm font-semibold">Notes</span>

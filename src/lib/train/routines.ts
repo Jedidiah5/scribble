@@ -182,7 +182,7 @@ export async function installStarterPpl(): Promise<InstallPplResult> {
   if (missing.length > 0) {
     return {
       ok: false,
-      error: `Missing shared exercises (run seed:exercises): ${missing.slice(0, 5).join(", ")}`,
+      error: `Starter exercises are still loading. Try again in a moment.`,
     };
   }
 

@@ -18,7 +18,13 @@ import { WorkoutLogger } from "./WorkoutLogger";
 
 type Mode = "home" | "library" | "custom" | "session" | "history" | "charts";
 
-export function TrainHome({ userId }: { userId: string }) {
+export function TrainHome({
+  userId,
+  autoStart = false,
+}: {
+  userId: string;
+  autoStart?: boolean;
+}) {
   const [mode, setMode] = useState<Mode>("home");
   const [session, setSession] = useState<ActiveWorkout | null>(null);
   const [routines, setRoutines] = useState<RoutineSummary[]>([]);
@@ -51,9 +57,17 @@ export function TrainHome({ userId }: { userId: string }) {
         }
       });
     getActiveWorkout(userId)
-      .then((active) => {
-        if (!alive || !active) return;
-        setSession(active);
+      .then(async (active) => {
+        if (!alive) return;
+        if (active) {
+          setSession(active);
+          setMode("session");
+          return;
+        }
+        if (!autoStart) return;
+        const started = await startEmptyWorkout(userId);
+        if (!alive) return;
+        setSession(started);
         setMode("session");
       })
       .catch(() => {
@@ -62,7 +76,7 @@ export function TrainHome({ userId }: { userId: string }) {
     return () => {
       alive = false;
     };
-  }, [userId]);
+  }, [userId, autoStart]);
 
   useEffect(() => {
     if (mode !== "library") return;
@@ -235,9 +249,9 @@ export function TrainHome({ userId }: { userId: string }) {
           ))}
           {exercises.length === 0 ? (
             <li className="font-sans text-sm text-muted">
-              No exercises yet. Run{" "}
-              <code className="font-mono text-xs">npm run seed:exercises</code>{" "}
-              or create a custom one.
+              {query.trim()
+                ? "No exercises match that search. Try another name, or create a custom one."
+                : "Loading the exercise library…"}
             </li>
           ) : null}
         </ul>
