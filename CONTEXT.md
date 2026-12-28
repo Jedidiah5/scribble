@@ -153,18 +153,13 @@ Every external result is cached in `foods` after the first hit.
 
 ## 9. Onboarding
 
-One question per screen, under two minutes:
+Three short screens, with sensible defaults:
 
-1. Name and units
-2. Sex, date of birth, height, current weight
-3. Goal: lose fat / maintain / build muscle / recomp
-4. What's Scribble for: **food, gym, or both** (reorders home screen and tabs; locks nothing)
-5. Goal weight and pace (gentle/steady/fast); hidden for maintain
-6. Daily activity outside the gym
-7. Training days per week, main type, experience
-8. Fixed or dynamic target (default fixed)
-9. Optional: body fat %, dietary choices
-10. Results screen with every target editable, each with a one-line "why"
+1. Name, kg/lb, and goal: lose fat / maintain / build muscle / recomp
+2. Sex, date of birth, height, current weight, daily activity
+3. Daily targets preview, each editable, then confirm
+
+Defaults: metric, both food and gym, moderate activity, 3 training days, fixed targets, steady pace. Tabs stay in the fixed order Today, Food, Train, Me.
 
 ## 10. Design system (paper theme)
 

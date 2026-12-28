@@ -37,11 +37,12 @@ export default function AboutPage() {
           </li>
           <li>
             <strong>FAO / WAFCT</strong> — West African Food Composition Table
-            values used for shared Nigerian and regional staples.
+            values used for shared Nigerian and regional staples, including the
+            on-device Local Mode library.
           </li>
           <li>
             <strong>CoFID</strong> — UK Composition of Foods Integrated Dataset
-            for UK generic foods.
+            for UK generic foods, including the on-device Local Mode library.
           </li>
           <li>
             <strong>USDA FoodData Central</strong> — generic US foods via the
