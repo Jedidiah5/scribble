@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { Wordmark } from "@/components/brand/BrandMark";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
@@ -24,10 +25,10 @@ async function OnboardingGate() {
   }
 
   return (
-    <main className="flex min-h-full flex-1 flex-col">
-      <p className="px-4 pt-4 text-center font-hand text-3xl font-bold text-tomato">
-        scribble
-      </p>
+    <main className="scribble-enter flex min-h-full flex-1 flex-col">
+      <div className="flex justify-center px-4 pt-6">
+        <Wordmark />
+      </div>
       <OnboardingWizard />
     </main>
   );

@@ -51,7 +51,9 @@ export async function listExercises(query = ""): Promise<ExerciseSummary[]> {
 
   const { data, error } = await req;
   if (error) return listLocalExercises(query);
-  return (data ?? []).map(mapExercise);
+  const rows = (data ?? []).map(mapExercise);
+  if (rows.length === 0) return listLocalExercises(query);
+  return rows;
 }
 
 export type SaveExerciseResult =

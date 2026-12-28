@@ -34,16 +34,6 @@ export const onboardingDraftSchema = z.object({
 
 export type OnboardingDraft = z.infer<typeof onboardingDraftSchema>;
 
-export type OnboardingStep =
-  | 1
-  | 2
-  | 3
-  | 4
-  | 5
-  | 6
-  | 7
-  | 8
-  | 9
-  | 10;
+export type OnboardingStep = 1 | 2 | 3;
 
-export const TOTAL_STEPS = 10;
+export const TOTAL_STEPS = 3;

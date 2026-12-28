@@ -37,7 +37,7 @@ async function AdminContent() {
         <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
           Admin
         </p>
-        <h1 className="mt-1 font-display text-4xl text-ink">Metrics</h1>
+        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">Metrics</h1>
         <p className="mt-1 font-sans text-sm text-muted">
           Totals only — no individual diaries.
         </p>
@@ -68,7 +68,7 @@ async function AdminContent() {
 
       <Link
         href="/today"
-        className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+        className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
       >
         Back to app
       </Link>
@@ -78,11 +78,11 @@ async function AdminContent() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]">
+    <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
       <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
         {label}
       </p>
-      <p className="mt-1 font-display text-3xl text-ink">{value}</p>
+      <p className="mt-1 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">{value}</p>
     </div>
   );
 }

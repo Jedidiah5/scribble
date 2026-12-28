@@ -102,6 +102,8 @@ export async function clearLocalSession(): Promise<void> {
       db.localRoutines.clear(),
       db.localWorkouts.clear(),
       db.localWorkoutSets.clear(),
+      db.localRecipeIngredients.clear(),
+      db.localPortions.clear(),
       db.syncMeta.clear(),
     ]);
   } catch {

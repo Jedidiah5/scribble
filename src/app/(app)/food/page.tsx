@@ -6,7 +6,11 @@ import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
-async function FoodPageContent() {
+async function FoodPageContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ log?: string }>;
+}) {
   const user = await getServerAppUser();
 
   if (!user) {
@@ -14,10 +18,12 @@ async function FoodPageContent() {
   }
 
   const profile = await getServerProfile(user);
+  const params = await searchParams;
 
   return (
     <FoodDiary
       userId={user.id}
+      startLog={params.log === "1"}
       targets={{
         kcal: profile?.kcal_target != null ? Number(profile.kcal_target) : null,
         protein: profile?.protein_g != null ? Number(profile.protein_g) : null,
@@ -28,12 +34,16 @@ async function FoodPageContent() {
   );
 }
 
-export default function FoodPage() {
+export default function FoodPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ log?: string }>;
+}) {
   return (
     <Suspense
       fallback={<p className="font-sans text-sm text-muted">Loading diary…</p>}
     >
-      <FoodPageContent />
+      <FoodPageContent searchParams={searchParams} />
     </Suspense>
   );
 }

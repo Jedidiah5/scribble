@@ -37,13 +37,13 @@ export function StepChrome({
           aria-hidden
         >
           <div
-            className="h-full bg-tomato transition-[width]"
+            className="h-full bg-ink transition-[width] duration-500 ease-out"
             style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
           />
         </div>
       </div>
 
-      <h1 className="font-hand text-4xl font-bold text-ink">{title}</h1>
+      <h1 className="font-sans text-4xl font-semibold tracking-tight text-ink">{title}</h1>
       {subtitle ? (
         <p className="mt-2 font-sans text-sm text-muted">{subtitle}</p>
       ) : null}
@@ -55,7 +55,7 @@ export function StepChrome({
           <button
             type="button"
             onClick={onBack}
-            className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink bg-card px-4 font-sans text-sm font-semibold"
+            className="min-h-11 flex-1 rounded-full border border-black/[0.08] bg-card px-4 font-sans text-sm font-semibold"
           >
             Back
           </button>
@@ -67,7 +67,7 @@ export function StepChrome({
             type="button"
             onClick={onNext}
             disabled={nextDisabled}
-            className="min-h-11 flex-[1.4] rounded-sm border-[1.5px] border-ink bg-ink px-4 font-sans text-sm font-semibold text-card disabled:opacity-40"
+            className="min-h-11 flex-[1.4] rounded-full bg-ink px-4 font-sans text-sm font-semibold text-card disabled:opacity-40"
           >
             {nextLabel}
           </button>

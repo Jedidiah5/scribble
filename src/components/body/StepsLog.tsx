@@ -116,13 +116,13 @@ export function StepsLog({
   return (
     <section className="flex flex-col gap-3">
       <header>
-        <h2 className="font-display text-2xl text-ink">Steps</h2>
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Steps</h2>
         <p className="mt-1 font-sans text-sm text-muted">
           Manual entry. Burn is an estimate (~0.5 × kg × km).
         </p>
       </header>
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]">
+      <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
         {!dateProp ? (
           <label className="mb-3 flex flex-col gap-1 font-sans text-sm text-muted">
             Date
@@ -130,7 +130,7 @@ export function StepsLog({
               type="date"
               value={pickedDate}
               onChange={(e) => setPickedDate(e.target.value)}
-              className="min-h-11 rounded-sm border-[1.5px] border-ink bg-paper px-3 font-sans text-ink"
+              className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
             />
           </label>
         ) : null}
@@ -144,7 +144,7 @@ export function StepsLog({
             step={1}
             value={steps}
             onChange={(e) => setSteps(e.target.value)}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-paper px-3 font-sans text-ink"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
             placeholder="e.g. 8000"
           />
         </label>
@@ -167,7 +167,7 @@ export function StepsLog({
           type="button"
           onClick={onSave}
           disabled={pending}
-          className="mt-4 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="mt-4 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save steps"}
         </button>
