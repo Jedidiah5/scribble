@@ -1,9 +1,26 @@
 "use client";
 
-import { getDb, type LocalExerciseRow, type LocalFoodRow } from "@/lib/db/dexie";
+import {
+  getDb,
+  type LocalExerciseRow,
+  type LocalFoodRow,
+  type LocalPortionRow,
+  type LocalRecipeIngredientRow,
+} from "@/lib/db/dexie";
 import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
-import type { FoodSummary } from "@/lib/food/types";
+import type { FoodPortion, FoodSummary } from "@/lib/food/types";
+import type { RecipeIngredientLine } from "@/lib/food/recipe";
 import type { ExerciseSummary } from "@/lib/train/types";
+import {
+  CATALOG_FOODS,
+  CATALOG_PORTIONS,
+  CATALOG_RECIPE_INGREDIENTS,
+  STARTER_FOOD_REFS,
+} from "./catalog-data";
+import { rankLocalFoods } from "./search-rank";
+
+const FOOD_SEED_KEY = "localFoodCatalog";
+const EXERCISE_SEED_KEY = "localExerciseCatalog";
 
 function foodFromRow(row: LocalFoodRow): FoodSummary {
   return {
@@ -34,11 +51,91 @@ function exerciseFromRow(row: LocalExerciseRow): ExerciseSummary {
   };
 }
 
+async function markSeeded(key: string): Promise<void> {
+  await getDb().syncMeta.put({
+    key,
+    lastPulledAt: new Date().toISOString(),
+  });
+}
+
+async function isSeeded(key: string): Promise<boolean> {
+  const row = await getDb().syncMeta.get(key);
+  return row != null;
+}
+
+/** Seed the on-device Nigerian + UK food library when it is missing. */
+export async function ensureLocalFoods(): Promise<void> {
+  const db = getDb();
+  if (await isSeeded(FOOD_SEED_KEY)) {
+    const count = await db.localFoods.count();
+    if (count > 0) return;
+  }
+
+  const existingIds = new Set(
+    (await db.localFoods.toArray()).map((row) => row.id),
+  );
+  const foodRows: LocalFoodRow[] = CATALOG_FOODS.filter(
+    (food) => !existingIds.has(food.id),
+  ).map((food) => ({
+    id: food.id,
+    ownerId: null,
+    name: food.name,
+    brand: food.brand,
+    aliases: food.aliases,
+    region: food.region,
+    source: food.source,
+    confidence: food.confidence,
+    kcal_per_100g: food.kcal_per_100g,
+    protein_per_100g: food.protein_per_100g,
+    carbs_per_100g: food.carbs_per_100g,
+    fat_per_100g: food.fat_per_100g,
+    fibre_per_100g: food.fibre_per_100g,
+    is_recipe: food.is_recipe,
+    cooked_yield_g: food.cooked_yield_g,
+  }));
+
+  const ingredientRows: LocalRecipeIngredientRow[] =
+    CATALOG_RECIPE_INGREDIENTS.map((line, index) => ({
+      id: `${line.recipeFoodId}:${line.ingredientFoodId}:${index}`,
+      recipeFoodId: line.recipeFoodId,
+      ingredientFoodId: line.ingredientFoodId,
+      grams: line.grams,
+      role: line.role,
+    }));
+
+  const portionRows: LocalPortionRow[] = CATALOG_PORTIONS.map((portion) => ({
+    id: portion.id,
+    foodId: portion.foodId,
+    ownerId: null,
+    unit_name: portion.unit_name,
+    grams: portion.grams,
+    calibrated: portion.calibrated,
+  }));
+
+  await db.transaction(
+    "rw",
+    db.localFoods,
+    db.localRecipeIngredients,
+    db.localPortions,
+    db.syncMeta,
+    async () => {
+      if (foodRows.length > 0) await db.localFoods.bulkPut(foodRows);
+      await db.localRecipeIngredients.bulkPut(ingredientRows);
+      const existingPortions = await db.localPortions.count();
+      if (existingPortions === 0) await db.localPortions.bulkPut(portionRows);
+      await markSeeded(FOOD_SEED_KEY);
+    },
+  );
+}
+
 /** Seed the on-device exercise library once. */
 export async function ensureLocalExercises(): Promise<void> {
   const db = getDb();
   const count = await db.localExercises.count();
-  if (count > 0) return;
+  if (count > 0) {
+    await markSeeded(EXERCISE_SEED_KEY);
+    return;
+  }
   const rows: LocalExerciseRow[] = EXERCISE_SEEDS.map((seed) => ({
     id: crypto.randomUUID(),
     name: seed.name,
@@ -48,11 +145,13 @@ export async function ensureLocalExercises(): Promise<void> {
     owner_id: null,
   }));
   await db.localExercises.bulkPut(rows);
+  await markSeeded(EXERCISE_SEED_KEY);
 }
 
 export async function saveLocalFood(
   food: FoodSummary & { ownerId: string | null; cooked_yield_g?: number | null },
 ): Promise<void> {
+  await ensureLocalFoods();
   await getDb().localFoods.put({
     id: food.id,
     ownerId: food.ownerId,
@@ -73,11 +172,13 @@ export async function saveLocalFood(
 }
 
 export async function getLocalFood(id: string): Promise<FoodSummary | null> {
+  await ensureLocalFoods();
   const row = await getDb().localFoods.get(id);
   return row ? foodFromRow(row) : null;
 }
 
 export async function getLocalFoodYield(id: string): Promise<number | null> {
+  await ensureLocalFoods();
   const row = await getDb().localFoods.get(id);
   return row?.cooked_yield_g ?? null;
 }
@@ -86,17 +187,97 @@ export async function searchLocalFoods(
   query: string,
   limit = 25,
 ): Promise<FoodSummary[]> {
+  await ensureLocalFoods();
   const rows = await getDb().localFoods.toArray();
-  const q = query.trim().toLowerCase();
-  const matched = q
-    ? rows.filter(
-        (row) =>
-          row.name.toLowerCase().includes(q) ||
-          row.aliases.some((alias) => alias.toLowerCase().includes(q)),
-      )
-    : rows;
-  matched.sort((a, b) => a.name.localeCompare(b.name));
-  return matched.slice(0, limit).map(foodFromRow);
+  const q = query.trim();
+  if (!q) return [];
+  return rankLocalFoods(rows, q).slice(0, limit).map(foodFromRow);
+}
+
+export async function listStarterLocalFoods(): Promise<FoodSummary[]> {
+  await ensureLocalFoods();
+  const byRef = new Map(CATALOG_FOODS.map((food) => [food.source_ref, food.id]));
+  const ids = STARTER_FOOD_REFS.map((ref) => byRef.get(ref)).filter(
+    (id): id is string => !!id,
+  );
+  const rows = await getDb().localFoods.bulkGet(ids);
+  return rows.filter((row): row is LocalFoodRow => !!row).map(foodFromRow);
+}
+
+export async function listLocalRecipeIngredients(
+  recipeFoodId: string,
+): Promise<RecipeIngredientLine[]> {
+  await ensureLocalFoods();
+  const db = getDb();
+  const lines = await db.localRecipeIngredients
+    .where("recipeFoodId")
+    .equals(recipeFoodId)
+    .toArray();
+  const foods = await db.localFoods.bulkGet(
+    lines.map((line) => line.ingredientFoodId),
+  );
+  const byId = new Map(
+    foods.filter((row): row is LocalFoodRow => !!row).map((row) => [row.id, row]),
+  );
+  const out: RecipeIngredientLine[] = [];
+  for (const line of lines) {
+    const food = byId.get(line.ingredientFoodId);
+    if (!food) continue;
+    out.push({
+      food: {
+        id: food.id,
+        name: food.name,
+        kcal_per_100g: food.kcal_per_100g,
+        protein_per_100g: food.protein_per_100g,
+        carbs_per_100g: food.carbs_per_100g,
+        fat_per_100g: food.fat_per_100g,
+        fibre_per_100g: food.fibre_per_100g,
+      },
+      grams: line.grams,
+      role: line.role,
+    });
+  }
+  return out;
+}
+
+export async function saveLocalRecipeIngredients(
+  recipeFoodId: string,
+  lines: { foodId: string; grams: number; role?: "oil" | "base" | "other" }[],
+): Promise<void> {
+  const rows: LocalRecipeIngredientRow[] = lines.map((line, index) => ({
+    id: `${recipeFoodId}:${line.foodId}:${index}`,
+    recipeFoodId,
+    ingredientFoodId: line.foodId,
+    grams: line.grams,
+    role: line.role ?? null,
+  }));
+  await getDb().localRecipeIngredients.bulkPut(rows);
+}
+
+export async function listLocalPortions(foodId: string): Promise<FoodPortion[]> {
+  await ensureLocalFoods();
+  const rows = await getDb()
+    .localPortions.where("foodId")
+    .equals(foodId)
+    .toArray();
+  const byUnit = new Map<string, LocalPortionRow>();
+  for (const row of rows) {
+    const key = row.unit_name.toLowerCase();
+    const existing = byUnit.get(key);
+    if (!existing || (row.ownerId && row.calibrated)) {
+      byUnit.set(key, row);
+    }
+  }
+  return [...byUnit.values()].map((row) => ({
+    id: row.id,
+    unit_name: row.unit_name,
+    grams: row.grams,
+    calibrated: row.calibrated,
+  }));
+}
+
+export async function saveLocalPortion(row: LocalPortionRow): Promise<void> {
+  await getDb().localPortions.put(row);
 }
 
 export async function listLocalExercises(

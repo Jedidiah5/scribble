@@ -139,6 +139,23 @@ export type LocalFoodRow = {
   cooked_yield_g: number | null;
 };
 
+export type LocalRecipeIngredientRow = {
+  id: string;
+  recipeFoodId: string;
+  ingredientFoodId: string;
+  grams: number;
+  role: "oil" | "base" | "other" | null;
+};
+
+export type LocalPortionRow = {
+  id: string;
+  foodId: string;
+  ownerId: string | null;
+  unit_name: string;
+  grams: number;
+  calibrated: boolean;
+};
+
 export type LocalExerciseRow = {
   id: string;
   name: string;
@@ -200,6 +217,8 @@ class ScribbleDB extends Dexie {
   localRoutines!: EntityTable<LocalRoutineRow, "id">;
   localWorkouts!: EntityTable<LocalWorkoutRow, "id">;
   localWorkoutSets!: EntityTable<LocalWorkoutSetRow, "id">;
+  localRecipeIngredients!: EntityTable<LocalRecipeIngredientRow, "id">;
+  localPortions!: EntityTable<LocalPortionRow, "id">;
 
   constructor() {
     super("scribble");
@@ -227,6 +246,22 @@ class ScribbleDB extends Dexie {
       localRoutines: "id, userId, name",
       localWorkouts: "id, userId, endedAt",
       localWorkoutSets: "id, workoutId, userId, exerciseId",
+    });
+    this.version(4).stores({
+      activeWorkout: "id, userId, startedAt",
+      outbox: "id, userId, table, entityId, queuedAt",
+      syncMeta: "key",
+      foodLogs: "id, userId, date, updatedAt",
+      bodyMeasurements: "id, userId, date, kind, updatedAt",
+      dailySteps: "id, userId, date, updatedAt",
+      localProfiles: "userId",
+      localFoods: "id, ownerId, name",
+      localExercises: "id, owner_id, name",
+      localRoutines: "id, userId, name",
+      localWorkouts: "id, userId, endedAt",
+      localWorkoutSets: "id, workoutId, userId, exerciseId",
+      localRecipeIngredients: "id, recipeFoodId, ingredientFoodId",
+      localPortions: "id, foodId, ownerId",
     });
   }
 }

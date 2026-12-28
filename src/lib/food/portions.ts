@@ -2,6 +2,7 @@
 
 import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
+import { listLocalPortions, saveLocalPortion } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { z } from "zod";
 
@@ -18,10 +19,10 @@ const calibrateSchema = z.object({
 export async function fetchPortionsForUser(
   foodId: string,
 ): Promise<FoodPortion[]> {
-  if (!canUseRemoteBackend()) return [];
+  if (!canUseRemoteBackend()) return listLocalPortions(foodId);
   const supabase = tryCreateClient();
   const user = await getAppUser();
-  if (!supabase) return [];
+  if (!supabase) return listLocalPortions(foodId);
 
   const { data, error } = await supabase
     .from("food_portions")
@@ -78,12 +79,28 @@ export async function saveCalibratedPortion(raw: {
     };
   }
 
-  if (!canUseRemoteBackend()) {
-    return { ok: false, error: "Portions sync when the server is connected." };
-  }
-  const supabase = tryCreateClient();
   const user = await getAppUser();
-  if (!supabase || !user) return { ok: false, error: "Not signed in" };
+  if (!user) return { ok: false, error: "Not signed in" };
+
+  if (!canUseRemoteBackend()) {
+    const { foodId, unitName, grams, portionId } = parsed.data;
+    const id = portionId ?? randomUUID();
+    await saveLocalPortion({
+      id,
+      foodId,
+      ownerId: user.id,
+      unit_name: unitName,
+      grams,
+      calibrated: true,
+    });
+    return {
+      ok: true,
+      portion: { id, unit_name: unitName, grams, calibrated: true },
+    };
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return { ok: false, error: "Not signed in" };
 
   const { foodId, unitName, grams, portionId } = parsed.data;
 
