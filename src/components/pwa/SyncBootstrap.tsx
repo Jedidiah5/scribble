@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 
+import { getAppUser } from "@/lib/auth/app-user";
 import { flushOutbox, syncAll } from "@/lib/db/sync";
-import { createClient } from "@/lib/supabase/client";
 
 /**
  * Flushes the Dexie outbox when we come online / gain visibility,
@@ -16,11 +16,8 @@ export function SyncBootstrap() {
     async function run() {
       if (!alive) return;
       try {
-        const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) {
+        const user = await getAppUser();
+        if (!user || user.mode === "local") {
           await flushOutbox();
           return;
         }

@@ -2,6 +2,7 @@
 
 import Dexie, { type EntityTable } from "dexie";
 
+import type { LocalProfile } from "@/lib/auth/local-session";
 import type { ExerciseType } from "@/lib/train/types";
 
 /** One working set in the active (local) session. */
@@ -114,6 +115,78 @@ export type CachedDailySteps = {
   deletedAt: string | null;
 };
 
+export type LocalProfileRow = {
+  userId: string;
+  profile: LocalProfile;
+  updatedAt: string;
+};
+
+export type LocalFoodRow = {
+  id: string;
+  ownerId: string | null;
+  name: string;
+  brand: string | null;
+  aliases: string[];
+  region: string;
+  source: string;
+  confidence: string;
+  kcal_per_100g: number;
+  protein_per_100g: number;
+  carbs_per_100g: number;
+  fat_per_100g: number;
+  fibre_per_100g: number;
+  is_recipe: boolean;
+  cooked_yield_g: number | null;
+};
+
+export type LocalExerciseRow = {
+  id: string;
+  name: string;
+  muscle_group: string | null;
+  equipment: string | null;
+  type: ExerciseType;
+  owner_id: string | null;
+};
+
+export type LocalRoutineRow = {
+  id: string;
+  userId: string;
+  name: string;
+  lines: {
+    id: string;
+    exercise_id: string;
+    position: number;
+    target_sets: number | null;
+    target_reps: number | null;
+    rest_s: number | null;
+  }[];
+};
+
+export type LocalWorkoutRow = {
+  id: string;
+  userId: string;
+  routineId: string | null;
+  routineName: string | null;
+  startedAt: string;
+  endedAt: string;
+  notes: string | null;
+  estKcal: number | null;
+};
+
+export type LocalWorkoutSetRow = {
+  id: string;
+  workoutId: string;
+  userId: string;
+  exerciseId: string;
+  exerciseName: string;
+  setIndex: number;
+  weightKg: number | null;
+  reps: number | null;
+  rpe: number | null;
+  isWarmup: boolean;
+  completedAt: string | null;
+};
+
 class ScribbleDB extends Dexie {
   activeWorkout!: EntityTable<ActiveWorkout, "id">;
   outbox!: EntityTable<OutboxEntry, "id">;
@@ -121,6 +194,12 @@ class ScribbleDB extends Dexie {
   foodLogs!: EntityTable<CachedFoodLog, "id">;
   bodyMeasurements!: EntityTable<CachedBodyMeasurement, "id">;
   dailySteps!: EntityTable<CachedDailySteps, "id">;
+  localProfiles!: EntityTable<LocalProfileRow, "userId">;
+  localFoods!: EntityTable<LocalFoodRow, "id">;
+  localExercises!: EntityTable<LocalExerciseRow, "id">;
+  localRoutines!: EntityTable<LocalRoutineRow, "id">;
+  localWorkouts!: EntityTable<LocalWorkoutRow, "id">;
+  localWorkoutSets!: EntityTable<LocalWorkoutSetRow, "id">;
 
   constructor() {
     super("scribble");
@@ -134,6 +213,20 @@ class ScribbleDB extends Dexie {
       foodLogs: "id, userId, date, updatedAt",
       bodyMeasurements: "id, userId, date, kind, updatedAt",
       dailySteps: "id, userId, date, updatedAt",
+    });
+    this.version(3).stores({
+      activeWorkout: "id, userId, startedAt",
+      outbox: "id, userId, table, entityId, queuedAt",
+      syncMeta: "key",
+      foodLogs: "id, userId, date, updatedAt",
+      bodyMeasurements: "id, userId, date, kind, updatedAt",
+      dailySteps: "id, userId, date, updatedAt",
+      localProfiles: "userId",
+      localFoods: "id, ownerId, name",
+      localExercises: "id, owner_id, name",
+      localRoutines: "id, userId, name",
+      localWorkouts: "id, userId, endedAt",
+      localWorkoutSets: "id, workoutId, userId, exerciseId",
     });
   }
 }

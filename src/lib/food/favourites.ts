@@ -1,7 +1,8 @@
 "use client";
 
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import type { FoodSummary } from "./types";
 
 function mapFood(row: {
@@ -38,11 +39,10 @@ function mapFood(row: {
 
 /** Active favourite food ids for the signed-in user. */
 export async function listFavouriteIds(): Promise<Set<string>> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return new Set();
+  if (!canUseRemoteBackend()) return new Set();
+  const supabase = tryCreateClient();
+  const user = await getAppUser();
+  if (!supabase || !user) return new Set();
 
   const { data, error } = await supabase
     .from("favourites")
@@ -56,11 +56,10 @@ export async function listFavouriteIds(): Promise<Set<string>> {
 
 /** Favourite foods, newest favourite first. */
 export async function listFavouriteFoods(): Promise<FoodSummary[]> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!canUseRemoteBackend()) return [];
+  const supabase = tryCreateClient();
+  const user = await getAppUser();
+  if (!supabase || !user) return [];
 
   const { data, error } = await supabase
     .from("favourites")
@@ -95,11 +94,12 @@ export type ToggleFavouriteResult =
 export async function toggleFavourite(
   foodId: string,
 ): Promise<ToggleFavouriteResult> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Not signed in" };
+  if (!canUseRemoteBackend()) {
+    return { ok: false, error: "Favourites sync when the server is connected." };
+  }
+  const supabase = tryCreateClient();
+  const user = await getAppUser();
+  if (!supabase || !user) return { ok: false, error: "Not signed in" };
 
   const { data: existing, error: findError } = await supabase
     .from("favourites")

@@ -7,7 +7,9 @@ import {
   listFavouriteIds,
   toggleFavourite,
 } from "@/lib/food/favourites";
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { searchLocalFoods } from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { hasGoodLocalMatch, searchFoods } from "@/lib/food/search";
 import type { FoodSummary } from "@/lib/food/types";
 import type { UsdaMappedFood } from "@/lib/food/usda";
@@ -63,7 +65,17 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
       setUsdaResults([]);
       setUsdaError(null);
       try {
-        const supabase = createClient();
+        if (!canUseRemoteBackend()) {
+          const foods = await searchLocalFoods(q, 25);
+          if (!cancelled) setResults(foods);
+          return;
+        }
+        const supabase = tryCreateClient();
+        if (!supabase) {
+          const foods = await searchLocalFoods(q, 25);
+          if (!cancelled) setResults(foods);
+          return;
+        }
         const ids =
           favouriteIds.size > 0 ? favouriteIds : await listFavouriteIds();
         const foods = await searchFoods(supabase, userId, q, 25, ids);

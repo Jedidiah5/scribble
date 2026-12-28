@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { tryCreateClient } from "@/lib/supabase/client";
 
 const aliasSchema = z.object({
   foodId: z.string().uuid(),
@@ -30,11 +31,12 @@ export async function addFoodAlias(raw: {
 
   const { foodId, alias } = parsed.data;
   const normalized = alias.toLowerCase();
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Not signed in" };
+  if (!canUseRemoteBackend()) {
+    return { ok: false, error: "Aliases sync when the server is connected." };
+  }
+  const supabase = tryCreateClient();
+  const user = await getAppUser();
+  if (!supabase || !user) return { ok: false, error: "Not signed in" };
 
   const { data: food, error: loadError } = await supabase
     .from("foods")

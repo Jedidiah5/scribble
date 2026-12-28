@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function AboutPage() {
   return (
-    <section className="flex flex-1 flex-col gap-4">
+    <main className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col gap-4 px-4 py-10">
       <header>
         <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
           Scribble
@@ -75,6 +75,6 @@ export default function AboutPage() {
       >
         Back to Me
       </Link>
-    </section>
+    </main>
   );
 }

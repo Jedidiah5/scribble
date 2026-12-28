@@ -1,9 +1,11 @@
 "use client";
 
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { getDb } from "@/lib/db/dexie";
 import { cacheFoodLog, enqueueAndFlush } from "@/lib/db/sync";
+import { getLocalFood, getLocalFoodYield } from "@/lib/local/catalog";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { macrosForGrams } from "./macros";
 import { computeRecipePer100, isOilIngredient } from "./recipe";
 import { fetchRecipeIngredients } from "./save-recipe";
@@ -18,33 +20,47 @@ export type SaveLogResult =
 async function loadFood(
   foodId: string,
 ): Promise<FoodSummary | { error: string }> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("foods")
-    .select(
-      "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
-    )
-    .eq("id", foodId)
-    .is("deleted_at", null)
-    .maybeSingle();
+  if (!canUseRemoteBackend()) {
+    const local = await getLocalFood(foodId);
+    return local ?? { error: "Food not found" };
+  }
 
-  if (error) return { error: error.message };
-  if (!data) return { error: "Food not found" };
-  return {
-    id: data.id,
-    name: data.name,
-    brand: data.brand,
-    aliases: data.aliases ?? [],
-    region: data.region,
-    source: data.source,
-    confidence: data.confidence as FoodSummary["confidence"],
-    kcal_per_100g: Number(data.kcal_per_100g),
-    protein_per_100g: Number(data.protein_per_100g),
-    carbs_per_100g: Number(data.carbs_per_100g),
-    fat_per_100g: Number(data.fat_per_100g),
-    fibre_per_100g: Number(data.fibre_per_100g),
-    is_recipe: data.is_recipe,
-  };
+  try {
+    const supabase = tryCreateClient();
+    if (!supabase) {
+      const local = await getLocalFood(foodId);
+      return local ?? { error: "Food not found" };
+    }
+    const { data, error } = await supabase
+      .from("foods")
+      .select(
+        "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
+      )
+      .eq("id", foodId)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (error) return { error: error.message };
+    if (!data) return { error: "Food not found" };
+    return {
+      id: data.id,
+      name: data.name,
+      brand: data.brand,
+      aliases: data.aliases ?? [],
+      region: data.region,
+      source: data.source,
+      confidence: data.confidence as FoodSummary["confidence"],
+      kcal_per_100g: Number(data.kcal_per_100g),
+      protein_per_100g: Number(data.protein_per_100g),
+      carbs_per_100g: Number(data.carbs_per_100g),
+      fat_per_100g: Number(data.fat_per_100g),
+      fibre_per_100g: Number(data.fibre_per_100g),
+      is_recipe: data.is_recipe,
+    };
+  } catch {
+    const local = await getLocalFood(foodId);
+    return local ?? { error: "Food not found" };
+  }
 }
 
 /** Insert or update a food log. Macros are always recomputed and copied at write time. */
@@ -87,10 +103,7 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
   }
 
   const macros = macrosForGrams(per100, input.grams);
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
   const id = input.id ?? randomUUID();
@@ -159,10 +172,7 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
 export async function deleteFoodLog(
   id: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
   const updatedAt = new Date().toISOString();
@@ -218,13 +228,19 @@ async function fetchDayLogsFromCache(
 export async function fetchDayLogs(
   date: string,
 ): Promise<{ ok: true; logs: FoodLogRow[] } | { ok: false; error: string }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
+  if (
+    user.mode === "local" ||
+    !canUseRemoteBackend() ||
+    (typeof navigator !== "undefined" && !navigator.onLine)
+  ) {
+    return { ok: true, logs: await fetchDayLogsFromCache(user.id, date) };
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) {
     return { ok: true, logs: await fetchDayLogsFromCache(user.id, date) };
   }
 
@@ -295,7 +311,11 @@ export async function fetchPortions(foodId: string) {
 }
 
 async function loadCookedYield(foodId: string): Promise<number | null> {
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) {
+    return getLocalFoodYield(foodId);
+  }
+  const supabase = tryCreateClient();
+  if (!supabase) return getLocalFoodYield(foodId);
   const { data } = await supabase
     .from("foods")
     .select("cooked_yield_g")

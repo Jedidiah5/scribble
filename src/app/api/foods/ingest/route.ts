@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { ingestFoodSchema } from "@/lib/food/ingest-schema";
 import { macrosWithinAtwater } from "@/lib/food/sanity";
-import { createClient } from "@/lib/supabase/server";
+import { getServerAppUser } from "@/lib/auth/app-user-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const instant = false;
@@ -13,13 +13,16 @@ export const instant = false;
  * Requires a signed-in user. Upserts by barcode so a second scan is local-only.
  */
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (user.mode === "local") {
+    return NextResponse.json(
+      { error: "Connect the Scribble server to cache shared foods." },
+      { status: 503 },
+    );
   }
 
   let body: unknown;

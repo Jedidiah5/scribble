@@ -157,7 +157,9 @@ export function StepsLog({
           </p>
         ) : (
           <p className="mt-3 font-sans text-sm text-muted">
-            Log weight and height to see a step burn estimate.
+            {weightKg != null && heightCm != null
+              ? "Enter steps to see a burn estimate."
+              : "Log weight and height to see a step burn estimate."}
           </p>
         )}
 

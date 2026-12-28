@@ -1,17 +1,57 @@
 "use client";
 
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { getDb } from "@/lib/db/dexie";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { ensureLocalExercises, listLocalExercises } from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { PPL_ROUTINE_SEEDS } from "./ppl-seed";
 import type { ExerciseType, RoutineSummary } from "./types";
 
+async function listLocalRoutines(userId: string): Promise<RoutineSummary[]> {
+  await ensureLocalExercises();
+  const exercises = await listLocalExercises();
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const routines = await getDb()
+    .localRoutines.where("userId")
+    .equals(userId)
+    .toArray();
+  routines.sort((a, b) => a.name.localeCompare(b.name));
+  return routines.map((routine) => ({
+    id: routine.id,
+    name: routine.name,
+    lines: routine.lines.map((line) => {
+      const ex = byId.get(line.exercise_id);
+      return {
+        id: line.id,
+        exercise_id: line.exercise_id,
+        position: line.position,
+        target_sets: line.target_sets,
+        target_reps: line.target_reps,
+        rest_s: line.rest_s,
+        exercises: ex
+          ? {
+              name: ex.name,
+              muscle_group: ex.muscle_group,
+              type: ex.type as ExerciseType,
+            }
+          : null,
+      };
+    }),
+  }));
+}
+
 /** User routines with exercise lines, ordered. */
 export async function listRoutines(): Promise<RoutineSummary[]> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return [];
+
+  if (!canUseRemoteBackend()) {
+    return listLocalRoutines(user.id);
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return listLocalRoutines(user.id);
 
   const { data: routines, error } = await supabase
     .from("routines")
@@ -20,7 +60,7 @@ export async function listRoutines(): Promise<RoutineSummary[]> {
     .is("deleted_at", null)
     .order("name");
 
-  if (error) throw new Error(error.message);
+  if (error) return listLocalRoutines(user.id);
   if (!routines?.length) return [];
 
   const ids = routines.map((r) => r.id);
@@ -67,16 +107,60 @@ export type InstallPplResult =
   | { ok: true; created: number }
   | { ok: false; error: string };
 
+async function installLocalPpl(userId: string): Promise<InstallPplResult> {
+  await ensureLocalExercises();
+  const exercises = await listLocalExercises();
+  const byName = new Map(exercises.map((e) => [e.name, e.id]));
+  const missing = [
+    ...new Set(PPL_ROUTINE_SEEDS.flatMap((r) => r.lines.map((l) => l.exerciseName))),
+  ].filter((name) => !byName.has(name));
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      error: `Missing starter exercises: ${missing.slice(0, 5).join(", ")}`,
+    };
+  }
+
+  const existing = await getDb()
+    .localRoutines.where("userId")
+    .equals(userId)
+    .toArray();
+  const have = new Set(existing.map((r) => r.name));
+  let created = 0;
+  for (const seed of PPL_ROUTINE_SEEDS) {
+    if (have.has(seed.name)) continue;
+    await getDb().localRoutines.put({
+      id: randomUUID(),
+      userId,
+      name: seed.name,
+      lines: seed.lines.map((line, index) => ({
+        id: randomUUID(),
+        exercise_id: byName.get(line.exerciseName)!,
+        position: index,
+        target_sets: line.target_sets,
+        target_reps: line.target_reps,
+        rest_s: line.rest_s,
+      })),
+    });
+    created += 1;
+  }
+  return { ok: true, created };
+}
+
 /**
  * Copy starter Push/Pull/Legs onto the signed-in user from shared exercises.
  * Skips a template name that already exists for the user.
  */
 export async function installStarterPpl(): Promise<InstallPplResult> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
+
+  if (!canUseRemoteBackend()) {
+    return installLocalPpl(user.id);
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return installLocalPpl(user.id);
 
   const names = [
     ...new Set(

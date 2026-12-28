@@ -3,8 +3,10 @@
 import type { ActiveWorkout } from "@/lib/db/dexie";
 import { enqueue, enqueueAndFlush, flushOutbox } from "@/lib/db/sync";
 import { estimateWorkoutKcal } from "@/lib/nutrition/burn";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { getDb } from "@/lib/db/dexie";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { clearActiveWorkout } from "./session";
 import { sessionVolumeKg } from "./volume";
 
@@ -25,10 +27,7 @@ export async function finishWorkout(
   workout: ActiveWorkout,
   opts?: { weightKg?: number | null },
 ): Promise<FinishWorkoutResult> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
   if (user.id !== workout.userId) {
     return { ok: false, error: "Session user mismatch" };
@@ -42,17 +41,29 @@ export async function finishWorkout(
   );
 
   let weightKg = opts?.weightKg ?? null;
-  if (weightKg == null && navigator.onLine) {
-    const { data: weightRow } = await supabase
-      .from("body_measurements")
-      .select("value")
-      .eq("user_id", user.id)
-      .eq("kind", "weight")
-      .is("deleted_at", null)
-      .order("date", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    weightKg = weightRow?.value != null ? Number(weightRow.value) : null;
+  if (weightKg == null) {
+    const cached = await getDb()
+      .bodyMeasurements.where("userId")
+      .equals(user.id)
+      .filter((r) => r.deletedAt == null && r.kind === "weight")
+      .toArray();
+    cached.sort((a, b) => a.date.localeCompare(b.date));
+    if (cached.length > 0) weightKg = cached[cached.length - 1]!.value;
+  }
+  if (weightKg == null && canUseRemoteBackend() && navigator.onLine) {
+    const supabase = tryCreateClient();
+    if (supabase) {
+      const { data: weightRow } = await supabase
+        .from("body_measurements")
+        .select("value")
+        .eq("user_id", user.id)
+        .eq("kind", "weight")
+        .is("deleted_at", null)
+        .order("date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      weightKg = weightRow?.value != null ? Number(weightRow.value) : null;
+    }
   }
 
   // Fallback if no logged weight yet — burn stays 0 rather than inventing
@@ -112,6 +123,37 @@ export async function finishWorkout(
     });
   }
   await flushOutbox();
+
+  await getDb().localWorkouts.put({
+    id: workout.id,
+    userId: user.id,
+    routineId: workout.routineId,
+    routineName: workout.routineName,
+    startedAt: workout.startedAt,
+    endedAt: updatedAt,
+    notes: workout.notes.trim() || null,
+    estKcal,
+  });
+  await getDb().localWorkoutSets.bulkPut(
+    workout.exercises.flatMap((ex) =>
+      ex.sets
+        .filter((s) => s.completedAt)
+        .map((s) => ({
+          id: s.id || randomUUID(),
+          workoutId: workout.id,
+          userId: user.id,
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.name,
+          setIndex: s.setIndex,
+          weightKg: s.weightKg,
+          reps: s.reps,
+          rpe: s.rpe,
+          isWarmup: s.isWarmup,
+          completedAt: s.completedAt,
+        })),
+    ),
+  );
+
   await clearActiveWorkout(user.id);
 
   return {

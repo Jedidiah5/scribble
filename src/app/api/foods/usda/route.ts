@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { getServerAppUser } from "@/lib/auth/app-user-server";
+import { tryCreateClient } from "@/lib/supabase/server";
 import { fetchUsdaByFdcId, searchUsdaFoods } from "@/lib/food/usda";
 
 export const instant = false;
@@ -19,10 +20,7 @@ function usdaKey(): string | null {
 
 /** Search USDA FoodData Central (Foundation / SR Legacy / FNDDS). */
 export async function GET(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -58,12 +56,22 @@ export async function GET(request: Request) {
 
 /** Cache a USDA food into shared `foods` by fdcId (service role). */
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (user.mode === "local") {
+    return NextResponse.json(
+      { error: "Connect the Scribble server to cache USDA foods." },
+      { status: 503 },
+    );
+  }
+  const supabase = await tryCreateClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Scribble's server is not connected." },
+      { status: 503 },
+    );
   }
 
   const key = usdaKey();

@@ -13,7 +13,9 @@ import { fetchRecipeIngredients } from "@/lib/food/save-recipe";
 import { saveCalibratedPortion } from "@/lib/food/portions";
 import type { FoodPortion, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { getLocalFoodYield } from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 
 type Props = {
@@ -73,21 +75,25 @@ export function AddToMeal({
     if (food.is_recipe) {
       Promise.all([
         fetchRecipeIngredients(food.id),
-        createClient()
-          .from("foods")
-          .select("cooked_yield_g")
-          .eq("id", food.id)
-          .maybeSingle(),
+        (async () => {
+          if (!canUseRemoteBackend()) return getLocalFoodYield(food.id);
+          const supabase = tryCreateClient();
+          if (!supabase) return getLocalFoodYield(food.id);
+          const yieldRes = await supabase
+            .from("foods")
+            .select("cooked_yield_g")
+            .eq("id", food.id)
+            .maybeSingle();
+          return yieldRes.data?.cooked_yield_g != null
+            ? Number(yieldRes.data.cooked_yield_g)
+            : null;
+        })(),
       ])
-        .then(([lines, yieldRes]) => {
+        .then(([lines, yieldG]) => {
           if (cancelled) return;
           setRecipeLines(lines);
           setHasOil(lines.some(isOilIngredient));
-          setYieldG(
-            yieldRes.data?.cooked_yield_g != null
-              ? Number(yieldRes.data.cooked_yield_g)
-              : null,
-          );
+          setYieldG(yieldG);
         })
         .catch(() => {
           if (!cancelled) {

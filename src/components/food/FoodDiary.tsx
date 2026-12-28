@@ -20,7 +20,9 @@ import { sumMacros } from "@/lib/food/macros";
 import { deleteFoodLog, fetchDayLogs } from "@/lib/food/save-log";
 import type { FoodLogRow, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
-import { createClient } from "@/lib/supabase/client";
+import { getLocalFood } from "@/lib/local/catalog";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { AddToMeal } from "./AddToMeal";
 import { BarcodeScanFlow } from "./BarcodeScanFlow";
 import { ConfidenceBadge } from "./ConfidenceBadge";
@@ -149,16 +151,42 @@ export function FoodDiary({
       setError("This entry has no linked food to edit.");
       return;
     }
-    const supabase = createClient();
-    const { data, error: loadError } = await supabase
-      .from("foods")
-      .select(
-        "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
-      )
-      .eq("id", log.food_id)
-      .maybeSingle();
-    if (loadError || !data) {
-      setError(loadError?.message ?? "Food not found");
+    let data: FoodSummary | null = null;
+    if (!canUseRemoteBackend()) {
+      data = await getLocalFood(log.food_id);
+    } else {
+      const supabase = tryCreateClient();
+      if (supabase) {
+        const loaded = await supabase
+          .from("foods")
+          .select(
+            "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
+          )
+          .eq("id", log.food_id)
+          .maybeSingle();
+        if (loaded.error || !loaded.data) {
+          setError(loaded.error?.message ?? "Food not found");
+          return;
+        }
+        data = {
+          id: loaded.data.id,
+          name: loaded.data.name,
+          brand: loaded.data.brand,
+          aliases: loaded.data.aliases ?? [],
+          region: loaded.data.region,
+          source: loaded.data.source,
+          confidence: loaded.data.confidence as FoodSummary["confidence"],
+          kcal_per_100g: Number(loaded.data.kcal_per_100g),
+          protein_per_100g: Number(loaded.data.protein_per_100g),
+          carbs_per_100g: Number(loaded.data.carbs_per_100g),
+          fat_per_100g: Number(loaded.data.fat_per_100g),
+          fibre_per_100g: Number(loaded.data.fibre_per_100g),
+          is_recipe: loaded.data.is_recipe,
+        };
+      }
+    }
+    if (!data) {
+      setError("Food not found");
       return;
     }
     setMode({

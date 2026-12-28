@@ -1,7 +1,8 @@
 "use client";
 
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { z } from "zod";
 
 import {
@@ -39,11 +40,12 @@ export async function saveUserRecipe(raw: unknown): Promise<SaveRecipeResult> {
     };
   }
 
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Not signed in" };
+  if (!canUseRemoteBackend()) {
+    return { ok: false, error: "Recipes sync when the server is connected." };
+  }
+  const supabase = tryCreateClient();
+  const user = await getAppUser();
+  if (!supabase || !user) return { ok: false, error: "Not signed in" };
 
   const input = parsed.data;
   const ids = input.ingredients.map((i) => i.foodId);
@@ -143,7 +145,9 @@ export async function saveUserRecipe(raw: unknown): Promise<SaveRecipeResult> {
 export async function fetchRecipeIngredients(
   recipeFoodId: string,
 ): Promise<RecipeIngredientLine[]> {
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) return [];
+  const supabase = tryCreateClient();
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from("recipe_ingredients")
     .select(

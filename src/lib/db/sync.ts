@@ -1,7 +1,8 @@
 "use client";
 
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import {
   getDb,
   type CachedBodyMeasurement,
@@ -57,7 +58,10 @@ export async function enqueue(input: EnqueueInput): Promise<OutboxEntry> {
 async function pushEntry(
   entry: OutboxEntry,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = createClient();
+  const supabase = tryCreateClient();
+  if (!supabase || !canUseRemoteBackend()) {
+    return { ok: false, error: "Remote sync unavailable" };
+  }
   const payload = entry.payload;
 
   if (entry.op === "upsert") {
@@ -162,7 +166,10 @@ export async function flushOutbox(): Promise<{
   failed: number;
   remaining: number;
 }> {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
+  if (
+    (typeof navigator !== "undefined" && !navigator.onLine) ||
+    !canUseRemoteBackend()
+  ) {
     const remaining = await getDb().outbox.count();
     return { flushed: 0, failed: 0, remaining };
   }
@@ -231,7 +238,8 @@ async function setLastPulled(key: string, at: string): Promise<void> {
 }
 
 async function pullFoodLogs(userId: string): Promise<number> {
-  const supabase = createClient();
+  const supabase = tryCreateClient();
+  if (!supabase) return 0;
   const since = await getLastPulled("food_logs");
   const { data, error } = await supabase
     .from("food_logs")
@@ -270,7 +278,8 @@ async function pullFoodLogs(userId: string): Promise<number> {
 }
 
 async function pullBodyMeasurements(userId: string): Promise<number> {
-  const supabase = createClient();
+  const supabase = tryCreateClient();
+  if (!supabase) return 0;
   const since = await getLastPulled("body_measurements");
   const { data, error } = await supabase
     .from("body_measurements")
@@ -299,7 +308,8 @@ async function pullBodyMeasurements(userId: string): Promise<number> {
 }
 
 async function pullDailySteps(userId: string): Promise<number> {
-  const supabase = createClient();
+  const supabase = tryCreateClient();
+  if (!supabase) return 0;
   const since = await getLastPulled("daily_steps");
   const { data, error } = await supabase
     .from("daily_steps")
@@ -332,7 +342,10 @@ export async function pullTable(
   table: "food_logs" | "body_measurements" | "daily_steps",
   userId: string,
 ): Promise<{ pulled: number }> {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
+  if (
+    (typeof navigator !== "undefined" && !navigator.onLine) ||
+    !canUseRemoteBackend()
+  ) {
     return { pulled: 0 };
   }
   if (table === "food_logs") return { pulled: await pullFoodLogs(userId) };

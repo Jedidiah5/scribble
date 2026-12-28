@@ -2,25 +2,18 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { FoodDiary } from "@/components/food/FoodDiary";
-import { createClient } from "@/lib/supabase/server";
+import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
 async function FoodPageContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login?next=/food");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("kcal_target, protein_g, carbs_g, fat_g")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await getServerProfile(user);
 
   return (
     <FoodDiary

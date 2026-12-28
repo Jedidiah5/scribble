@@ -2,7 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 
-import { createClient } from "@/lib/supabase/server";
+import { getServerAppUser } from "@/lib/auth/app-user-server";
+import { tryCreateClient } from "@/lib/supabase/server";
 import { PACE_KG_WEEK } from "@/lib/nutrition/targets";
 import { onboardingDraftSchema } from "./schema";
 
@@ -19,13 +20,17 @@ export async function saveOnboardingProfile(
   }
 
   const draft = parsed.data;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getServerAppUser();
   if (!user) {
     return { ok: false, error: "Not signed in" };
+  }
+  if (user.mode === "local") {
+    return { ok: false, error: "Save this profile on this device." };
+  }
+
+  const supabase = await tryCreateClient();
+  if (!supabase) {
+    return { ok: false, error: "Scribble's server is not connected." };
   }
 
   const paceKgWeek =
