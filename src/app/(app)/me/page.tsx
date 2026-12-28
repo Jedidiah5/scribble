@@ -2,42 +2,26 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BodyMeasurements } from "@/components/body/BodyMeasurements";
 import { StepsLog } from "@/components/body/StepsLog";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getServerAppUser,
+  getServerLatestWeight,
+  getServerProfile,
+} from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
 async function MeContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login?next=/me");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(
-      "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, is_admin",
-    )
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const { data: weightRow } = await supabase
-    .from("body_measurements")
-    .select("value")
-    .eq("user_id", user.id)
-    .eq("kind", "weight")
-    .is("deleted_at", null)
-    .order("date", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const weightKg =
-    weightRow?.value != null ? Number(weightRow.value) : null;
+  const profile = await getServerProfile(user);
+  const weightKg = await getServerLatestWeight(user);
   const heightCm =
     profile?.height_cm != null ? Number(profile.height_cm) : null;
 
@@ -50,6 +34,11 @@ async function MeContent() {
         <h1 className="mt-1 font-display text-4xl text-ink">
           {profile?.display_name?.trim() || "Profile"}
         </h1>
+        {user.mode === "local" ? (
+          <p className="mt-1 font-sans text-sm text-muted">
+            Using Scribble on this device. Sign in later to sync.
+          </p>
+        ) : null}
         {profile?.kcal_target != null ? (
           <p className="mt-1 font-sans text-sm text-muted">
             Targets · {Number(profile.kcal_target)} kcal · P{" "}
@@ -77,6 +66,7 @@ async function MeContent() {
             Admin metrics
           </Link>
         ) : null}
+        <SignOutButton />
       </div>
     </section>
   );
