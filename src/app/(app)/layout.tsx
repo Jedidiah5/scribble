@@ -21,9 +21,7 @@ async function AuthedAppLayout({ children }: { children: React.ReactNode }) {
     redirect("/onboarding");
   }
 
-  return (
-    <AppShell useFor={profile?.use_for ?? "both"}>{children}</AppShell>
-  );
+  return <AppShell>{children}</AppShell>;
 }
 
 export default function AppLayout({
