@@ -12,7 +12,7 @@ import { tryCreateClient } from "@/lib/supabase/client";
 import { BlobMascot } from "@/components/three/BlobMascot";
 import { Segmented } from "@/components/ui/Segmented";
 import { LocalModeButton } from "./LocalModeButton";
-import { OAuthButtons } from "./OAuthButton";
+import { OAuthButtons } from "./OAuthButtons";
 import { PasswordField } from "./PasswordField";
 
 type Mode = "signin" | "signup";

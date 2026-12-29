@@ -110,12 +110,3 @@ export function OAuthButton({
     </div>
   );
 }
-
-export function OAuthButtons({ nextPath }: { nextPath: string }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <OAuthButton provider="google" nextPath={nextPath} />
-      <OAuthButton provider="apple" nextPath={nextPath} />
-    </div>
-  );
-}
