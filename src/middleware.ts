@@ -1,37 +1,19 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { isAuthEntryPath, isProtectedPath } from "@/lib/auth/routes";
 import { updateSession } from "@/lib/supabase/middleware";
-
-const protectedPrefixes = [
-  "/today",
-  "/food",
-  "/train",
-  "/me",
-  "/onboarding",
-  "/admin",
-  "/steps",
-];
 
 export async function middleware(request: NextRequest) {
   const { user, supabaseResponse } = await updateSession(request);
   const { pathname } = request.nextUrl;
 
-  const isProtected = protectedPrefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-
-  if (isProtected && !user) {
+  if (isProtectedPath(pathname) && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (
-    user &&
-    (pathname === "/login" ||
-      pathname === "/signup" ||
-      pathname.startsWith("/invite"))
-  ) {
+  if (user && isAuthEntryPath(pathname)) {
     const todayUrl = request.nextUrl.clone();
     todayUrl.pathname = "/today";
     todayUrl.search = "";
