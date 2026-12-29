@@ -184,3 +184,26 @@ export function computeTargets(input: TargetsInput): TargetsResult {
 export function isBelowSafetyFloor(kcal: number, sex: Sex): boolean {
   return kcal < safetyFloorKcal(sex);
 }
+
+function formatKcal(value: number): string {
+  return Math.round(value).toLocaleString("en-US");
+}
+
+/** One-line maintenance vs daily target, for onboarding and Me. */
+export function explainDailyTarget(input: {
+  tdeeBaseline: number;
+  kcalTarget: number;
+  goal: Goal;
+  paceKgWeek: number;
+}): string {
+  const maintenance = formatKcal(input.tdeeBaseline);
+  const target = formatKcal(input.kcalTarget);
+  if (input.goal === "maintain" || input.paceKgWeek === 0) {
+    return `Maintenance ${maintenance} kcal, target ${target} kcal to hold weight`;
+  }
+  const pace = input.paceKgWeek.toFixed(1).replace(/\.0$/, "");
+  if (input.goal === "lose" || input.goal === "recomp") {
+    return `Maintenance ${maintenance} kcal, target ${target} kcal to lose ${pace} kg a week`;
+  }
+  return `Maintenance ${maintenance} kcal, target ${target} kcal to gain ${pace} kg a week`;
+}

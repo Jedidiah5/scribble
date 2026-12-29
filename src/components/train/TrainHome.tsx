@@ -15,13 +15,24 @@ import {
   type MuscleMapGroup,
 } from "@/lib/train/muscle-week";
 import type { ExerciseSummary, RoutineSummary } from "@/lib/train/types";
+import type { MuscleMapGroup as FinishMuscle } from "@/lib/train/muscle-week";
 import { CustomExerciseForm } from "./CustomExerciseForm";
 import { ExerciseCharts } from "./ExerciseCharts";
+import { ExerciseDetail } from "./ExerciseDetail";
 import { TrainMuscleMap } from "./TrainMuscleMap";
+import { WorkoutFinishCelebration } from "./WorkoutFinishCelebration";
 import { WorkoutHistory } from "./WorkoutHistory";
 import { WorkoutLogger } from "./WorkoutLogger";
 
-type Mode = "home" | "library" | "custom" | "session" | "history" | "charts";
+type Mode =
+  | "home"
+  | "library"
+  | "custom"
+  | "session"
+  | "history"
+  | "charts"
+  | "detail"
+  | "celebrate";
 
 export function TrainHome({
   userId,
@@ -40,6 +51,13 @@ export function TrainHome({
   const [mapRefresh, setMapRefresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
+  const [detail, setDetail] = useState<ExerciseSummary | null>(null);
+  const [detailBack, setDetailBack] = useState<Mode>("library");
+  const [celebration, setCelebration] = useState<{
+    muscle: FinishMuscle;
+    isPr: boolean;
+    summary: string;
+  } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const reloadRoutines = async () => {
@@ -161,14 +179,45 @@ export function TrainHome({
           });
         }}
         muscleFilter={muscleFilter}
-        onFinished={({ volumeKg, estKcal, durationHours }) => {
+        onOpenExercise={(exercise) => {
+          setDetail(exercise);
+          setDetailBack("session");
+          setMode("detail");
+        }}
+        onFinished={({ volumeKg, estKcal, durationHours, muscle, isPr }) => {
           setSession(null);
-          setMode("home");
           setMapRefresh((n) => n + 1);
-          setSummary(
-            `Finished · ${volumeKg} kg volume · ~${estKcal} kcal · ${Math.round(durationHours * 60)} min`,
-          );
+          const text = `Finished · ${volumeKg} kg volume · ~${estKcal} kcal · ${Math.round(durationHours * 60)} min`;
+          setSummary(text);
+          setCelebration({ muscle, isPr, summary: text });
+          setMode("celebrate");
           void reloadRoutines();
+        }}
+      />
+    );
+  }
+
+  if (mode === "celebrate" && celebration) {
+    return (
+      <WorkoutFinishCelebration
+        muscle={celebration.muscle}
+        isPr={celebration.isPr}
+        summary={celebration.summary}
+        onDone={() => {
+          setCelebration(null);
+          setMode("home");
+        }}
+      />
+    );
+  }
+
+  if (mode === "detail" && detail) {
+    return (
+      <ExerciseDetail
+        exercise={detail}
+        onBack={() => {
+          setDetail(null);
+          setMode(detailBack === "session" && session ? "session" : "library");
         }}
       />
     );
@@ -261,17 +310,24 @@ export function TrainHome({
 
         <ul className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto">
           {exercises.map((ex) => (
-            <li
-              key={ex.id}
-              className="rounded-2xl border border-black/[0.08] bg-card px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
-            >
-              <p className="font-sans text-sm font-semibold text-ink">{ex.name}</p>
-              <p className="font-sans text-xs text-muted">
-                {[ex.muscle_group, ex.equipment, ex.type]
-                  .filter(Boolean)
-                  .join(" · ")}
-                {ex.owner_id ? " · yours" : ""}
-              </p>
+            <li key={ex.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setDetail(ex);
+                  setDetailBack("library");
+                  setMode("detail");
+                }}
+                className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+              >
+                <p className="font-sans text-sm font-semibold text-ink">{ex.name}</p>
+                <p className="font-sans text-xs text-muted">
+                  {[ex.muscle_group, ex.equipment, ex.type]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  {ex.owner_id ? " · yours" : ""}
+                </p>
+              </button>
             </li>
           ))}
           {exercises.length === 0 ? (

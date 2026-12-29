@@ -31,6 +31,10 @@ export type ServerProfile = {
   goal: string | null;
   target_mode: string | null;
   eat_back_pct: number | null;
+  sex: string | null;
+  birth_date: string | null;
+  activity_level: string | null;
+  pace_kg_week: number | null;
   is_admin: boolean;
 };
 
@@ -85,6 +89,10 @@ export async function getServerProfile(
       goal: profile.goal,
       target_mode: profile.target_mode,
       eat_back_pct: profile.eat_back_pct,
+      sex: profile.sex,
+      birth_date: profile.birth_date,
+      activity_level: profile.activity_level,
+      pace_kg_week: profile.pace_kg_week,
       is_admin: false,
     };
   }
@@ -95,7 +103,7 @@ export async function getServerProfile(
     const { data } = await supabase
       .from("profiles")
       .select(
-        "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, use_for, goal, target_mode, eat_back_pct, is_admin",
+        "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, use_for, goal, target_mode, eat_back_pct, is_admin, sex, birth_date, activity_level, pace_kg_week",
       )
       .eq("id", user.id)
       .maybeSingle();
@@ -112,6 +120,10 @@ export async function getServerProfile(
       goal: data.goal,
       target_mode: data.target_mode,
       eat_back_pct: data.eat_back_pct != null ? Number(data.eat_back_pct) : null,
+      sex: data.sex,
+      birth_date: data.birth_date,
+      activity_level: data.activity_level,
+      pace_kg_week: data.pace_kg_week != null ? Number(data.pace_kg_week) : null,
       is_admin: Boolean(data.is_admin),
     };
   } catch {

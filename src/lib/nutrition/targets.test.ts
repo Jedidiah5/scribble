@@ -5,6 +5,7 @@ import {
   cappedPaceKgWeek,
   computeTargets,
   dailyKcalDelta,
+  explainDailyTarget,
   isBelowSafetyFloor,
   PACE_KG_WEEK,
   safetyFloorKcal,
@@ -85,5 +86,52 @@ describe("computeTargets", () => {
   it("flags manual overrides below the floor", () => {
     assert.equal(isBelowSafetyFloor(1400, "male"), true);
     assert.equal(isBelowSafetyFloor(1500, "male"), false);
+  });
+
+  it("puts a young adult male lose target clearly under maintenance", () => {
+    const t = computeTargets({
+      weightKg: 78,
+      heightCm: 178,
+      ageYears: 24,
+      sex: "male",
+      goal: "lose",
+      activityLevel: "moderate",
+      targetMode: "fixed",
+      paceKgWeek: PACE_KG_WEEK.steady,
+    });
+    assert.ok(t.kcalTarget < t.tdeeBaseline);
+    assert.ok(t.tdeeBaseline - t.kcalTarget >= 500);
+    assert.ok(t.kcalTarget >= 1500);
+    const line = explainDailyTarget({
+      tdeeBaseline: t.tdeeBaseline,
+      kcalTarget: t.kcalTarget,
+      goal: "lose",
+      paceKgWeek: 0.5,
+    });
+    assert.match(line, /Maintenance /);
+    assert.match(line, /target /);
+    assert.match(line, /lose 0.5 kg a week/);
+  });
+
+  it("makes a fast lose pace a larger deficit than steady", () => {
+    const shared = {
+      weightKg: 78,
+      heightCm: 178,
+      ageYears: 24,
+      sex: "male" as const,
+      goal: "lose" as const,
+      activityLevel: "moderate" as const,
+      targetMode: "fixed" as const,
+    };
+    const steady = computeTargets({
+      ...shared,
+      paceKgWeek: PACE_KG_WEEK.steady,
+    });
+    const fast = computeTargets({
+      ...shared,
+      paceKgWeek: PACE_KG_WEEK.fast,
+    });
+    assert.ok(fast.kcalTarget < steady.kcalTarget);
+    assert.ok(fast.kcalTarget < fast.tdeeBaseline);
   });
 });

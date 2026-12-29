@@ -9,12 +9,14 @@ import {
   dailyStepsInputSchema,
   type DailyStepsInput,
 } from "./schemas";
+import { overwriteDailySteps } from "./steps-import";
 
 export type DailyStepsRow = {
   id: string;
   date: string;
   steps: number;
   source: string | null;
+  updatedAt: string;
 };
 
 export type SaveStepsResult =
@@ -34,6 +36,7 @@ export async function saveSteps(
   }
 
   const input = parsed.data;
+  const steps = overwriteDailySteps(null, input.steps);
   const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
@@ -66,7 +69,7 @@ export async function saveSteps(
     id,
     user_id: user.id,
     date: input.date,
-    steps: input.steps,
+    steps,
     source,
     updated_at: updatedAt,
     deleted_at: null,
@@ -76,7 +79,7 @@ export async function saveSteps(
     id,
     userId: user.id,
     date: input.date,
-    steps: input.steps,
+    steps,
     source,
     updatedAt,
     deletedAt: null,
@@ -96,8 +99,9 @@ export async function saveSteps(
     row: {
       id,
       date: input.date,
-      steps: input.steps,
+      steps,
       source,
+      updatedAt,
     },
   };
 }
@@ -127,6 +131,7 @@ export async function fetchStepsForDate(
         date: cached.date,
         steps: cached.steps,
         source: cached.source,
+        updatedAt: cached.updatedAt,
       },
     };
   }
@@ -162,6 +167,7 @@ export async function fetchStepsForDate(
       date: data.date,
       steps: data.steps,
       source: data.source,
+      updatedAt: String(data.updated_at ?? new Date().toISOString()),
     },
   };
 }
