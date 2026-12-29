@@ -325,7 +325,7 @@ export function ProfileEditor({
             type="button"
             disabled={pending}
             onClick={save}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+            className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
           >
             {pending ? "Saving…" : "Save profile"}
           </button>

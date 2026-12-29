@@ -167,7 +167,7 @@ export function StepsLog({
           type="button"
           onClick={onSave}
           disabled={pending}
-          className="mt-4 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="mt-4 min-h-11 w-full rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save steps"}
         </button>

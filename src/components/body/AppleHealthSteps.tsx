@@ -57,7 +57,7 @@ export function AppleHealthSteps() {
       <button
         type="button"
         onClick={() => void copy()}
-        className="mt-3 min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card"
+        className="mt-3 min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card"
       >
         {copied ? "Copied" : "Copy import link"}
       </button>

@@ -211,7 +211,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
           type="button"
           onClick={submit}
           disabled={pending || lines.length === 0 || !name.trim()}
-          className="min-h-11 flex-[1.4] rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="min-h-11 flex-[1.4] rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
         >
           {pending ? "Saving…" : "Save recipe"}
         </button>

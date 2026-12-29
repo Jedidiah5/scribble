@@ -403,7 +403,7 @@ export function WorkoutLogger({
                             type="button"
                             disabled={pending}
                             onClick={() => markDone(ex.exerciseId, set.id)}
-                            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-2 font-sans text-xs font-semibold text-card disabled:opacity-40"
+                            className="min-h-11 rounded-full bg-ink px-2 font-sans text-xs font-semibold text-card disabled:opacity-40"
                           >
                             ✓
                           </button>

@@ -44,7 +44,7 @@ export function PaperDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="scribble-fade fixed inset-0 z-[80] flex items-end justify-center bg-black/25 p-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:items-center sm:pb-4">
+    <div className="scribble-fade fixed inset-0 z-[80] flex items-end justify-center bg-black/35 p-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:items-center sm:pb-4">
       <button
         type="button"
         aria-label="Close dialog"
@@ -55,7 +55,7 @@ export function PaperDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="scribble-sheet relative z-10 w-full max-w-md p-5"
+        className="glass-dialog scribble-sheet relative z-10 w-full max-w-md p-5"
       >
         <h2 id={titleId} className="font-sans text-3xl font-semibold tracking-tight text-ink">
           {title}

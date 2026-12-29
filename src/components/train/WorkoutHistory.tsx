@@ -123,7 +123,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
         <button
           type="button"
           onClick={onOpenCharts}
-          className="ml-auto min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card"
+          className="ml-auto min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card"
         >
           Charts
         </button>

@@ -282,7 +282,7 @@ export function FoodDiary({
           <button
             type="button"
             onClick={() => setMode({ kind: "scan", meal: mode.meal })}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card"
+            className="min-h-11 rounded-full bg-ink px-3 font-sans text-xs font-semibold text-card"
           >
             Scan barcode
           </button>
@@ -558,7 +558,7 @@ export function FoodDiary({
                 <button
                   type="button"
                   onClick={() => setMode({ kind: "search", meal: meal.id })}
-                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card"
+                  className="min-h-11 rounded-full bg-ink px-3 font-sans text-xs font-semibold text-card"
                 >
                   Add
                 </button>

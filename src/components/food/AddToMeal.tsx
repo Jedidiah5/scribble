@@ -298,7 +298,7 @@ export function AddToMeal({
               type="button"
               onClick={submitCalibrate}
               disabled={pending}
-              className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-ink px-2 font-sans text-xs font-semibold text-card"
+              className="min-h-11 flex-1 rounded-full bg-ink px-2 font-sans text-xs font-semibold text-card"
             >
               Save mine
             </button>
@@ -344,7 +344,7 @@ export function AddToMeal({
           type="button"
           onClick={submit}
           disabled={pending || !preview}
-          className="min-h-11 flex-[1.4] rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="min-h-11 flex-[1.4] rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
         >
           {pending ? "Saving…" : editing ? "Update" : "Add to diary"}
         </button>

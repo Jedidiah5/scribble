@@ -148,7 +148,7 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-ink">
+      <div className="overflow-hidden rounded-2xl bg-ink">
         <video
           ref={videoRef}
           className="aspect-[3/4] w-full object-cover"
@@ -180,7 +180,7 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
               if (value.length >= 8) onDetected(value);
               else setError("Enter at least 8 digits");
             }}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card"
+            className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card"
           >
             Use
           </button>

@@ -307,7 +307,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           type="button"
           onClick={confirmAll}
           disabled={pending}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
         >
           {pending ? "Saving…" : "Confirm & log"}
         </button>
