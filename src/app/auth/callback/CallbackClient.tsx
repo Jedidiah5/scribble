@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isOAuthProviderOffMessage, loginOAuthOffPath } from "@/lib/auth/oauth";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -60,10 +61,12 @@ export function CallbackClient({
   code,
   next,
   authError,
+  authErrorDescription,
 }: {
   code: string | null;
   next: string;
   authError: string | null;
+  authErrorDescription: string | null;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("Signing you in…");
@@ -74,8 +77,13 @@ export function CallbackClient({
     async function finish() {
       if (authError) {
         if (!cancelled) {
-          setMessage("That link did not work. Try logging in again.");
-          router.replace("/login?error=auth");
+          if (isOAuthProviderOffMessage(authErrorDescription ?? authError)) {
+            setMessage("That sign-in isn't switched on yet.");
+            router.replace(loginOAuthOffPath(null));
+          } else {
+            setMessage("That link did not work. Try logging in again.");
+            router.replace("/login?error=auth");
+          }
         }
         return;
       }
@@ -150,7 +158,7 @@ export function CallbackClient({
     return () => {
       cancelled = true;
     };
-  }, [authError, code, next, router]);
+  }, [authError, authErrorDescription, code, next, router]);
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4">

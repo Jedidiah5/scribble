@@ -11,8 +11,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { BlobMascot } from "@/components/three/BlobMascot";
 import { Segmented } from "@/components/ui/Segmented";
-import { GoogleButton } from "./GoogleButton";
 import { LocalModeButton } from "./LocalModeButton";
+import { OAuthButtons } from "./OAuthButton";
 import { PasswordField } from "./PasswordField";
 
 type Mode = "signin" | "signup";
@@ -259,7 +259,7 @@ export function LoginForm() {
         <span className="h-px flex-1 bg-line" />
       </div>
 
-      <GoogleButton />
+      <OAuthButtons nextPath={nextPath} />
       <LocalModeButton />
       </div>
     </div>
