@@ -24,10 +24,11 @@ function setRow(
 }
 
 describe("toMuscleMapGroup", () => {
-  it("maps biceps and triceps onto arms", () => {
-    assert.equal(toMuscleMapGroup("biceps"), "arms");
-    assert.equal(toMuscleMapGroup("triceps"), "arms");
-    assert.equal(toMuscleMapGroup("Arms"), "arms");
+  it("keeps biceps, triceps, and forearms as their own figure groups", () => {
+    assert.equal(toMuscleMapGroup("biceps"), "biceps");
+    assert.equal(toMuscleMapGroup("triceps"), "triceps");
+    assert.equal(toMuscleMapGroup("forearms"), "forearms");
+    assert.equal(toMuscleMapGroup("Arms"), "biceps");
   });
 
   it("keeps the figure groups and drops unknown labels", () => {
@@ -58,7 +59,8 @@ describe("summarizeMuscleWeek", () => {
 
     assert.equal(summary.chest.sets, 2);
     assert.equal(summary.back.sets, 0);
-    assert.equal(summary.arms.sets, 2);
+    assert.equal(summary.biceps.sets, 1);
+    assert.equal(summary.triceps.sets, 1);
     assert.ok(summary.chest.intensity > 0);
     assert.equal(summary.back.intensity, 0);
   });
@@ -73,15 +75,11 @@ describe("summarizeMuscleWeek", () => {
 });
 
 describe("exerciseMatchesMuscleFilter", () => {
-  it("lets arms include both biceps and triceps library rows", () => {
-    assert.deepEqual(libraryMusclesForFilter("arms"), [
-      "biceps",
-      "triceps",
-      "arms",
-    ]);
-    assert.equal(exerciseMatchesMuscleFilter("biceps", "arms"), true);
-    assert.equal(exerciseMatchesMuscleFilter("triceps", "arms"), true);
-    assert.equal(exerciseMatchesMuscleFilter("chest", "arms"), false);
+  it("filters the library to the tapped figure group", () => {
+    assert.deepEqual(libraryMusclesForFilter("biceps"), ["biceps"]);
+    assert.equal(exerciseMatchesMuscleFilter("biceps", "biceps"), true);
+    assert.equal(exerciseMatchesMuscleFilter("triceps", "biceps"), false);
+    assert.equal(exerciseMatchesMuscleFilter("chest", "biceps"), false);
     assert.equal(exerciseMatchesMuscleFilter("chest", null), true);
   });
 });
