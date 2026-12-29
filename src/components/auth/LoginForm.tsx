@@ -259,7 +259,7 @@ export function LoginForm() {
         <span className="h-px flex-1 bg-line" />
       </div>
 
-      <OAuthButtons nextPath={nextPath} />
+      <OAuthButtons key={mode} nextPath={nextPath} />
       <LocalModeButton />
       </div>
     </div>
