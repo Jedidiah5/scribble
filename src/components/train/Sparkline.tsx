@@ -77,12 +77,14 @@ export function Sparkline({
           />
         ))}
       </svg>
-      <div className="mt-1 flex justify-between font-sans text-[10px] text-muted">
-        <span>{labels?.[0] ?? ""}</span>
-        <span className="font-semibold text-ink">
+      <div className="mt-1 flex items-baseline justify-between gap-2 font-sans text-[10px] text-muted">
+        <span className="min-w-0 truncate">{labels?.[0] ?? ""}</span>
+        <span className="shrink-0 font-semibold tabular-nums text-ink">
           {min === max ? format(max) : `${format(min)} – ${format(max)}`}
         </span>
-        <span>{labels?.[labels.length - 1] ?? ""}</span>
+        <span className="min-w-0 truncate text-right">
+          {labels?.[labels.length - 1] ?? ""}
+        </span>
       </div>
     </div>
   );

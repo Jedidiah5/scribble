@@ -138,9 +138,9 @@ export function BodyMeasurements({ units }: { units: string }) {
   return (
     <section className="surface p-5">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="text-xl font-bold tracking-tight text-ink">Body</h2>
+        <h2 className="min-w-0 text-xl font-bold tracking-tight text-ink">Body</h2>
         {weightAvg7d != null ? (
-          <p className="text-sm tabular-nums text-muted">
+          <p className="min-w-0 text-right text-sm tabular-nums text-muted">
             7-day average{" "}
             <span className="font-semibold text-ink">
               {formatNum(displayValue("weight", weightAvg7d, imperial))}{" "}
@@ -164,7 +164,7 @@ export function BodyMeasurements({ units }: { units: string }) {
       </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 font-sans text-sm text-muted">
+          <label className="flex min-w-0 flex-col gap-1 font-sans text-sm text-muted">
             Date
             <input
               type="date"
@@ -173,7 +173,7 @@ export function BodyMeasurements({ units }: { units: string }) {
               className="field min-h-12 w-full min-w-0 rounded-2xl px-4"
             />
           </label>
-          <label className="flex flex-col gap-1 font-sans text-sm text-muted">
+          <label className="flex min-w-0 flex-col gap-1 font-sans text-sm text-muted">
             {meta.label} ({unitLabel})
             <input
               type="number"
@@ -204,17 +204,21 @@ export function BodyMeasurements({ units }: { units: string }) {
           {recent.map((r) => (
             <li
               key={r.id}
-              className="flex min-h-12 items-center justify-between gap-2 tabular-nums"
+              className="flex min-h-12 items-center gap-2"
             >
-              <span className="font-sans text-sm text-ink">
-                {r.date} · {formatNum(displayValue(kind, r.value, imperial))}{" "}
-                {unitLabel}
-              </span>
+              <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate font-sans text-sm text-muted">
+                  {r.date}
+                </span>
+                <span className="shrink-0 text-right font-sans text-sm font-semibold tabular-nums text-ink">
+                  {formatNum(displayValue(kind, r.value, imperial))} {unitLabel}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => onDelete(r.id)}
                 disabled={pending}
-                className="-mr-2 min-h-11 px-2 text-sm font-medium text-muted"
+                className="-mr-2 min-h-11 shrink-0 px-2 text-sm font-medium text-muted"
                 aria-label={`Delete ${r.date} ${meta.label}`}
               >
                 Delete

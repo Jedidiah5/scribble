@@ -124,7 +124,7 @@ export function StepsLog({
   return (
     <section className="surface p-5">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-ink">Steps</h2>
           <p className="text-sm text-muted">{burnText}</p>
         </div>
