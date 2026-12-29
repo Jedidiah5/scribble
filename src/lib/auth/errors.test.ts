@@ -34,6 +34,24 @@ describe("friendlyAuthError", () => {
       /Too many attempts/,
     );
   });
+
+  it("maps a disabled Google provider", () => {
+    assert.equal(
+      friendlyAuthError({
+        message: "Unsupported provider: provider is not enabled (google)",
+      }),
+      "Google sign-in isn't switched on yet.",
+    );
+  });
+
+  it("maps a disabled Apple provider", () => {
+    assert.equal(
+      friendlyAuthError({
+        message: "Unsupported provider: provider is not enabled (apple)",
+      }),
+      "Apple sign-in isn't switched on yet.",
+    );
+  });
 });
 
 describe("auth schemas", () => {
