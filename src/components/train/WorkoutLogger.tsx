@@ -3,7 +3,14 @@
 import { BackButton } from "@/components/ui/BackButton";
 import { CountUp } from "@/components/ui/CountUp";
 import { Segmented } from "@/components/ui/Segmented";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 
 import type { ActiveWorkout } from "@/lib/db/dexie";
 import { listExercises } from "@/lib/train/exercises";
@@ -27,7 +34,6 @@ import {
   setExerciseRestSeconds,
   setRestSeconds,
   updateExerciseNotes,
-  updateSet,
 } from "@/lib/train/session";
 import type { MuscleMapGroup } from "@/lib/train/muscle-week";
 import type { ExerciseSummary } from "@/lib/train/types";
@@ -92,6 +98,12 @@ export function WorkoutLogger({
   const [noteExerciseId, setNoteExerciseId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const workoutRef = useRef(workout);
+  const persistChain = useRef(Promise.resolve());
+
+  useEffect(() => {
+    workoutRef.current = workout;
+  }, [workout]);
 
   const skipRest = useCallback(() => {
     startTransition(async () => {
@@ -130,7 +142,23 @@ export function WorkoutLogger({
     let alive = true;
     hydratePreviousSets(initial)
       .then((next) => {
-        if (alive) setWorkout(next);
+        if (!alive) return;
+        setWorkout((current) => ({
+          ...current,
+          exercises: current.exercises.map((exercise) => {
+            const filled = next.exercises.find(
+              (row) => row.exerciseId === exercise.exerciseId,
+            );
+            if (!filled) return exercise;
+            return {
+              ...exercise,
+              previousSets: filled.previousSets,
+              lastWeightKg: filled.lastWeightKg,
+              lastReps: filled.lastReps,
+              notes: exercise.notes ?? filled.notes,
+            };
+          }),
+        }));
       })
       .catch(() => {
         /* keep the in-memory session */
@@ -183,10 +211,28 @@ export function WorkoutLogger({
     setId: string,
     patch: { weightKg?: number | null; reps?: number | null },
   ) => {
-    startTransition(async () => {
-      setError(null);
-      const next = await updateSet(workout, exerciseId, setId, patch);
-      setWorkout(next);
+    setError(null);
+    setWorkout((current) => {
+      const next: ActiveWorkout = {
+        ...current,
+        exercises: current.exercises.map((exercise) => {
+          if (exercise.exerciseId !== exerciseId) return exercise;
+          return {
+            ...exercise,
+            sets: exercise.sets.map((set) =>
+              set.id === setId ? { ...set, ...patch } : set,
+            ),
+          };
+        }),
+      };
+      workoutRef.current = next;
+      persistChain.current = persistChain.current
+        .then(() => saveActiveWorkout(workoutRef.current))
+        .then(() => undefined)
+        .catch(() => {
+          setError("Could not save that set");
+        });
+      return next;
     });
   };
 
@@ -194,7 +240,8 @@ export function WorkoutLogger({
     startTransition(async () => {
       setError(null);
       try {
-        const next = await completeSet(workout, exerciseId, setId);
+        const next = await completeSet(workoutRef.current, exerciseId, setId);
+        workoutRef.current = next;
         setWorkout(next);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not complete set");

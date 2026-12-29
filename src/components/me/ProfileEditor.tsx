@@ -364,11 +364,12 @@ function NumberField({
       <span className="font-sans text-xs font-semibold text-muted">{label}</span>
       <input
         id={id}
-        type="number"
-        inputMode="numeric"
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="field mt-1 min-h-11 w-full rounded-2xl px-3"
+        className="field mt-1 min-h-11 w-full rounded-2xl px-3 tabular-nums"
       />
     </label>
   );

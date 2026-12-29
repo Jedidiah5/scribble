@@ -122,9 +122,9 @@ function Field({
       <span className="font-sans text-sm font-semibold">{label}</span>
       <input
         id={id}
-        type={number ? "number" : "text"}
+        type="text"
         inputMode={number ? "decimal" : undefined}
-        step={number ? "0.1" : undefined}
+        autoComplete={number ? "off" : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="mt-1 field min-h-11 w-full rounded-2xl px-3"

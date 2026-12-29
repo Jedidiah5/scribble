@@ -13,6 +13,7 @@ import {
 import { tapHaptic } from "@/lib/ui/haptics";
 import type { ExerciseSummary } from "@/lib/train/types";
 import { ExerciseDemoThumb } from "./ExerciseDemoThumb";
+import { SetNumericInput } from "./SetNumericInput";
 
 type Props = {
   exercise: ActiveExercise;
@@ -208,47 +209,43 @@ export function WorkoutExerciseBlock({
                   ? formatPreviousSet(previous.weightKg, previous.reps, unit)
                   : "-"}
               </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.5"
-                disabled={done || pending}
-                aria-label={`${exercise.name} set ${set.setIndex + 1} weight`}
-                value={
+              <SetNumericInput
+                stored={
+                  set.weightKg == null ? null : displayWeight(set.weightKg, unit)
+                }
+                display={
                   set.weightKg == null
                     ? ""
                     : String(displayWeight(set.weightKg, unit))
                 }
-                onChange={(e) =>
-                  onPatchSet(set.id, {
-                    weightKg:
-                      e.target.value === ""
-                        ? null
-                        : storeWeightKg(Number(e.target.value), unit),
-                  })
-                }
-                className="field min-h-11 w-full rounded-xl px-1 text-center tabular-nums"
+                allowDecimal
+                disabled={done}
+                aria-label={`${exercise.name} set ${set.setIndex + 1} weight`}
                 placeholder={
                   previous?.weightKg != null
                     ? String(displayWeight(previous.weightKg, unit))
                     : unit
                 }
-              />
-              <input
-                type="number"
-                inputMode="numeric"
-                disabled={done || pending}
-                aria-label={`${exercise.name} set ${set.setIndex + 1} reps`}
-                value={set.reps ?? ""}
-                onChange={(e) =>
+                onCommit={(value) =>
                   onPatchSet(set.id, {
-                    reps:
-                      e.target.value === "" ? null : Number(e.target.value),
+                    weightKg:
+                      value == null ? null : storeWeightKg(value, unit),
                   })
                 }
-                className="field min-h-11 w-full rounded-xl px-1 text-center tabular-nums"
+              />
+              <SetNumericInput
+                stored={set.reps}
+                display={set.reps == null ? "" : String(set.reps)}
+                allowDecimal={false}
+                disabled={done}
+                aria-label={`${exercise.name} set ${set.setIndex + 1} reps`}
                 placeholder={
                   previous?.reps != null ? String(previous.reps) : "reps"
+                }
+                onCommit={(value) =>
+                  onPatchSet(set.id, {
+                    reps: value == null ? null : Math.round(value),
+                  })
                 }
               />
               {done ? (

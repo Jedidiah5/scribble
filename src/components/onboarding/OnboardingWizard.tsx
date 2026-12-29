@@ -27,9 +27,6 @@ function NumberField({
   label,
   value,
   onChange,
-  step = "1",
-  min,
-  max,
   suffix,
 }: {
   id: string;
@@ -47,14 +44,12 @@ function NumberField({
       <div className="mt-1 flex items-center gap-2">
         <input
           id={id}
-          type="number"
+          type="text"
           inputMode="decimal"
-          step={step}
-          min={min}
-          max={max}
+          autoComplete="off"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="field min-h-11 w-full rounded-2xl px-3"
+          className="field min-h-11 w-full rounded-2xl px-3 tabular-nums"
         />
         {suffix ? (
           <span className="shrink-0 font-sans text-sm text-muted">{suffix}</span>
@@ -469,6 +464,9 @@ function TargetField({
   onChange: (n: number) => void;
   suffix: string;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? (Number.isFinite(value) ? String(value) : "");
+
   return (
     <label className="surface-inset block rounded-2xl p-3">
       <span className="flex items-baseline justify-between gap-2">
@@ -476,10 +474,17 @@ function TargetField({
         <span className="font-sans text-xs text-muted">{suffix}</span>
       </span>
       <input
-        type="number"
+        type="text"
         inputMode="numeric"
-        value={Number.isFinite(value) ? value : ""}
-        onChange={(e) => onChange(Number(e.target.value))}
+        autoComplete="off"
+        value={shown}
+        onFocus={() => setDraft(Number.isFinite(value) ? String(value) : "")}
+        onChange={(e) => {
+          const next = e.target.value.replace(/\D/g, "");
+          setDraft(next);
+          if (next !== "") onChange(Number(next));
+        }}
+        onBlur={() => setDraft(null)}
         className="field mt-2 min-h-11 w-full rounded-2xl px-3 font-sans text-2xl font-semibold tracking-tight"
       />
       <span className="mt-2 block font-sans text-sm text-muted">{why}</span>

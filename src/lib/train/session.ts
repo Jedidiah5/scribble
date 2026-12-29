@@ -412,14 +412,16 @@ export async function replaceExerciseInSession(
 export async function hydratePreviousSets(
   workout: ActiveWorkout,
 ): Promise<ActiveWorkout> {
-  const missing = workout.exercises.filter((ex) => ex.previousSets == null);
-  if (missing.length === 0) return workout;
+  const stored = await getDb().activeWorkout.get(workout.id);
+  const base = stored ?? workout;
+  const missing = base.exercises.filter((ex) => ex.previousSets == null);
+  if (missing.length === 0) return base;
   const previous = await fetchLastSessionSets(
     missing.map((ex) => ex.exerciseId),
   );
   const next: ActiveWorkout = {
-    ...workout,
-    exercises: workout.exercises.map((ex) => {
+    ...base,
+    exercises: base.exercises.map((ex) => {
       if (ex.previousSets != null) return ex;
       const previousSets = previous.get(ex.exerciseId) ?? [];
       const lastHint = lastHintFromPrevious(previousSets, {
