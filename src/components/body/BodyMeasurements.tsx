@@ -176,13 +176,12 @@ export function BodyMeasurements({ units }: { units: string }) {
           <label className="flex min-w-0 flex-col gap-1 font-sans text-sm text-muted">
             {meta.label} ({unitLabel})
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              step="any"
-              min={0}
+              autoComplete="off"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="field min-h-12 w-full min-w-0 rounded-2xl px-4"
+              className="field min-h-12 w-full min-w-0 rounded-2xl px-4 tabular-nums"
               placeholder={`e.g. ${kind === "weight" ? (imperial ? "176" : "80") : "…"}`}
             />
           </label>

@@ -113,8 +113,9 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
         <span className="font-sans text-sm font-semibold">Cooked yield (g)</span>
         <input
           id="recipe-yield"
-          type="number"
-          min={1}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
           value={yieldG}
           onChange={(e) => setYieldG(e.target.value)}
           className="mt-1 field min-h-11 w-full rounded-2xl px-3"
@@ -132,8 +133,9 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
               <label className="block">
                 <span className="font-sans text-xs text-muted">Grams</span>
                 <input
-                  type="number"
-                  min={1}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   value={line.grams}
                   onChange={(e) =>
                     setLines((prev) =>

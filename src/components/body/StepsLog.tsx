@@ -145,12 +145,11 @@ export function StepsLog({
         <label className="min-w-0 flex-1">
           <span className="sr-only">Steps</span>
           <input
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={0}
-            step={1}
+            autoComplete="off"
             value={steps}
-            onChange={(e) => setSteps(e.target.value)}
+            onChange={(e) => setSteps(e.target.value.replace(/\D/g, ""))}
             className="field min-h-12 w-full rounded-full px-5 tabular-nums"
             placeholder="8000"
           />

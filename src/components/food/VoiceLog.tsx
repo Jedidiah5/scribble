@@ -60,6 +60,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [candidates, setCandidates] = useState<VoiceCandidate[] | null>(null);
+  const [gramDrafts, setGramDrafts] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -118,6 +119,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
         parseVoiceTranscript(text);
         const resolved = await resolveVoiceTranscript(text, userId);
         setCandidates(resolved);
+        setGramDrafts({});
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not resolve foods");
@@ -125,7 +127,13 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
     });
   }
 
-  function updateGrams(index: number, grams: number) {
+  function updateGrams(index: number, raw: string) {
+    const grams =
+      raw === "" || raw === "."
+        ? null
+        : Number.isFinite(Number(raw))
+          ? Number(raw)
+          : null;
     setCandidates((prev) => {
       if (!prev) return prev;
       return prev.map((c, i) =>
@@ -133,7 +141,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           ? {
               ...c,
               grams,
-              portionLabel: `${grams} g`,
+              portionLabel: grams == null ? c.portionLabel : `${grams} g`,
             }
           : c,
       );
@@ -158,6 +166,11 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
         if (!prev) return prev;
         const next = [...prev];
         next[index] = updated;
+        return next;
+      });
+      setGramDrafts((prev) => {
+        const next = { ...prev };
+        delete next[index];
         return next;
       });
       const spoken = current.segment.foodQuery;
@@ -283,12 +296,17 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
               <label className="mt-3 flex flex-col gap-1 font-sans text-sm text-muted">
                 Grams
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  min={1}
-                  step="any"
-                  value={c.grams ?? ""}
-                  onChange={(e) => updateGrams(i, Number(e.target.value))}
+                  autoComplete="off"
+                  value={
+                    gramDrafts[i] ?? (c.grams == null ? "" : String(c.grams))
+                  }
+                  onChange={(e) => {
+                    const next = e.target.value.replace(/[^0-9.]/g, "");
+                    setGramDrafts((prev) => ({ ...prev, [i]: next }));
+                    updateGrams(i, next);
+                  }}
                   className="field min-h-11 rounded-2xl px-3 font-sans text-ink"
                 />
               </label>
