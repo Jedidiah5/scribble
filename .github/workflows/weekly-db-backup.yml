@@ -1,39 +1,139 @@
 name: Weekly database backup
 
+# Only scheduled runs and maintainer workflow_dispatch.
+# Do not add pull_request or pull_request_target: fork PRs must never
+# receive DATABASE_URL or BACKUP_AGE_PUBLIC_KEY.
 on:
   schedule:
     # Mondays 05:30 UTC
     - cron: "30 5 * * 1"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   pg-dump:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - name: Check secret
+      - name: Check encryption key
+        env:
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_AGE_PUBLIC_KEY}" ]; then
+            echo "::error::BACKUP_AGE_PUBLIC_KEY is not set. Generate an age keypair offline with age-keygen, add only the public key as this secret, and keep the private key offline. Refusing to dump the database without encryption."
+            exit 1
+          fi
+          echo "::add-mask::${BACKUP_AGE_PUBLIC_KEY}"
+          recipient="$(printf '%s' "$BACKUP_AGE_PUBLIC_KEY" | tr -d '[:space:]')"
+          case "$recipient" in
+            AGE-SECRET-KEY*)
+              echo "::error::BACKUP_AGE_PUBLIC_KEY looks like an age private key. Store only the public recipient (age1pq1...). Keep the private key offline."
+              exit 1
+              ;;
+            age1pq1*)
+              ;;
+            *)
+              echo "::error::BACKUP_AGE_PUBLIC_KEY must be a post-quantum age public key starting with age1pq1. Run age-keygen with age 1.4 or later and paste only the Public key line."
+              exit 1
+              ;;
+          esac
+          echo "BACKUP_AGE_PUBLIC_KEY is present."
+
+      - name: Check database URL
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "DATABASE_URL secret is not set. Add the Supabase Postgres connection string."
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "::error::DATABASE_URL secret is not set. Add the Postgres connection string only after BACKUP_AGE_PUBLIC_KEY is in place."
+            exit 1
+          fi
+          echo "::add-mask::${DATABASE_URL}"
+          echo "DATABASE_URL is present."
+
+      - name: Install age
+        env:
+          AGE_VERSION: "1.4.0"
+          AGE_SHA256: "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
+        run: |
+          set -euo pipefail
+          archive="age-v${AGE_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o "/tmp/${archive}" "https://github.com/FiloSottile/age/releases/download/v${AGE_VERSION}/${archive}"
+          echo "${AGE_SHA256}  /tmp/${archive}" | sha256sum -c -
+          tar -xzf "/tmp/${archive}" -C /tmp
+          sudo install -m 0755 /tmp/age/age /usr/local/bin/age
+          age --version
+
+      - name: Install PostgreSQL client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Dump, encrypt, and delete plaintext
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+          AGE_PQC_REQUIRED: "YES"
+        run: |
+          set -euo pipefail
+          umask 077
+          echo "::add-mask::${DATABASE_URL}"
+          echo "::add-mask::${BACKUP_AGE_PUBLIC_KEY}"
+
+          work="${RUNNER_TEMP}/scribble-backup"
+          mkdir -p "$work"
+          stamp="$(date -u +%Y%m%d)"
+          plain="${work}/scribble-${stamp}.sql"
+          encrypted="${work}/scribble-${stamp}.sql.age"
+          recipient_file="${work}/recipient.txt"
+
+          cleanup_plaintext() {
+            rm -f "$plain" "$recipient_file"
+            find "$work" -type f \( -name '*.sql' -o -name '*.dump' \) -delete
+          }
+          trap cleanup_plaintext EXIT
+
+          recipient="$(printf '%s' "$BACKUP_AGE_PUBLIC_KEY" | tr -d '[:space:]')"
+          if [ -z "$recipient" ]; then
+            echo "::error::BACKUP_AGE_PUBLIC_KEY is empty after trimming. Refusing to dump."
+            exit 1
+          fi
+          printf '%s\n' "$recipient" > "$recipient_file"
+
+          # Write the dump to a file only. Never print dump contents or the connection string.
+          pg_dump --dbname="$DATABASE_URL" --no-owner --no-acl --format=plain --file="$plain"
+
+          if [ ! -s "$plain" ]; then
+            echo "::error::pg_dump produced an empty file."
             exit 1
           fi
 
-      - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+          age --encrypt --recipients-file "$recipient_file" --output "$encrypted" "$plain"
+          rm -f "$plain" "$recipient_file"
 
-      - name: Dump database
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          mkdir -p backups
-          stamp=$(date -u +%Y%m%d)
-          # Prefer session pooler / direct URL with sslmode
-          pg_dump "$DATABASE_URL" --no-owner --no-acl -F c -f "backups/scribble-${stamp}.dump"
+          if [ -e "$plain" ] || [ ! -s "$encrypted" ]; then
+            echo "::error::Encryption failed or the plaintext dump is still present. Refusing to upload."
+            exit 1
+          fi
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+          leftover="$(find "$work" -type f ! -name '*.sql.age' | wc -l | tr -d ' ')"
+          if [ "$leftover" -ne 0 ]; then
+            echo "::error::Unexpected files remain next to the encrypted dump. Refusing to upload."
+            find "$work" -type f ! -name '*.sql.age' -delete
+            exit 1
+          fi
+
+          echo "Encrypted backup written."
+
+      - name: Upload encrypted artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: scribble-db-backup
-          path: backups/*.dump
-          retention-days: 30
+          path: ${{ runner.temp }}/scribble-backup/*.sql.age
+          if-no-files-found: error
+          retention-days: 7
