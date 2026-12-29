@@ -2,7 +2,12 @@
 
 import { useState, useTransition } from "react";
 
+import { saveLabelFood } from "@/lib/food/save-external";
 import type { FoodSummary } from "@/lib/food/types";
+import {
+  MANUAL_LABEL_MESSAGE,
+  SAVE_FOOD_FAILED,
+} from "@/lib/food/user-copy";
 
 export type LabelDraft = {
   name?: string;
@@ -23,8 +28,8 @@ type Props = {
 };
 
 /**
- * Enter nutrition from the pack label when OFF misses or fails the sanity check.
- * Saves via /api/foods/ingest so the barcode is cached for the next scan.
+ * Enter nutrition from the pack label when OFF misses or is incomplete.
+ * Saves locally, and caches on the server when signed in.
  */
 export function ManualLabelForm({
   barcode,
@@ -56,51 +61,46 @@ export function ManualLabelForm({
   const submit = () => {
     setError(null);
     startTransition(async () => {
-      const res = await fetch("/api/foods/ingest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          barcode,
-          name,
-          brand: brand.trim() || null,
-          region: "OTHER",
-          source: "label",
-          source_ref: `label:${barcode}`,
-          confidence: "label",
-          kcal_per_100g: Number(kcal),
-          protein_per_100g: Number(protein),
-          carbs_per_100g: Number(carbs),
-          fat_per_100g: Number(fat),
-          fibre_per_100g: Number(fibre || 0),
-        }),
-      });
-
-      const json: unknown = await res.json();
-      if (!res.ok) {
-        const msg =
-          typeof json === "object" &&
-          json &&
-          "error" in json &&
-          typeof (json as { error: unknown }).error === "string"
-            ? (json as { error: string }).error
-            : "Could not save label food";
-        setError(msg);
+      const kcalN = Number(kcal);
+      const proteinN = Number(protein);
+      const carbsN = Number(carbs);
+      const fatN = Number(fat);
+      const fibreN = Number(fibre || 0);
+      if (
+        !name.trim() ||
+        ![kcalN, proteinN, carbsN, fatN, fibreN].every((n) => Number.isFinite(n))
+      ) {
+        setError("Enter a name and the nutrition numbers from the label.");
         return;
       }
-
-      const food = (json as { food: FoodSummary }).food;
-      onSaved(food);
+      try {
+        const food = await saveLabelFood({
+          barcode,
+          name: name.trim(),
+          brand: brand.trim() || null,
+          kcal_per_100g: kcalN,
+          protein_per_100g: proteinN,
+          carbs_per_100g: carbsN,
+          fat_per_100g: fatN,
+          fibre_per_100g: fibreN,
+        });
+        onSaved(food);
+      } catch (err) {
+        console.info("Label food save failed", err);
+        setError(SAVE_FOOD_FAILED);
+      }
     });
   };
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-sans text-3xl font-bold tracking-tight text-ink">Pack label</h2>
+      <h2 className="font-sans text-3xl font-bold tracking-tight text-ink">
+        Pack label
+      </h2>
       <p className="font-sans text-sm text-muted">
-        Barcode <span className="font-semibold text-ink">{barcode}</span>
-        {message ? ` — ${message}` : ""}. Enter values per 100 g from the
-        label.
+        {message?.trim() || MANUAL_LABEL_MESSAGE}
       </p>
+      <p className="font-sans text-xs text-muted">Barcode {barcode}</p>
 
       <Field id="ml-name" label="Name" value={name} onChange={setName} />
       <Field
