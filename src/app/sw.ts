@@ -33,7 +33,9 @@ const serwist = new Serwist({
       }),
     },
     {
-      matcher: ({ url }) => url.pathname === "/models/muscle-map.glb",
+      matcher: ({ url }) =>
+        url.pathname === "/models/muscle-map.glb" ||
+        url.pathname === "/models/muscle-map-male.glb",
       handler: new CacheFirst({
         cacheName: "muscle-map",
         plugins: [
