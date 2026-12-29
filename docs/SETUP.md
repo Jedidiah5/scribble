@@ -29,9 +29,10 @@ Authentication → Providers:
 2. **Allow new users to sign up** enabled (open sign-up)
 3. Confirm email: either setting works. If confirmations are on, the app shows a check-your-email message.
 4. **Google** enabled, with a Google Cloud OAuth client:
-   - Authorized JavaScript origins: `https://getscribble.fit`, Vercel preview origins, and `http://localhost:3000`
-   - Authorized redirect URI: `https://fgnuyazksranatzoqvvo.supabase.co/auth/v1/callback`
+   - Authorized JavaScript origins: `https://getscribble.fit`, `https://scribble-blue.vercel.app`, and `http://localhost:3000`
+   - Authorized redirect URI: `https://fgnuyazksranatzoqvvo.supabase.co/auth/v1/callback` (used only if the Google script fails and the app falls back to the Supabase redirect)
    - Paste Client ID and Client Secret into the Google provider
+   - The app signs in with Google Identity Services on its own origin, then calls `signInWithIdToken`. The web client ID is committed in `src/lib/auth/google-identity.ts`. `NEXT_PUBLIC_GOOGLE_CLIENT_ID` can override it, but Vercel does not need that variable.
 5. **Apple** enabled, with an Apple Developer Services ID:
    - Domain: `fgnuyazksranatzoqvvo.supabase.co`
    - Return URL: `https://fgnuyazksranatzoqvvo.supabase.co/auth/v1/callback`
@@ -56,7 +57,7 @@ Authentication → URL Configuration:
 - `https://getscribble.fit/auth/callback?next=/reset-password`
 - Vercel preview URLs, including `https://*-*.vercel.app/auth/callback`
 
-Google, Apple, email confirmation, and password reset all return to `/auth/callback`. The app builds that URL from `window.location.origin`, so production, preview, and localhost each come back to themselves.
+Apple, email confirmation, password reset, and the Google fallback all return to `/auth/callback`. The app builds that URL from `window.location.origin`, so production, preview, and localhost each come back to themselves. Google's normal path stays on the app origin and does not redirect through `supabase.co`.
 
 ## 5. Optional Resend SMTP
 
