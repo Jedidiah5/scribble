@@ -22,9 +22,16 @@ const offProductSchema = z.object({
   code: z.string().optional(),
   product_name: z.string().optional().nullable(),
   product_name_en: z.string().optional().nullable(),
-  brands: z.string().optional().nullable(),
+  brands: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .nullable(),
   nutriments: offNutrimentsSchema.optional(),
   countries_tags: z.array(z.string()).optional(),
+});
+
+const offSearchSchema = z.object({
+  hits: z.array(offProductSchema).default([]),
 });
 
 const offResponseSchema = z.object({
@@ -49,6 +56,15 @@ export type OffMappedFood = {
 function offUserAgent(): string {
   const contact = process.env.NEXT_PUBLIC_OFF_CONTACT?.trim() || "unknown@scribble.app";
   return `Scribble/0.1 (${contact})`;
+}
+
+function firstBrand(
+  brands: string | string[] | null | undefined,
+): string | null {
+  if (!brands) return null;
+  const raw = Array.isArray(brands) ? brands[0] : brands.split(",")[0];
+  const cleaned = raw?.replace(/^xx:/i, "").trim();
+  return cleaned || null;
 }
 
 function mapRegion(tags: string[] | undefined): OffMappedFood["region"] {
@@ -89,7 +105,7 @@ export function mapOffProduct(
   return {
     barcode,
     name,
-    brand: product.brands?.split(",")[0]?.trim() || null,
+    brand: firstBrand(product.brands),
     region: mapRegion(product.countries_tags),
     kcal_per_100g: kcal,
     protein_per_100g: protein,
@@ -164,5 +180,60 @@ export async function fetchOffByBarcode(
       reason: "error",
       message: err instanceof Error ? err.message : "OFF request failed",
     };
+  }
+}
+
+/**
+ * Full-text OFF search via Search-a-licious. Used as a search fallback,
+ * not as type-ahead on every keystroke (callers debounce).
+ */
+export async function searchOffFoods(
+  query: string,
+  pageSize = 8,
+): Promise<OffMappedFood[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+
+  const url = new URL("https://search.openfoodfacts.org/search");
+  url.searchParams.set("q", q);
+  url.searchParams.set("page_size", String(Math.min(Math.max(pageSize, 1), 12)));
+  url.searchParams.set(
+    "fields",
+    "code,product_name,product_name_en,brands,nutriments,countries_tags",
+  );
+
+  try {
+    const res = await fetch(url.toString(), {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": offUserAgent(),
+      },
+    });
+    if (!res.ok) {
+      console.info("Open Food Facts search HTTP", res.status);
+      return [];
+    }
+    const json: unknown = await res.json();
+    const parsed = offSearchSchema.safeParse(json);
+    if (!parsed.success) {
+      console.info("Unexpected Open Food Facts search response");
+      return [];
+    }
+
+    const out: OffMappedFood[] = [];
+    const seen = new Set<string>();
+    for (const product of parsed.data.hits) {
+      const code = product.code?.replace(/\D/g, "") ?? "";
+      if (code.length < 8 || seen.has(code)) continue;
+      const food = mapOffProduct(code, product);
+      if (!food) continue;
+      seen.add(code);
+      out.push(food);
+      if (out.length >= pageSize) break;
+    }
+    return out;
+  } catch (err) {
+    console.info("Open Food Facts search failed", err);
+    return [];
   }
 }

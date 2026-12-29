@@ -124,7 +124,7 @@ export function StepsLog({
   return (
     <section className="surface p-5">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-ink">Steps</h2>
           <p className="text-sm text-muted">{burnText}</p>
         </div>
@@ -145,12 +145,11 @@ export function StepsLog({
         <label className="min-w-0 flex-1">
           <span className="sr-only">Steps</span>
           <input
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={0}
-            step={1}
+            autoComplete="off"
             value={steps}
-            onChange={(e) => setSteps(e.target.value)}
+            onChange={(e) => setSteps(e.target.value.replace(/\D/g, ""))}
             className="field min-h-12 w-full rounded-full px-5 tabular-nums"
             placeholder="8000"
           />

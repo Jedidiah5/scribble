@@ -284,9 +284,9 @@ export function AddToMeal({
             <span className="font-sans text-xs text-muted">Your weighed grams</span>
             <input
               id="cal-grams"
-              type="number"
+              type="text"
               inputMode="decimal"
-              min={1}
+              autoComplete="off"
               value={calibrateGrams}
               onChange={(e) => setCalibrateGrams(e.target.value)}
               className="field mt-1 min-h-11 w-full rounded-2xl px-3"
@@ -316,10 +316,9 @@ export function AddToMeal({
         <span className="font-sans text-sm font-semibold">Grams</span>
         <input
           id="grams"
-          type="number"
+          type="text"
           inputMode="decimal"
-          min={1}
-          step="1"
+          autoComplete="off"
           value={grams}
           onChange={(e) => {
             setGrams(e.target.value);

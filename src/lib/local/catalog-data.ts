@@ -38,14 +38,3 @@ export type CatalogPortion = {
 export const CATALOG_FOODS = foodsJson as CatalogFood[];
 export const CATALOG_RECIPE_INGREDIENTS = ingredientsJson as CatalogIngredient[];
 export const CATALOG_PORTIONS = portionsJson as CatalogPortion[];
-
-export const STARTER_FOOD_REFS = [
-  "recipe:jollof",
-  "recipe:eba",
-  "recipe:egusi",
-  "recipe:moi-moi",
-  "02_035",
-  "02_084",
-  "01_038",
-  "13-532",
-] as const;

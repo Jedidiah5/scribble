@@ -19,8 +19,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (user.mode === "local") {
+    console.info("Food ingest skipped: Local Mode");
     return NextResponse.json(
-      { error: "Connect the Scribble server to cache shared foods." },
+      { error: "Couldn't save that food on the server." },
       { status: 503 },
     );
   }
@@ -64,7 +65,16 @@ export async function POST(request: Request) {
   // Map "label" confidence with off/usda/user source — schema allows off|usda|user|recipe
   const dbSource = source === "off" || source === "usda" ? source : "user";
 
-  const admin = createAdminClient();
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch (err) {
+    console.error("Food ingest admin client unavailable", err);
+    return NextResponse.json(
+      { error: "Couldn't save that food on the server." },
+      { status: 503 },
+    );
+  }
 
   const { data: existing, error: findError } = await admin
     .from("foods")

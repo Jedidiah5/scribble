@@ -19,7 +19,8 @@
     "test:nutrition": "tsx --test src/lib/nutrition/*.test.ts src/lib/food/*.test.ts src/lib/train/*.test.ts src/lib/body/*.test.ts src/lib/today/*.test.ts src/lib/db/*.test.ts src/lib/auth/*.test.ts src/lib/local/*.test.ts src/lib/three/*.test.ts src/lib/ui/*.test.ts",
     "build:local-catalog": "tsx scripts/build-local-food-catalog.ts",
     "test:voice": "tsx --test src/lib/food/parse-voice.test.ts",
-    "test": "npm run test:nutrition",
+    "test:ui": "tsx --test src/components/train/WorkoutExerciseBlock.test.tsx",
+    "test": "npm run test:nutrition && npm run test:ui",
     "test:food": "tsx --test src/lib/food/*.test.ts",
     "test:train": "tsx --test src/lib/train/*.test.ts",
     "test:body": "tsx --test src/lib/body/*.test.ts"
@@ -41,6 +42,10 @@
   "devDependencies": {
     "@serwist/cli": "^9.6.0",
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -49,6 +54,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "jsdom": "^31.3.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
