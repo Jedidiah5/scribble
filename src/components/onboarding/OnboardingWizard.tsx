@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ageFromBirthDate } from "@/lib/nutrition/bmr";
 import {
   computeTargets,
+  explainDailyTarget,
   PACE_KG_WEEK,
   cappedPaceKgWeek,
   isBelowSafetyFloor,
@@ -178,6 +179,10 @@ export function OnboardingWizard() {
             setError("Pick a goal to continue.");
             return;
           }
+          if (draft.goal !== "maintain" && !draft.paceLabel) {
+            setError("Pick a weekly pace to continue.");
+            return;
+          }
           go(2);
         }}
       >
@@ -226,6 +231,26 @@ export function OnboardingWizard() {
             }
           />
         ))}
+        {draft.goal && draft.goal !== "maintain" ? (
+          <div className="flex flex-col gap-2">
+            <p className="font-sans text-sm font-semibold">Weekly pace</p>
+            {(
+              [
+                ["gentle", "Gentle", "About 0.25 kg a week"],
+                ["steady", "Steady", "About 0.5 kg a week"],
+                ["fast", "Fast", "About 0.75 kg a week"],
+              ] as const
+            ).map(([value, title, description]) => (
+              <ChoiceButton
+                key={value}
+                selected={draft.paceLabel === value}
+                title={title}
+                description={description}
+                onClick={() => patch({ paceLabel: value })}
+              />
+            ))}
+          </div>
+        ) : null}
         {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
       </StepChrome>
     );
@@ -376,6 +401,20 @@ export function OnboardingWizard() {
         </p>
       ) : (
         <>
+          <p className="rounded-2xl bg-fill px-3 py-2 font-sans text-sm text-ink">
+            {explainDailyTarget({
+              tdeeBaseline: computed.tdeeBaseline,
+              kcalTarget: computed.kcalTarget,
+              goal: draft.goal ?? "maintain",
+              paceKgWeek:
+                draft.goal === "maintain"
+                  ? 0
+                  : cappedPaceKgWeek(
+                      draft.weightKg ?? 70,
+                      PACE_KG_WEEK[(draft.paceLabel ?? "steady") as PaceLabel],
+                    ),
+            })}
+          </p>
           <TargetField
             label="Calories"
             why={computed.why.kcal}

@@ -8,6 +8,7 @@ const protectedPrefixes = [
   "/me",
   "/onboarding",
   "/admin",
+  "/steps",
 ];
 
 export async function middleware(request: NextRequest) {

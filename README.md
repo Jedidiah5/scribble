@@ -26,3 +26,8 @@ npm run dev
 - `dev` — day-to-day work (Vercel preview)
 
 See `CONTEXT.md` for the full product spec and `BUILD_PROMPTS.md` for milestone prompts.
+
+## Credits
+
+3D exercise demos and the Train muscle map use Talk to Fit 3D exercises by
+Mustafa Cihat Aykaş (MIT). Details are in `CREDITS.md`.

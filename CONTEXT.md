@@ -34,7 +34,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | Validation | zod for every API input and every external API response |
 | Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
 | Charts | Recharts |
-| 3D | `three` (direct, no React wrapper) for the login/onboarding sculpture, Today rings, and Train muscle map |
+| 3D | `three` (direct, no React wrapper) for the login/onboarding sculpture, Today blob, and Train muscle map |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |
 | Email | Resend as custom SMTP inside Supabase Auth settings (not app code) |
 | Cron | One daily Vercel cron: keep Supabase awake + roll up metrics |
@@ -156,9 +156,9 @@ Every external result is cached in `foods` after the first hit.
 
 Three short screens, with sensible defaults:
 
-1. Name, kg/lb, and goal: lose fat / maintain / build muscle / recomp
+1. Name, kg/lb, goal, and weekly pace when the goal is not maintain
 2. Sex, date of birth, height, current weight, daily activity
-3. Daily targets preview, each editable, then confirm
+3. Daily targets preview, showing maintenance (TDEE) and the daily target, each editable, then confirm
 
 Defaults: metric, both food and gym, moderate activity, 3 training days, fixed targets, steady pace. Tabs stay in the fixed order Today, Food, Train, Me.
 

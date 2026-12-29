@@ -16,6 +16,16 @@ export type LocalProfile = {
   target_mode: "fixed" | "dynamic";
   eat_back_pct: number;
   latest_weight_kg: number | null;
+  sex: "male" | "female" | null;
+  birth_date: string | null;
+  activity_level:
+    | "sedentary"
+    | "light"
+    | "moderate"
+    | "active"
+    | "very_active"
+    | null;
+  pace_kg_week: number | null;
   is_admin: false;
 };
 
@@ -32,6 +42,10 @@ export const EMPTY_LOCAL_PROFILE: LocalProfile = {
   target_mode: "fixed",
   eat_back_pct: 50,
   latest_weight_kg: null,
+  sex: null,
+  birth_date: null,
+  activity_level: null,
+  pace_kg_week: null,
   is_admin: false,
 };
 
@@ -64,6 +78,24 @@ export function parseLocalProfile(
           ? raw.goal
           : null,
       target_mode: raw.target_mode === "dynamic" ? "dynamic" : "fixed",
+      sex: raw.sex === "male" || raw.sex === "female" ? raw.sex : null,
+      birth_date:
+        typeof raw.birth_date === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(raw.birth_date)
+          ? raw.birth_date
+          : null,
+      activity_level:
+        raw.activity_level === "sedentary" ||
+        raw.activity_level === "light" ||
+        raw.activity_level === "moderate" ||
+        raw.activity_level === "active" ||
+        raw.activity_level === "very_active"
+          ? raw.activity_level
+          : null,
+      pace_kg_week:
+        typeof raw.pace_kg_week === "number" && Number.isFinite(raw.pace_kg_week)
+          ? raw.pace_kg_week
+          : null,
     };
   } catch {
     return null;

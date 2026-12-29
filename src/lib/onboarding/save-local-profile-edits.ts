@@ -24,6 +24,12 @@ export async function saveLocalProfileEdits(
     protein_g: edits.proteinG,
     carbs_g: edits.carbsG,
     fat_g: edits.fatG,
+    sex: edits.sex ?? current.sex,
+    birth_date: edits.birthDate ?? current.birth_date,
+    height_cm: edits.heightCm ?? current.height_cm,
+    latest_weight_kg: edits.weightKg ?? current.latest_weight_kg,
+    activity_level: edits.activityLevel ?? current.activity_level,
+    pace_kg_week: edits.paceKgWeek ?? current.pace_kg_week,
   });
   return { ok: true };
 }

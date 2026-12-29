@@ -17,11 +17,16 @@ const SculpturalHeroCanvas = dynamic(
 
 export function SculpturalHero({ className = "" }: { className?: string }) {
   return (
-    <div
-      data-scribble-canvas="hero"
-      className={`relative mx-auto h-24 w-full max-w-sm sm:h-28 ${className}`}
-    >
-      <SculpturalHeroCanvas />
+    <div className={`mx-auto w-full max-w-sm ${className}`}>
+      <div
+        data-scribble-canvas="hero"
+        className="relative h-28 w-full sm:h-32"
+      >
+        <SculpturalHeroCanvas />
+      </div>
+      <p className="mt-1 text-center font-sans text-xs text-muted">
+        Drag sideways to spin. Swipe up or down to scroll.
+      </p>
     </div>
   );
 }

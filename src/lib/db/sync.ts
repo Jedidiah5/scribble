@@ -83,7 +83,7 @@ async function pushEntry(
       case "daily_steps": {
         const { error } = await supabase
           .from("daily_steps")
-          .upsert(payload as never, { onConflict: "id" });
+          .upsert(payload as never, { onConflict: "user_id,date" });
         if (error) return { ok: false, error: error.message };
         return { ok: true };
       }

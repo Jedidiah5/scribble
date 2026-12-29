@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { Wordmark } from "@/components/brand/BrandMark";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
+import { BlobMascot } from "@/components/three/BlobMascot";
 import { SculpturalHero } from "@/components/three/SculpturalHero";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
@@ -31,6 +32,12 @@ async function OnboardingGate() {
         <Wordmark />
       </div>
       <SculpturalHero className="px-4" />
+      <div className="mx-auto w-full max-w-sm px-4">
+        <BlobMascot mode="welcome" happiness={0.72} className="relative h-28 w-full" />
+        <p className="text-center font-sans text-xs text-muted">
+          Hi. Poke me if you like.
+        </p>
+      </div>
       <OnboardingWizard />
     </main>
   );

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BodyMeasurements } from "@/components/body/BodyMeasurements";
+import { AppleHealthSteps } from "@/components/body/AppleHealthSteps";
 import { StepsLog } from "@/components/body/StepsLog";
 import { ProfileEditor } from "@/components/me/ProfileEditor";
 import { SyncStatus } from "@/components/me/SyncStatus";
@@ -48,10 +49,18 @@ async function MeContent() {
         proteinG={profile?.protein_g != null ? Number(profile.protein_g) : null}
         carbsG={profile?.carbs_g != null ? Number(profile.carbs_g) : null}
         fatG={profile?.fat_g != null ? Number(profile.fat_g) : null}
+        sex={profile?.sex ?? null}
+        birthDate={profile?.birth_date ?? null}
+        heightCm={heightCm}
+        weightKg={weightKg}
+        activityLevel={profile?.activity_level ?? null}
+        paceKgWeek={profile?.pace_kg_week ?? null}
+        targetMode={profile?.target_mode ?? "fixed"}
       />
 
       <BodyMeasurements units={profile?.units ?? "metric"} />
       <StepsLog weightKg={weightKg} heightCm={heightCm} />
+      <AppleHealthSteps />
 
       <div className="flex flex-col gap-2">
         <Link

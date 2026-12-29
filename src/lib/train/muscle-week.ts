@@ -2,7 +2,9 @@ export const MUSCLE_MAP_GROUPS = [
   "chest",
   "back",
   "shoulders",
-  "arms",
+  "biceps",
+  "triceps",
+  "forearms",
   "core",
   "quads",
   "hamstrings",
@@ -16,12 +18,30 @@ export const MUSCLE_MAP_LABELS: Record<MuscleMapGroup, string> = {
   chest: "Chest",
   back: "Back",
   shoulders: "Shoulders",
-  arms: "Arms",
+  biceps: "Biceps",
+  triceps: "Triceps",
+  forearms: "Forearms",
   core: "Core",
   quads: "Quads",
   hamstrings: "Hamstrings",
   glutes: "Glutes",
   calves: "Calves",
+};
+
+/** GLB `_MUSCLE` attribute: 0 is skin, then groups in MUSCLE_MAP_GROUPS order. */
+export const MUSCLE_MAP_ATTRIBUTE: Record<number, MuscleMapGroup | null> = {
+  0: null,
+  1: "chest",
+  2: "back",
+  3: "shoulders",
+  4: "biceps",
+  5: "triceps",
+  6: "forearms",
+  7: "core",
+  8: "quads",
+  9: "hamstrings",
+  10: "glutes",
+  11: "calves",
 };
 
 export type WeeklySetInput = {
@@ -50,16 +70,13 @@ export function toMuscleMapGroup(
 ): MuscleMapGroup | null {
   if (!raw) return null;
   const group = raw.trim().toLowerCase();
-  if (group === "biceps" || group === "triceps" || group === "arms") {
-    return "arms";
-  }
+  if (group === "arms") return "biceps";
   if (isMuscleMapGroup(group)) return group;
   return null;
 }
 
 /** Library / picker muscle_group values that belong to a figure group. */
 export function libraryMusclesForFilter(filter: MuscleMapGroup): string[] {
-  if (filter === "arms") return ["biceps", "triceps", "arms"];
   return [filter];
 }
 
@@ -112,7 +129,9 @@ export function emptyMuscleWeekSummary(): MuscleWeekSummary {
     chest: emptyStat(),
     back: emptyStat(),
     shoulders: emptyStat(),
-    arms: emptyStat(),
+    biceps: emptyStat(),
+    triceps: emptyStat(),
+    forearms: emptyStat(),
     core: emptyStat(),
     quads: emptyStat(),
     hamstrings: emptyStat(),

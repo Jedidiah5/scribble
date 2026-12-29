@@ -1,10 +1,16 @@
 /** Display goal used when the profile has no steps target. */
 export const DEFAULT_STEPS_GOAL = 10_000;
 
-export type DailyRingRatios = {
+export type DailyProgressRatios = {
   calories: number;
   protein: number;
   steps: number;
+};
+
+export type BlobProgressMood = {
+  happiness: number;
+  fullness: number;
+  goalsHit: number;
 };
 
 /**
@@ -17,20 +23,14 @@ export function clampProgressRatio(value: number, target: number): number {
   return Math.min(1, value / target);
 }
 
-/** Convert a 0–1 ratio into a torus arc in radians, clamped. */
-export function ringArcRadians(ratio: number): number {
-  if (!Number.isFinite(ratio) || ratio <= 0) return 0;
-  return Math.min(1, ratio) * Math.PI * 2;
-}
-
-export function dailyRingRatios(input: {
+export function dailyProgressRatios(input: {
   kcalEaten: number;
   kcalTarget: number;
   proteinEaten: number;
   proteinTarget: number;
   steps: number;
   stepsGoal?: number;
-}): DailyRingRatios {
+}): DailyProgressRatios {
   return {
     calories: clampProgressRatio(input.kcalEaten, input.kcalTarget),
     protein: clampProgressRatio(input.proteinEaten, input.proteinTarget),
@@ -39,4 +39,15 @@ export function dailyRingRatios(input: {
       input.stepsGoal ?? DEFAULT_STEPS_GOAL,
     ),
   };
+}
+
+/** Average of the three daily goals, used for blob mood and size. */
+export function blobProgressMood(
+  ratios: DailyProgressRatios,
+): BlobProgressMood {
+  const happiness = (ratios.calories + ratios.protein + ratios.steps) / 3;
+  const goalsHit = [ratios.calories, ratios.protein, ratios.steps].filter(
+    (value) => value >= 1,
+  ).length;
+  return { happiness, fullness: happiness, goalsHit };
 }
