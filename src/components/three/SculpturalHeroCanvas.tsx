@@ -93,19 +93,31 @@ export function SculpturalHeroCanvas() {
 
     const reduced = prefersReducedMotion();
     const orbit = createOrbitState(0.42, 0.16);
-    const unbind = bindOrbitPointer(wrap, orbit);
+    let tapPulse = 0;
+    const unbind = bindOrbitPointer(wrap, orbit, {
+      onTap: () => {
+        tapPulse = 1;
+        orbit.velYaw += 0.18;
+      },
+    });
 
     const runtime = startCanvasRuntime({
       canvas,
       container: wrap,
       scene,
       camera,
-      onFrame: (dt) => {
-        stepOrbit(orbit, dt, reduced, 0.22);
+      onFrame: (dt, elapsed) => {
+        stepOrbit(orbit, dt, reduced, 0.62);
+        tapPulse = Math.max(0, tapPulse - dt * 1.6);
+        const breathe = reduced ? 0 : Math.sin(elapsed * 1.8) * 0.05;
+        const bob = reduced ? 0 : Math.sin(elapsed * 2.4) * 0.03;
         root.rotation.y = orbit.yaw;
-        root.rotation.x = orbit.pitch;
-        orbitA.rotation.z += reduced ? 0 : dt * 0.12;
-        orbitB.rotation.y -= reduced ? 0 : dt * 0.08;
+        root.rotation.x = orbit.pitch + (reduced ? 0 : Math.sin(elapsed * 0.9) * 0.05);
+        root.position.y = breathe + bob;
+        const squash = 1 + (reduced ? 0 : Math.sin(elapsed * 1.8) * 0.02) - tapPulse * 0.08;
+        root.scale.set(squash, 1 / Math.sqrt(squash), squash);
+        orbitA.rotation.z += reduced ? 0 : dt * 0.28;
+        orbitB.rotation.y -= reduced ? 0 : dt * 0.2;
       },
     });
     if (!runtime) {
@@ -132,8 +144,9 @@ export function SculpturalHeroCanvas() {
     >
       <canvas
         ref={canvasRef}
-        className="block h-full w-full"
-        aria-label="Interactive satin-black sculpture. Drag to rotate."
+        className="block h-full w-full touch-pan-y"
+        style={{ touchAction: "pan-y" }}
+        aria-label="Interactive satin-black sculpture. Drag sideways to rotate, tap for a bounce."
       />
     </div>
   );
