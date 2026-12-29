@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/dexie";
 import { randomUUID } from "@/lib/id";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { clearActiveWorkout } from "./session";
+import { notesForFinishedWorkout } from "./session-notes";
 import { sessionVolumeKg } from "./volume";
 
 export type FinishWorkoutResult =
@@ -86,7 +87,7 @@ export async function finishWorkout(
       routine_id: workout.routineId,
       started_at: workout.startedAt,
       ended_at: updatedAt,
-      notes: workout.notes.trim() || null,
+      notes: notesForFinishedWorkout(workout) || null,
       est_kcal: estKcal,
       updated_at: updatedAt,
       deleted_at: null,
@@ -131,7 +132,7 @@ export async function finishWorkout(
     routineName: workout.routineName,
     startedAt: workout.startedAt,
     endedAt: updatedAt,
-    notes: workout.notes.trim() || null,
+    notes: notesForFinishedWorkout(workout) || null,
     estKcal,
   });
   await getDb().localWorkoutSets.bulkPut(
