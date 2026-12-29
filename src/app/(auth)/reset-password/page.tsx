@@ -11,7 +11,7 @@ export default function ResetPasswordPage() {
           Choose a password with at least 8 characters.
         </p>
       </header>
-      <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+      <div className="glass rounded-2xl p-5">
         <ResetPasswordForm />
       </div>
     </section>

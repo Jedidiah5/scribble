@@ -139,7 +139,7 @@ export function BodyMeasurements({ units }: { units: string }) {
       </header>
 
       {weightAvg7d != null ? (
-        <div className="rounded-2xl border border-black/[0.08] bg-kraft/30 p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+        <div className="glass rounded-2xl p-4">
           <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
             7-day weight avg
           </p>
@@ -152,7 +152,7 @@ export function BodyMeasurements({ units }: { units: string }) {
         </div>
       ) : null}
 
-      <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+      <div className="glass rounded-2xl p-4">
         <div className="flex flex-wrap gap-2">
           {MEASUREMENT_KINDS.map((k) => (
             <button
@@ -162,7 +162,7 @@ export function BodyMeasurements({ units }: { units: string }) {
               className={`min-h-11 rounded-2xl border px-3 font-sans text-sm font-semibold ${
                 kind === k
                   ? "border-ink bg-ink text-card"
-                  : "border-ink bg-card text-ink"
+                  : "glass-pill text-ink"
               }`}
             >
               {KIND_META[k].label}
@@ -177,7 +177,7 @@ export function BodyMeasurements({ units }: { units: string }) {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
+              className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
             />
           </label>
           <label className="flex flex-col gap-1 font-sans text-sm text-muted">
@@ -189,7 +189,7 @@ export function BodyMeasurements({ units }: { units: string }) {
               min={0}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
+              className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
               placeholder={`e.g. ${kind === "weight" ? (imperial ? "176" : "80") : "…"}`}
             />
           </label>
@@ -207,7 +207,7 @@ export function BodyMeasurements({ units }: { units: string }) {
 
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
-      <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+      <div className="glass rounded-2xl p-4">
         <h3 className="font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">{meta.label} trend</h3>
         <div className="mt-3">
           <Sparkline values={chartValues} labels={chartLabels} />
@@ -219,7 +219,7 @@ export function BodyMeasurements({ units }: { units: string }) {
           {recent.map((r) => (
             <li
               key={r.id}
-              className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-card px-3 py-2"
+              className="flex min-h-11 items-center justify-between gap-2 glass-inset rounded-2xl px-3 py-2"
             >
               <span className="font-sans text-sm text-ink">
                 {r.date} · {formatNum(displayValue(kind, r.value, imperial))}{" "}
@@ -229,7 +229,7 @@ export function BodyMeasurements({ units }: { units: string }) {
                 type="button"
                 onClick={() => onDelete(r.id)}
                 disabled={pending}
-                className="min-h-11 min-w-11 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold text-muted"
+                className="glass-pill min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold text-muted"
                 aria-label={`Delete ${r.date} ${meta.label}`}
               >
                 Delete

@@ -71,7 +71,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
               setDetailId(null);
               setSets([]);
             }}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Back
           </button>
@@ -89,7 +89,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
         {[...byExercise.entries()].map(([exId, exSets]) => (
           <div
             key={exId}
-            className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+            className="glass-inset rounded-2xl p-3"
           >
             <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">
               {exSets[0]?.exerciseName}
@@ -115,7 +115,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
         <button
           type="button"
           onClick={onBack}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
@@ -145,7 +145,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
                   setSets([]);
                   setDetailId(row.id);
                 }}
-                className="flex min-h-11 w-full flex-col items-start rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+                className="flex min-h-11 w-full flex-col items-start glass-inset rounded-2xl px-3 py-2 text-left"
               >
                 <span className="font-sans text-sm font-semibold text-ink">
                   {row.routineName ?? "Empty workout"}

@@ -86,7 +86,7 @@ export function BarcodeScanFlow({ onFood, onCancel }: Props) {
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Cancel
         </button>

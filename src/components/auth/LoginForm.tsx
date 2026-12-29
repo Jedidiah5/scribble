@@ -44,7 +44,7 @@ export function LoginForm() {
             setMessage(null);
           }}
           className={`min-h-11 rounded-full border border-black/[0.08] px-3 font-sans text-sm font-semibold whitespace-nowrap ${
-            mode === "signin" ? "bg-ink text-card" : "bg-card text-ink"
+            mode === "signin" ? "bg-ink text-card" : "glass-pill text-ink"
           }`}
         >
           Sign in
@@ -57,7 +57,7 @@ export function LoginForm() {
             setMessage(null);
           }}
           className={`min-h-11 rounded-full border border-black/[0.08] px-3 font-sans text-sm font-semibold whitespace-nowrap ${
-            mode === "signup" ? "bg-ink text-card" : "bg-card text-ink"
+            mode === "signup" ? "bg-ink text-card" : "glass-pill text-ink"
           }`}
         >
           Create account
@@ -194,7 +194,7 @@ export function LoginForm() {
         </p>
       </header>
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+      <div className="glass flex flex-col gap-4 rounded-2xl p-5">
       {switcher}
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -209,7 +209,7 @@ export function LoginForm() {
               required
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
-              className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              className="glass-field min-h-11 rounded-2xl px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
             />
           </label>
         ) : null}
@@ -223,7 +223,7 @@ export function LoginForm() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            className="glass-field min-h-11 rounded-2xl px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
           />
         </label>
 

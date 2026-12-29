@@ -10,7 +10,7 @@ export default function AboutPage() {
         <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">About</h1>
       </header>
 
-      <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+      <div className="glass rounded-2xl p-5">
         <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Data sources</h2>
         <ul className="mt-3 flex flex-col gap-3 font-sans text-sm text-ink">
           <li>
@@ -78,7 +78,7 @@ export default function AboutPage() {
         </ul>
       </div>
 
-      <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+      <div className="glass rounded-2xl p-5">
         <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">App</h2>
         <ul className="mt-3 flex flex-col gap-2 font-sans text-sm text-ink">
           <li>
@@ -98,7 +98,7 @@ export default function AboutPage() {
 
       <Link
         href="/me"
-        className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+        className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
       >
         Back to Me
       </Link>

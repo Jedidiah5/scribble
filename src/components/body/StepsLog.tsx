@@ -122,7 +122,7 @@ export function StepsLog({
         </p>
       </header>
 
-      <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+      <div className="glass rounded-2xl p-4">
         {!dateProp ? (
           <label className="mb-3 flex flex-col gap-1 font-sans text-sm text-muted">
             Date
@@ -130,7 +130,7 @@ export function StepsLog({
               type="date"
               value={pickedDate}
               onChange={(e) => setPickedDate(e.target.value)}
-              className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
+              className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
             />
           </label>
         ) : null}
@@ -144,7 +144,7 @@ export function StepsLog({
             step={1}
             value={steps}
             onChange={(e) => setSteps(e.target.value)}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
+            className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
             placeholder="e.g. 8000"
           />
         </label>

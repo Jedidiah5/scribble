@@ -16,7 +16,7 @@ export function ChoiceButton({ selected, onClick, title, description }: Props) {
       className={`min-h-11 w-full rounded-2xl border px-4 py-3 text-left transition-colors ${
         selected
           ? "border-ink bg-fill"
-          : "border-black/[0.08] bg-card"
+          : "glass-inset"
       }`}
     >
       <span className="font-sans text-lg font-semibold tracking-tight text-ink">{title}</span>

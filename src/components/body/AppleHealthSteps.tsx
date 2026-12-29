@@ -29,7 +29,7 @@ export function AppleHealthSteps() {
   return (
     <section
       id="apple-health"
-      className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+      className="glass rounded-2xl p-4"
     >
       <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
         Sync steps from Apple Health

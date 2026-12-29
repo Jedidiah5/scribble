@@ -66,7 +66,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
         <button
           type="button"
           onClick={() => setPicking(false)}
-          className="min-h-11 w-fit rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 w-fit rounded-full px-3 font-sans text-sm font-semibold"
         >
           Back to recipe
         </button>
@@ -105,7 +105,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
           id="recipe-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
         />
       </label>
 
@@ -117,7 +117,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
           min={1}
           value={yieldG}
           onChange={(e) => setYieldG(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
         />
       </label>
 
@@ -125,7 +125,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
         {lines.map((line, index) => (
           <li
             key={`${line.food.id}-${index}`}
-            className="rounded-2xl border border-black/[0.08] bg-card p-3"
+            className="glass-inset rounded-2xl p-3"
           >
             <p className="font-sans text-sm font-semibold">{line.food.name}</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -142,7 +142,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
                       ),
                     )
                   }
-                  className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-2"
+                  className="glass-field mt-1 min-h-11 w-full rounded-2xl px-2"
                 />
               </label>
               <label className="block">
@@ -161,7 +161,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
                       ),
                     )
                   }
-                  className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-2"
+                  className="glass-field mt-1 min-h-11 w-full rounded-2xl px-2"
                 >
                   <option value="other">Other</option>
                   <option value="base">Base</option>
@@ -174,7 +174,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
               onClick={() =>
                 setLines((prev) => prev.filter((_, i) => i !== index))
               }
-              className="mt-2 min-h-11 rounded-2xl border border-black/[0.08] px-3 font-sans text-xs font-semibold text-tomato"
+              className="glass-pill mt-2 min-h-11 rounded-full px-3 font-sans text-xs font-semibold text-tomato"
             >
               Remove
             </button>
@@ -185,7 +185,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
       <button
         type="button"
         onClick={() => setPicking(true)}
-        className="min-h-11 rounded-2xl border border-dashed border-ink bg-card px-3 font-sans text-sm font-semibold"
+        className="glass-pill min-h-11 rounded-2xl border border-dashed border-ink px-3 font-sans text-sm font-semibold"
       >
         + Add ingredient
       </button>
@@ -203,7 +203,7 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 flex-1 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Cancel
         </button>

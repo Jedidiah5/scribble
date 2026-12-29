@@ -201,7 +201,7 @@ export function AddToMeal({
               className={`min-h-11 rounded-2xl border px-2 font-sans text-sm font-semibold ${
                 meal === m.id
                   ? "border-ink bg-fill"
-                  : "border-black/[0.08] bg-card"
+                  : "glass-pill"
               }`}
             >
               {m.label}
@@ -223,7 +223,7 @@ export function AddToMeal({
                 className={`min-h-11 rounded-2xl border px-2 font-sans text-xs font-semibold capitalize ${
                   oilLevel === level
                     ? "border-ink bg-fill"
-                    : "border-black/[0.08] bg-card"
+                    : "glass-pill"
                 }`}
               >
                 {level}
@@ -245,7 +245,7 @@ export function AddToMeal({
                 <button
                   type="button"
                   onClick={() => pickPortion(p)}
-                  className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-card px-3 text-left font-sans text-xs font-semibold"
+                  className="glass-pill min-h-11 flex-1 rounded-2xl px-3 text-left font-sans text-xs font-semibold"
                 >
                   {p.unit_name}
                   {!p.calibrated ? " *" : ""} · {p.grams}g
@@ -256,7 +256,7 @@ export function AddToMeal({
                     setCalibrating(p);
                     setCalibrateGrams(String(p.grams));
                   }}
-                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
+                  className="glass-pill min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
                 >
                   Calibrate
                 </button>
@@ -270,7 +270,7 @@ export function AddToMeal({
       ) : null}
 
       {calibrating ? (
-        <div className="rounded-2xl border border-pen bg-card p-3">
+        <div className="glass-inset rounded-2xl p-3">
           <p className="font-sans text-sm font-semibold">
             Calibrate “{calibrating.unit_name}”
           </p>
@@ -283,14 +283,14 @@ export function AddToMeal({
               min={1}
               value={calibrateGrams}
               onChange={(e) => setCalibrateGrams(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
+              className="glass-field mt-1 min-h-11 w-full rounded-2xl px-3"
             />
           </label>
           <div className="mt-2 flex gap-2">
             <button
               type="button"
               onClick={() => setCalibrating(null)}
-              className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold"
+              className="glass-pill min-h-11 flex-1 rounded-full px-2 font-sans text-xs font-semibold"
             >
               Cancel
             </button>
@@ -319,7 +319,7 @@ export function AddToMeal({
             setGrams(e.target.value);
             setPortionLabel("grams");
           }}
-          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
         />
       </label>
 
@@ -336,7 +336,7 @@ export function AddToMeal({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 flex-1 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Cancel
         </button>

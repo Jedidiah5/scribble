@@ -5,7 +5,7 @@ type Props = {
 export function SyncStatus({ mode }: Props) {
   const local = mode === "local";
   return (
-    <div className="rounded-2xl border border-black/[0.08] bg-fill px-4 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+    <div className="glass rounded-2xl px-4 py-3">
       <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
         {local ? "Local Mode" : "Sync"}
       </p>
