@@ -168,7 +168,7 @@ export function updateBlob(
   const sz = (1 + (target[2] - 1) * morph) * plump;
   const wobble = reduced ? 0 : mood.wobble;
   const greet = reduced ? 0 : Math.min(1, Math.max(0, mood.greet));
-  const greetHop = greet * (0.05 + Math.abs(Math.sin(elapsed * 7.2)) * 0.09);
+  const greetHop = greet * (0.03 + Math.abs(Math.sin(elapsed * 7.2)) * 0.06);
 
   rig.body.scale.set(stretch * sx, squash * sy, stretch * sz);
   rig.group.position.y = bounce + greetHop;

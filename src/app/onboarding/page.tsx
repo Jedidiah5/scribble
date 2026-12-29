@@ -34,7 +34,7 @@ async function OnboardingGate() {
         <BlobMascot
           mode="welcome"
           happiness={0.72}
-          className="relative mx-auto h-24 w-full max-w-[11rem] sm:h-28"
+          className="relative mx-auto h-20 w-full max-w-[10rem] sm:h-24"
         />
         <p className="text-center font-sans text-xs text-muted">
           Hi. Poke me if you like.

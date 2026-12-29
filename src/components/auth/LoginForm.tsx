@@ -173,20 +173,20 @@ export function LoginForm() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <header>
         <Wordmark />
-        <div className="mt-2">
+        <div className="mt-1">
           <BlobMascot
             mode="welcome"
             happiness={0.72}
-            className="relative mx-auto h-24 w-full max-w-[11rem] sm:h-28"
+            className="relative mx-auto h-20 w-full max-w-[10rem] sm:h-24"
           />
           <p className="text-center font-sans text-xs text-muted">
             Hi. Poke me if you like.
           </p>
         </div>
-        <h1 className="mt-2 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
+        <h1 className="mt-1 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
           {mode === "signup" ? "Join Scribble" : "Welcome back"}
         </h1>
         <p className="mt-2 font-sans text-sm text-muted">
