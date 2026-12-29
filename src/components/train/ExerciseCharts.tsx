@@ -69,7 +69,7 @@ export function ExerciseCharts({ onBack }: Props) {
         <button
           type="button"
           onClick={onBack}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
@@ -90,7 +90,7 @@ export function ExerciseCharts({ onBack }: Props) {
               id="chart-ex"
               value={exerciseId}
               onChange={(e) => setExerciseId(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+              className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
             >
               {options.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -102,7 +102,7 @@ export function ExerciseCharts({ onBack }: Props) {
 
           <p className="font-sans text-2xl font-semibold tracking-tight text-ink">{name}</p>
 
-          <div className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+          <div className="glass rounded-2xl p-3">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
               Est. 1RM (kg)
             </h2>
@@ -113,7 +113,7 @@ export function ExerciseCharts({ onBack }: Props) {
             />
           </div>
 
-          <div className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+          <div className="glass rounded-2xl p-3">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
               Top set (kg)
             </h2>
@@ -130,7 +130,7 @@ export function ExerciseCharts({ onBack }: Props) {
             ) : null}
           </div>
 
-          <div className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+          <div className="glass rounded-2xl p-3">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
               Session volume (kg)
             </h2>

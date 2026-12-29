@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AmbientBackground } from "@/components/shell/AmbientBackground";
+import { GlassSheen } from "@/components/shell/GlassSheen";
 import { SerwistProvider } from "@/components/pwa/SerwistProvider";
 import "./globals.css";
 
@@ -41,7 +43,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col font-sans text-ink">
-        <SerwistProvider>{children}</SerwistProvider>
+        <SerwistProvider>
+          <AmbientBackground />
+          <GlassSheen />
+          <div className="app-layer flex min-h-full flex-1 flex-col">{children}</div>
+        </SerwistProvider>
       </body>
     </html>
   );

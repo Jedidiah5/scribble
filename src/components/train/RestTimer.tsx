@@ -51,7 +51,7 @@ export function RestTimer({ restEndsAt, onClear }: Props) {
     <div
       role="timer"
       aria-live="polite"
-      className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t-[1.5px] border-ink bg-fill px-4 py-3 shadow-[0_-2px_0_0_var(--ink)]"
+      className="glass-bar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 px-4 py-3"
     >
       <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
         <p className="font-sans text-sm font-semibold text-ink">
@@ -63,7 +63,7 @@ export function RestTimer({ restEndsAt, onClear }: Props) {
         <button
           type="button"
           onClick={onClear}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Skip
         </button>

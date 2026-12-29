@@ -65,14 +65,14 @@ async function MeContent() {
       <div className="flex flex-col gap-2">
         <Link
           href="/about"
-          className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+          className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
         >
           About &amp; data credits
         </Link>
         {profile?.is_admin ? (
           <Link
             href="/admin"
-            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+            className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
           >
             Admin metrics
           </Link>

@@ -164,7 +164,7 @@ Defaults: metric, both food and gym, moderate activity, 3 training days, fixed t
 
 ## 10. Design system (white and black)
 
-Apple-website-inspired minimal UI. White canvas, black ink, generous whitespace.
+Apple-website-inspired minimal UI with a Liquid Glass treatment. White canvas, black ink, generous whitespace. Soft monochrome ambient blobs sit behind translucent glass surfaces.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -182,9 +182,11 @@ Rules:
 
 - No rotated cards, handwritten fonts, kraft, sticky-note yellow, or paper grid.
 - Never use acid green anywhere.
-- Primary buttons are black pills with white text. Secondary buttons are white with hairline borders.
+- Primary buttons are black pills with white text. Secondary buttons and pills are glass: translucent white, hairline border, no extra blur when they sit on a glass card.
+- Cards, dialogs, sheets, toasts, the login/onboarding form, and the sticky header use `.glass` / `.glass-strong` (`backdrop-filter: blur(24px) saturate(180%)` with the `-webkit-` prefix). Fallback to a solid near-white surface when `backdrop-filter` is missing or `prefers-reduced-transparency` is set.
 - Touch targets at least 44 px. Text contrast at least 4.5:1.
-- Bottom nav: frosted translucent white, Today, Food, Train, Me.
+- Bottom nav: Liquid Glass bar, Today, Food, Train, Me.
+- A cheap CSS sheen follows pointer and scroll via custom properties, and stays still when `prefers-reduced-motion` is set.
 - Motion is light CSS only and must respect `prefers-reduced-motion`.
 - Three.js canvases live on `/login`, `/onboarding`, `/today`, and `/train`. Lazy-load them with `ssr: false`, cap pixel ratio at 2, pause when hidden or off-screen, dispose on unmount, and keep a static SVG fallback when WebGL is missing. Reduced motion turns off auto-rotation and keeps drag/tap.
 

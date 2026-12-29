@@ -48,14 +48,16 @@ export function StepChrome({
         <p className="mt-2 font-sans text-sm text-muted">{subtitle}</p>
       ) : null}
 
-      <div className="mt-6 flex flex-1 flex-col gap-3">{children}</div>
+      <div className="glass mt-6 flex flex-1 flex-col gap-3 rounded-2xl p-4">
+        {children}
+      </div>
 
       <div className="mt-8 flex gap-3">
         {onBack ? (
           <button
             type="button"
             onClick={onBack}
-            className="min-h-11 flex-1 rounded-full border border-black/[0.08] bg-card px-4 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 flex-1 rounded-full px-4 font-sans text-sm font-semibold"
           >
             Back
           </button>

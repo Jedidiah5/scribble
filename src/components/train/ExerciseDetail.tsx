@@ -59,7 +59,7 @@ export function ExerciseDetail({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
@@ -101,7 +101,7 @@ export function ExerciseDetail({
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
             className={`min-h-11 rounded-full px-3 font-sans text-sm font-semibold ${
-              tab === id ? "bg-ink text-card" : "border border-black/[0.08] bg-card text-ink"
+              tab === id ? "bg-ink text-card" : "glass-pill text-ink"
             }`}
           >
             {label}
@@ -142,7 +142,7 @@ export function ExerciseDetail({
             {sessions.map((session) => (
               <li
                 key={session.workoutId}
-                className="rounded-2xl border border-black/[0.08] bg-card px-3 py-2"
+                className="glass-inset rounded-2xl px-3 py-2"
               >
                 <p className="font-sans text-sm font-semibold text-ink">
                   {session.date}
@@ -174,7 +174,7 @@ export function ExerciseDetail({
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-black/[0.08] bg-card p-3">
+    <div className="glass rounded-2xl p-3">
       <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
         {label}
       </p>

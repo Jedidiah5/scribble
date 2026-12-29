@@ -68,7 +68,7 @@ async function AdminContent() {
 
       <Link
         href="/today"
-        className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+        className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
       >
         Back to app
       </Link>
@@ -78,7 +78,7 @@ async function AdminContent() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+    <div className="glass rounded-2xl p-4">
       <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
         {label}
       </p>

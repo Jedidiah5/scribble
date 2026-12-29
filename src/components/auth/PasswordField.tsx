@@ -29,12 +29,12 @@ export function PasswordField({
           required
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          className="glass-field min-h-11 w-full rounded-2xl px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="min-h-11 shrink-0 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 shrink-0 rounded-full px-3 font-sans text-sm font-semibold"
           aria-pressed={visible}
         >
           {visible ? "Hide" : "Show"}
