@@ -4,7 +4,13 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 
 import type { ActiveWorkout } from "@/lib/db/dexie";
 import { listExercises } from "@/lib/train/exercises";
+import { fetchExerciseProgress } from "@/lib/train/history";
 import { finishWorkout } from "@/lib/train/save-workout";
+import {
+  beatPersonalRecord,
+  dominantMuscle,
+  sessionBestOneRm,
+} from "@/lib/train/finish-celebration";
 import {
   addExerciseToSession,
   addSetToExercise,
@@ -36,10 +42,13 @@ type Props = {
   initial: ActiveWorkout;
   muscleFilter?: MuscleMapGroup | null;
   onExit: () => void;
+  onOpenExercise?: (exercise: ExerciseSummary) => void;
   onFinished: (summary: {
     volumeKg: number;
     estKcal: number;
     durationHours: number;
+    muscle: MuscleMapGroup;
+    isPr: boolean;
   }) => void;
 };
 
@@ -47,6 +56,7 @@ export function WorkoutLogger({
   initial,
   muscleFilter = null,
   onExit,
+  onOpenExercise,
   onFinished,
 }: Props) {
   const [workout, setWorkout] = useState(initial);
@@ -151,6 +161,19 @@ export function WorkoutLogger({
   const finish = () => {
     startTransition(async () => {
       setError(null);
+      const library = await listExercises();
+      const muscleById = new Map(
+        library.map((row) => [row.id, row.muscle_group]),
+      );
+      const previous = new Map<string, number>();
+      for (const exercise of workout.exercises) {
+        const progress = await fetchExerciseProgress(exercise.exerciseId, 40);
+        const best = progress.points.reduce(
+          (top, point) => Math.max(top, point.estOneRmKg),
+          0,
+        );
+        previous.set(exercise.exerciseId, best);
+      }
       const result = await finishWorkout(workout);
       if (!result.ok) {
         setError(result.error);
@@ -160,6 +183,8 @@ export function WorkoutLogger({
         volumeKg: result.volumeKg,
         estKcal: result.estKcal,
         durationHours: result.durationHours,
+        muscle: dominantMuscle(workout, muscleById),
+        isPr: beatPersonalRecord(sessionBestOneRm(workout), previous),
       });
     });
   };
@@ -269,7 +294,22 @@ export function WorkoutLogger({
           className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
         >
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">{ex.name}</h2>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenExercise?.({
+                  id: ex.exerciseId,
+                  name: ex.name,
+                  muscle_group: null,
+                  equipment: null,
+                  type: ex.type,
+                  owner_id: null,
+                })
+              }
+              className="min-h-11 text-left font-sans text-2xl font-semibold tracking-tight text-ink underline-offset-2 hover:underline"
+            >
+              {ex.name}
+            </button>
             {(ex.lastWeightKg != null || ex.lastReps != null) && (
               <p className="font-sans text-xs text-muted">
                 Last{" "}

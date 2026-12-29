@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Serwist generated service worker
     "public/sw.js",
     "public/swe-worker*.js",
+    // Vendored TalktoFit player kept close to upstream.
+    "src/vendor/**",
   ]),
 ]);
 

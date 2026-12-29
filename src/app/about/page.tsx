@@ -49,6 +49,32 @@ export default function AboutPage() {
             “Search online” button when local search has no good match (server
             route only; results are cached after you pick one).
           </li>
+          <li>
+            <strong>Talk to Fit 3D exercises</strong> — lift demos and the Train
+            muscle-map body by Mustafa Cihat Aykaş, MIT licence. Player and clip
+            data from{" "}
+            <a
+              href="https://github.com/cihataykas/talktofit-3d-exercises"
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              talktofit-3d-exercises
+            </a>
+            . Licence text:{" "}
+            <a href="/licenses/talktofit-3d-exercises-MIT.txt" className="underline">
+              MIT
+            </a>
+            .
+          </li>
+          <li>
+            <strong>gym3d</strong> — equipment models used by those demos, MIT
+            licence by devteamdrew. Licence text:{" "}
+            <a href="/licenses/gym3d-MIT.txt" className="underline">
+              MIT
+            </a>
+            .
+          </li>
         </ul>
       </div>
 
