@@ -1,5 +1,7 @@
 "use client";
 
+import { BackButton } from "@/components/ui/BackButton";
+import { Segmented } from "@/components/ui/Segmented";
 import { useEffect, useMemo, useState } from "react";
 
 import { estimateOneRm } from "@/lib/nutrition/onerm";
@@ -13,6 +15,12 @@ import type { ExerciseSummary } from "@/lib/train/types";
 import { ExerciseDemo } from "./ExerciseDemo";
 
 type Tab = "summary" | "history" | "howto";
+
+const TABS = [
+  { id: "summary", label: "Summary" },
+  { id: "history", label: "History" },
+  { id: "howto", label: "How to" },
+] as const;
 
 export function ExerciseDetail({
   exercise,
@@ -57,15 +65,9 @@ export function ExerciseDetail({
       .join(", ") || "—";
 
   return (
-    <section className="glass-strong glass-dialog scribble-sheet flex flex-1 flex-col gap-4 rounded-3xl p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-        >
-          Back
-        </button>
+    <section className="surface rise flex flex-1 flex-col gap-4 p-5">
+      <div className="flex items-center gap-3">
+        <BackButton onClick={onBack} />
         <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">
           {exercise.name}
         </h1>
@@ -85,32 +87,18 @@ export function ExerciseDetail({
         <span className="font-semibold">Secondary:</span> {secondary}
       </p>
       <p className="font-sans text-xs text-muted">
-        {[exercise.muscle_group, exercise.equipment, exercise.type]
+        {[exercise.muscle_group, exercise.equipment]
           .filter(Boolean)
           .join(" · ")}
       </p>
 
-      <div className="flex gap-2">
-        {(
-          [
-            ["summary", "Summary"],
-            ["history", "History"],
-            ["howto", "How to"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={tab === id}
-            onClick={() => setTab(id)}
-            className={`min-h-11 rounded-full px-3 font-sans text-sm font-semibold ${
-              tab === id ? "bg-ink text-card" : "glass-pill text-ink"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Exercise details"
+        options={TABS}
+        value={tab}
+        onChange={setTab}
+        onCard
+      />
 
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
@@ -145,7 +133,7 @@ export function ExerciseDetail({
             {sessions.map((session) => (
               <li
                 key={session.workoutId}
-                className="glass-inset rounded-2xl px-3 py-2"
+                className="surface-inset rounded-2xl px-3 py-2"
               >
                 <p className="font-sans text-sm font-semibold text-ink">
                   {session.date}
@@ -177,11 +165,11 @@ export function ExerciseDetail({
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="glass rounded-2xl p-3">
-      <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
+    <div className="surface-inset rounded-2xl p-4">
+      <p className="text-sm font-semibold text-muted">
         {label}
       </p>
-      <p className="mt-1 font-sans text-2xl font-semibold tracking-tight tabular-nums text-ink">
+      <p className="mt-1 font-sans text-xl font-bold tracking-tight tabular-nums text-ink">
         {value}
       </p>
     </div>

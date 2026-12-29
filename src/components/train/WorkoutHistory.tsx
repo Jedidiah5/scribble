@@ -1,5 +1,6 @@
 "use client";
 
+import { BackButton } from "@/components/ui/BackButton";
 import { useEffect, useState } from "react";
 
 import {
@@ -63,18 +64,12 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
     }
 
     return (
-      <section className="flex flex-1 flex-col gap-4">
+      <section className="push-in flex flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
+          <BackButton onClick={() => {
               setDetailId(null);
               setSets([]);
-            }}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-          >
-            Back
-          </button>
+            }} />
           <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">
             {header?.routineName ?? "Workout"}
           </h1>
@@ -89,7 +84,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
         {[...byExercise.entries()].map(([exId, exSets]) => (
           <div
             key={exId}
-            className="glass-inset rounded-2xl p-3"
+            className="surface-inset rounded-2xl p-3"
           >
             <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">
               {exSets[0]?.exerciseName}
@@ -110,15 +105,9 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
   }
 
   return (
-    <section className="flex flex-1 flex-col gap-4">
+    <section className="push-in flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-        >
-          Back
-        </button>
+        <BackButton onClick={onBack} />
         <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">History</h1>
         <button
           type="button"
@@ -145,7 +134,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
                   setSets([]);
                   setDetailId(row.id);
                 }}
-                className="flex min-h-11 w-full flex-col items-start glass-inset rounded-2xl px-3 py-2 text-left"
+                className="flex min-h-11 w-full flex-col items-start surface-inset rounded-2xl px-3 py-2 text-left"
               >
                 <span className="font-sans text-sm font-semibold text-ink">
                   {row.routineName ?? "Empty workout"}

@@ -27,9 +27,9 @@ export function StepChrome({
   hideNext,
 }: Props) {
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-8 pt-6">
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col overflow-x-clip px-4 pb-8 pt-6">
       <div className="mb-6 flex items-center justify-between gap-3">
-        <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
+        <p className="text-sm font-semibold text-muted">
           Step {step} of {TOTAL_STEPS}
         </p>
         <div
@@ -37,18 +37,18 @@ export function StepChrome({
           aria-hidden
         >
           <div
-            className="h-full bg-ink transition-[width] duration-500 ease-out"
+            className="meter-fill bg-ink"
             style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
           />
         </div>
       </div>
 
-      <h1 className="font-sans text-4xl font-semibold tracking-tight text-ink">{title}</h1>
+      <h1 className="font-sans text-4xl font-bold tracking-tight text-ink">{title}</h1>
       {subtitle ? (
         <p className="mt-2 font-sans text-sm text-muted">{subtitle}</p>
       ) : null}
 
-      <div className="glass mt-6 flex flex-1 flex-col gap-3 rounded-2xl p-4">
+      <div key={step} className="push-in mt-6 flex flex-1 flex-col gap-3">
         {children}
       </div>
 
@@ -57,7 +57,7 @@ export function StepChrome({
           <button
             type="button"
             onClick={onBack}
-            className="glass-pill min-h-11 flex-1 rounded-full px-4 font-sans text-sm font-semibold"
+            className="btn-quiet min-h-14 flex-1 rounded-full px-4 text-base font-semibold"
           >
             Back
           </button>
@@ -69,7 +69,7 @@ export function StepChrome({
             type="button"
             onClick={onNext}
             disabled={nextDisabled}
-            className="min-h-11 flex-[1.4] rounded-full bg-ink px-4 font-sans text-sm font-semibold text-card disabled:opacity-40"
+            className="min-h-14 flex-[1.4] rounded-full bg-ink px-4 text-base font-semibold text-card disabled:opacity-40"
           >
             {nextLabel}
           </button>

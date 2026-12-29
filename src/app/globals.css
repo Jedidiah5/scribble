@@ -1,38 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #c5c5cb;
-  --card: #f4f4f6;
-  --fill: #e8e8ec;
-  --ink: #1d1d1f;
-  --muted: #2f2f34;
-  --kraft: #e8e8ec;
-  --tomato: #ff3b30;
-  --pen: #1d1d1f;
-  --note: #e8e8ec;
-  --line: #c8c8ce;
-  --hairline: rgba(255, 255, 255, 0.28);
-  --tape-pink: rgba(255, 255, 255, 0.16);
-  --tape-blue: rgba(255, 255, 255, 0.16);
-  --grid-line: transparent;
-  --border-ink: 1px solid var(--hairline);
-  --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.18);
-  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --glass-x: 28%;
-  --glass-y: 10%;
-  --glass-fill: rgba(255, 255, 255, 0.58);
-  --glass-fill-strong: rgba(255, 255, 255, 0.7);
-  --glass-fill-solid: #ececef;
-  --glass-border: rgba(255, 255, 255, 0.42);
-  --glass-blur: blur(28px) saturate(190%);
-  --glass-shadow:
-    inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.92),
-    inset -1px -1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
-    inset 0 12px 24px rgba(255, 255, 255, 0.16),
-    0 1px 1px rgba(255, 255, 255, 0.28),
-    0 18px 40px rgba(0, 0, 0, 0.22);
+  --paper: #f5f5f7;
+  --card: #ffffff;
+  --fill: #f0f0f3;
+  --ink: #0b0b0c;
+  --muted: #66666b;
+  --kraft: #f0f0f3;
+  --tomato: #d70015;
+  --pen: #0b0b0c;
+  --note: #f0f0f3;
+  --line: #e4e4e9;
+  --tape-pink: #f0f0f3;
+  --tape-blue: #f0f0f3;
+
+  /* Real springs, sampled into linear(). Fallbacks sit first for old Safari. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.3, 1.25, 0.5, 1);
+  --spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* damping ratio 0.68: a visible, small overshoot */
+    --spring: linear(0, 0.036, 0.124, 0.243, 0.374, 0.505, 0.627, 0.735, 0.825, 0.899, 0.955, 0.997, 1.025, 1.043, 1.052, 1.054, 1.052, 1.048, 1.041, 1.034, 1.027, 1.02, 1.015, 1.01, 1.006, 1.003, 1, 0.999, 0.998, 0.997, 0.997, 0.997, 1);
+    /* damping ratio 0.88: settles with almost none */
+    --spring-soft: linear(0, 0.021, 0.075, 0.148, 0.232, 0.32, 0.407, 0.489, 0.566, 0.635, 0.697, 0.751, 0.797, 0.837, 0.871, 0.899, 0.922, 0.94, 0.955, 0.967, 0.977, 0.984, 0.99, 0.994, 0.997, 0.999, 1.001, 1.002, 1.003, 1.003, 1.003, 1.003, 1);
+  }
 }
 
 @theme inline {
@@ -70,9 +64,9 @@
   body {
     min-height: 100%;
     margin: 0;
-    background-color: #b4b4ba;
+    background-color: var(--paper);
     color: var(--ink);
-    position: relative;
+    -webkit-tap-highlight-color: transparent;
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.5;
@@ -114,61 +108,56 @@
   letter-spacing: -0.03em;
 }
 
-@keyframes scribble-enter {
+/* ------------------------------------------------------------------ motion */
+
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translate3d(0, 18px, 0) scale(0.985);
   }
 }
 
-@keyframes scribble-sheet {
+@keyframes push-in {
   from {
     opacity: 0;
-    transform: translateY(22px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(calc(var(--dir, 1) * 36px), 0, 0);
   }
 }
 
-@keyframes scribble-fade {
+@keyframes sheet-in {
+  from {
+    transform: translate3d(0, calc(100% + 2rem), 0);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translate3d(0, calc(100% + 2rem), 0);
+  }
+}
+
+@keyframes fade-in {
   from {
     opacity: 0;
   }
+}
+
+@keyframes fade-out {
   to {
-    opacity: 1;
+    opacity: 0;
   }
 }
 
-@keyframes ambient-drift-a {
+@keyframes pop {
   from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(6vw, 4vh, 0) scale(1.08);
+    opacity: 0;
+    transform: scale(0.8);
   }
 }
 
-@keyframes ambient-drift-b {
-  from {
-    transform: translate3d(0, 0, 0) scale(1.04);
-  }
+@keyframes shimmer {
   to {
-    transform: translate3d(-5vw, 6vh, 0) scale(1);
-  }
-}
-
-@keyframes ambient-drift-c {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(4vw, -5vh, 0);
+    background-position: -200% 0;
   }
 }
 
@@ -183,231 +172,188 @@
   }
 }
 
-.scribble-enter {
-  animation: scribble-enter 220ms var(--ease-spring) backwards;
+/* Fill is backwards only, so a finished animation leaves no transform behind
+   (a lingering transform would trap position: fixed children). */
+.rise,
+.stagger > * {
+  animation: rise 620ms var(--spring-soft) backwards;
 }
 
-.scribble-sheet {
-  animation: scribble-sheet 240ms var(--ease-spring) both;
+.stagger > :nth-child(2) {
+  animation-delay: 45ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 90ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 135ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 180ms;
+}
+.stagger > :nth-child(n + 6) {
+  animation-delay: 220ms;
 }
 
-.scribble-fade {
-  animation: scribble-fade 180ms var(--ease-apple) both;
+.push-in {
+  animation: push-in 520ms var(--spring-soft) backwards;
 }
 
-.scribble-filter-in {
-  animation: scribble-enter 220ms var(--ease-spring) both;
+.pop {
+  animation: pop 480ms var(--spring) backwards;
 }
 
+.fade-in {
+  animation: fade-in 260ms var(--ease-out) backwards;
+}
+
+/* Fast on the way down, springy on the way back. */
 button,
 a[href],
 .pressable {
   transition:
-    transform 180ms var(--ease-spring),
-    background-color 160ms var(--ease-apple),
-    color 160ms var(--ease-apple),
-    border-color 160ms var(--ease-apple),
-    opacity 160ms var(--ease-apple),
-    box-shadow 160ms var(--ease-apple);
+    transform 520ms var(--spring),
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
 }
 
 button:active:not(:disabled),
 a[href]:active,
 .pressable:active {
-  transform: scale(0.97);
+  transform: scale(0.955);
+  transition-duration: 110ms;
+  transition-timing-function: var(--ease-out);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  button:active:not(:disabled),
-  a[href]:active,
-  .pressable:active {
-    transform: none;
-  }
+button.press-row:active:not(:disabled),
+a.press-row:active {
+  transform: none;
+  background-color: var(--fill);
 }
 
-.liquid-glass-filter {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
+button.press-none:active {
+  transform: none;
 }
 
-/* Liquid Glass primitives. Blur lives on containers, not nested controls. */
-.glass,
-.glass-strong,
-.glass-bar {
-  isolation: isolate;
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  background-color: var(--glass-fill);
-  background-image:
-    linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(255, 255, 255, 0.18) 28%,
-      transparent 48%
-    ),
-    radial-gradient(
-      90% 70% at var(--glass-x) var(--glass-y),
-      rgba(255, 255, 255, 0.5),
-      transparent 58%
-    );
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+.skeleton {
+  border-radius: 1.75rem;
+  background: linear-gradient(100deg, #ececf0 40%, #f8f8fa 50%, #ececf0 60%) 0 0 /
+    200% 100%;
+  animation: shimmer 1.5s linear infinite;
 }
 
-.glass,
-.glass-strong {
+/* ---------------------------------------------------------------- surfaces */
+
+/* Content sits on plain surfaces. Glass is only for things that float. */
+.surface {
+  background-color: var(--card);
+  border-radius: 1.75rem;
+}
+
+/* Controls are white on the page and grey on a card, so they always show. */
+.surface-inset,
+.btn-quiet,
+.field {
+  background-color: var(--card);
+  color: var(--ink);
+}
+
+:is(.surface, .surface-inset, .liquid) :is(.btn-quiet, .field),
+:is(.surface, .liquid) .surface-inset {
+  background-color: var(--fill);
+}
+
+.liquid .btn-quiet {
+  background-color: rgba(0, 0, 0, 0.065);
+}
+
+:is(.surface, .liquid) .surface-inset :is(.btn-quiet, .field) {
+  background-color: var(--card);
+}
+
+.btn-quiet.text-tomato {
+  color: var(--tomato);
+}
+
+.field {
+  border: 1px solid transparent;
+  font-size: 1rem;
+  transition:
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out);
+}
+
+.field::placeholder {
+  color: #6f6f74;
+}
+
+.field.field.field:focus {
+  border-color: var(--ink);
+  background-color: var(--card);
+  outline: none;
+}
+
+.liquid {
   position: relative;
-}
-
-.glass-strong,
-.glass-bar {
-  background-color: var(--glass-fill-strong);
-}
-
-.glass-dialog {
-  background-color: rgba(244, 244, 246, 0.94);
-  background-image:
-    linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.82) 0%,
-      rgba(255, 255, 255, 0.22) 34%,
-      transparent 52%
-    );
-}
-
-.glass-bar {
-  border-left: 0;
-  border-right: 0;
-  border-radius: 0;
+  isolation: isolate;
+  background-color: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(14px) saturate(180%) brightness(1.06);
+  backdrop-filter: blur(14px) saturate(180%) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    0 -10px 28px rgba(0, 0, 0, 0.16);
+    0 0 0 0.5px rgba(0, 0, 0, 0.09),
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    0 14px 38px rgba(0, 0, 0, 0.17);
 }
 
-.glass-pill {
-  border: 1px solid var(--glass-border);
-  background-color: rgba(255, 255, 255, 0.62);
-  background-image: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.78),
-    rgba(255, 255, 255, 0.28)
-  );
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.88),
-    0 1px 2px rgba(0, 0, 0, 0.08);
-  color: var(--ink);
-}
-
-.glass-field {
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  background-color: rgba(255, 255, 255, 0.88);
-  color: var(--ink);
-}
-
-.glass-inset {
-  border: 1px solid var(--glass-border);
-  background-color: rgba(255, 255, 255, 0.5);
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.62);
-}
-
-html.liquid-refract .glass,
-html.liquid-refract .glass-strong,
-html.liquid-refract .glass-bar,
-html.liquid-refract .glass-dialog {
-  -webkit-backdrop-filter: url(#scribble-liquid) blur(26px) saturate(190%);
-  backdrop-filter: url(#scribble-liquid) blur(26px) saturate(190%);
-}
-
-.ambient-root {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  background:
-    radial-gradient(90% 70% at 50% -8%, #ececf0 0%, transparent 46%),
-    linear-gradient(180deg, #d4d4da 0%, #b7b7be 48%, #9c9ca3 100%);
-}
-
-.ambient-root::after {
+/* Lit rim: bright where light enters, bright again where it exits. */
+.liquid::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(212, 212, 218, 0.58) 0%,
-    rgba(183, 183, 190, 0.5) 48%,
-    rgba(168, 168, 176, 0.46) 100%
+  z-index: 3;
+  padding: 1.25px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 315deg,
+    #fff 0deg,
+    rgba(255, 255, 255, 0.85) 45deg,
+    rgba(255, 255, 255, 0.12) 110deg,
+    rgba(255, 255, 255, 0.9) 180deg,
+    rgba(255, 255, 255, 0.5) 230deg,
+    rgba(255, 255, 255, 0.12) 290deg,
+    #fff 360deg
   );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
-.ambient-blob {
+/* Thickness: light pooling just inside the edge. */
+.liquid::after {
+  content: "";
   position: absolute;
-  border-radius: 50%;
-  filter: blur(42px);
-  opacity: 0.88;
-  will-change: transform;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 6px rgba(255, 255, 255, 0.95),
+    inset 0 -7px 14px -6px rgba(255, 255, 255, 0.85),
+    inset 0 0 14px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
 }
 
-.ambient-blob-a {
-  top: -12%;
-  left: -16%;
-  width: 68vw;
-  height: 48vw;
-  background: #5c5c64;
-  animation: ambient-drift-a 22s var(--ease-apple) infinite alternate;
-}
-
-.ambient-blob-b {
-  top: 22%;
-  right: -20%;
-  width: 58vw;
-  height: 52vw;
-  background: #cfcfd6;
-  animation: ambient-drift-b 26s var(--ease-apple) infinite alternate;
-}
-
-.ambient-blob-c {
-  bottom: -16%;
-  left: 12%;
-  width: 70vw;
-  height: 42vw;
-  background: #6a6a72;
-  animation: ambient-drift-c 24s var(--ease-apple) infinite alternate;
-}
-
-.ambient-blob-d {
-  top: 48%;
-  left: -8%;
-  width: 36vw;
-  height: 28vw;
-  background: #b7b7be;
-  opacity: 0.55;
-  animation: ambient-drift-b 30s var(--ease-apple) infinite alternate-reverse;
-}
-
-.ambient-mascot {
-  position: absolute;
-  right: -4%;
-  top: 16%;
-  width: min(38vw, 15rem);
-  opacity: 0.1;
-}
-
-.app-layer {
-  position: relative;
-  z-index: 1;
+/* Sheets hold text and forms, so they trade clarity for legibility. */
+.liquid-sheet {
+  background-color: rgba(252, 252, 253, 0.86);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
 }
 
 [data-scribble-canvas] {
@@ -439,45 +385,181 @@ html.liquid-refract .glass-dialog {
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass,
-  .glass-strong,
-  .glass-bar,
-  .glass-dialog {
-    background-color: var(--glass-fill-solid);
-    background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .liquid {
+    background-color: #fbfbfc;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .glass-strong,
-  .glass-bar,
-  .glass-dialog,
-  .glass-pill,
-  .glass-inset {
-    background-color: var(--glass-fill-solid);
-    background-image: none;
+  .liquid {
+    background-color: #fbfbfc;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-
-  .ambient-blob,
-  .ambient-mascot {
-    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ambient-blob {
-    animation: none;
-    filter: blur(36px);
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button:active:not(:disabled),
+  a[href]:active,
+  .pressable:active {
+    transform: none;
   }
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 220ms;
-  animation-timing-function: var(--ease-spring);
+/* ---------------------------------------------------------------- tab bar */
+
+.droplet-body,
+.droplet-rim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  will-change: transform, width, height;
+}
+
+/* At rest a quiet grey pill; lifted, a bead of clear glass. */
+.droplet-body {
+  background-color: color-mix(
+    in srgb,
+    #fff calc(var(--lift, 0) * 100%),
+    #e2e2e7
+  );
+  box-shadow: 0 6px 20px rgba(0, 0, 0, calc(var(--lift, 0) * 0.2));
+}
+
+.droplet-rim {
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.1),
+    inset 1.5px 1.5px 1px #fff,
+    inset -1.5px -1.5px 1px rgba(255, 255, 255, 0.9),
+    inset 3px 5px 9px rgba(0, 0, 0, 0.1),
+    inset -3px -5px 9px rgba(0, 0, 0, 0.07);
+}
+
+/* ----------------------------------------------------------------- header */
+
+.app-header {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Content dissolves under the header instead of meeting a hard bar. */
+.app-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1.25rem;
+  z-index: -1;
+  background: linear-gradient(rgba(245, 245, 247, 0.92) 45%, rgba(245, 245, 247, 0));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-mask: linear-gradient(#000 55%, transparent);
+  mask: linear-gradient(#000 55%, transparent);
+  opacity: 0;
+  transition: opacity 260ms var(--ease-out);
+  pointer-events: none;
+}
+
+.app-header[data-docked]::before {
+  opacity: 1;
+}
+
+.wordmark-text {
+  transition: opacity 200ms var(--ease-out);
+}
+
+.app-header[data-docked] .wordmark-text {
+  opacity: 0;
+}
+
+.app-header-title {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 480ms var(--spring-soft);
+}
+
+.app-header[data-docked] .app-header-title {
+  opacity: 1;
+  transform: none;
+}
+
+/* --------------------------------------------------------------- controls */
+
+.segmented-thumb {
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.04),
+    0 3px 10px rgba(0, 0, 0, 0.1);
+  transition: transform 520ms var(--spring);
+}
+
+.sheet {
+  animation: sheet-in 560ms var(--spring-soft) backwards;
+  transition: translate 460ms var(--spring);
+}
+
+.sheet-scrim {
+  animation: fade-in 260ms var(--ease-out) backwards;
+}
+
+.sheet-root[data-closing] .sheet {
+  animation: sheet-out 280ms cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+}
+
+.sheet-root[data-closing] .sheet-scrim {
+  animation: fade-out 260ms var(--ease-out) forwards;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+  transition: width 900ms var(--spring-soft);
+}
+
+.ring-fill {
+  transition: stroke-dashoffset 1100ms var(--spring-soft);
+}
+
+.disclosure > summary {
+  list-style: none;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary > svg {
+  transition: rotate 480ms var(--spring);
+}
+
+.disclosure[open] > summary > svg {
+  rotate: 180deg;
+}
+
+.disclosure[open] > :not(summary) {
+  animation: rise 520ms var(--spring-soft) backwards;
+}
+
+.set-done > td {
+  background-color: var(--fill);
+}
+
+.set-done > td:first-child {
+  border-radius: 1rem 0 0 1rem;
+  padding-left: 0.75rem;
+}
+
+.set-done > td:last-child {
+  border-radius: 0 1rem 1rem 0;
 }

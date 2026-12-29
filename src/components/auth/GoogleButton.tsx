@@ -49,7 +49,7 @@ export function GoogleButton() {
         type="button"
         onClick={() => void onClick()}
         disabled={pending}
-        className="glass-pill min-h-11 rounded-full px-4 py-2 font-sans text-sm font-semibold text-ink disabled:opacity-60"
+        className="btn-quiet min-h-13 rounded-full px-4 py-2 font-sans text-base font-semibold text-ink disabled:opacity-60"
       >
         {pending ? "Opening Google…" : "Continue with Google"}
       </button>

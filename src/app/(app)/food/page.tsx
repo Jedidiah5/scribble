@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { FoodDiary } from "@/components/food/FoodDiary";
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
 export const instant = false;
@@ -41,7 +42,7 @@ export default function FoodPage({
 }) {
   return (
     <Suspense
-      fallback={<p className="font-sans text-sm text-muted">Loading diary…</p>}
+      fallback={<PageSkeleton label="Loading diary" />}
     >
       <FoodPageContent searchParams={searchParams} />
     </Suspense>

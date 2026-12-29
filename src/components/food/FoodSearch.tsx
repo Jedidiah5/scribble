@@ -194,7 +194,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="iyan, egusi, baked beans…"
-          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
+          className="mt-1 field min-h-11 w-full rounded-2xl px-3"
           autoComplete="off"
         />
       </label>
@@ -202,9 +202,9 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
       <button
         type="button"
         onClick={onCreateManual}
-        className="glass-pill min-h-11 rounded-2xl border border-dashed border-ink px-3 text-left font-sans text-sm font-semibold"
+        className="btn-quiet min-h-11 rounded-2xl px-3 text-left font-sans text-sm font-semibold"
       >
-        + Create custom food
+        Create custom food
       </button>
 
       {loading ? (
@@ -268,7 +268,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
           })()}
         </Section>
       ) : (
-        <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+        <ul className="flex flex-col gap-2">
           {results.map((food) => (
             <FoodRow
               key={food.id}
@@ -294,7 +294,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
             type="button"
             onClick={() => void searchOnline()}
             disabled={usdaLoading}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-40"
+            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-40"
           >
             {usdaOpen ? "Refresh online results" : "Search online (USDA)"}
           </button>
@@ -305,7 +305,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
             <p className="font-sans text-sm text-tomato">{usdaError}</p>
           ) : null}
           {usdaOpen && !usdaLoading ? (
-            <ul className="flex max-h-60 flex-col gap-2 overflow-y-auto">
+            <ul className="flex flex-col gap-2">
               {usdaResults.length === 0 ? (
                 <li className="font-sans text-sm text-muted">
                   No USDA hits for “{q}”.
@@ -316,7 +316,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
                     <button
                       type="button"
                       onClick={() => void pickUsda(item)}
-                      className="flex min-h-11 w-full flex-col items-start glass-inset rounded-2xl px-3 py-2 text-left"
+                      className="flex min-h-11 w-full flex-col items-start surface-inset rounded-2xl px-3 py-2 text-left"
                     >
                       <span className="font-sans text-sm font-semibold">
                         {item.name}
@@ -346,10 +346,10 @@ function Section({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
+      <h2 className="text-sm font-semibold text-muted">
         {title}
       </h2>
-      <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">{children}</ul>
+      <ul className="flex flex-col gap-2">{children}</ul>
     </div>
   );
 }
@@ -372,7 +372,7 @@ function FoodRow({
       <button
         type="button"
         onClick={() => onSelect(food)}
-        className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-3 glass-inset rounded-2xl px-3 py-2 text-left"
+        className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-3 surface-inset rounded-2xl px-3 py-2 text-left"
       >
         <span className="min-w-0">
           <span className="block truncate font-sans text-sm font-semibold text-ink">
@@ -390,7 +390,7 @@ function FoodRow({
         aria-pressed={favourited}
         disabled={pending}
         onClick={onToggleFavourite}
-        className="glass-pill min-h-11 min-w-11 rounded-full font-sans text-lg font-semibold text-ink disabled:opacity-40"
+        className="btn-quiet min-h-11 min-w-11 rounded-full font-sans text-lg font-semibold text-ink disabled:opacity-40"
       >
         {favourited ? "★" : "☆"}
       </button>

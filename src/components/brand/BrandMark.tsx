@@ -35,7 +35,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className ?? ""}`}>
       <BrandMark size={28} />
-      <span className="font-sans text-xl font-semibold tracking-tight text-ink">
+      <span className="wordmark-text font-sans text-xl font-semibold tracking-tight text-ink">
         Scribble
       </span>
     </span>

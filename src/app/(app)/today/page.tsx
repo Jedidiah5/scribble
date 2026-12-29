@@ -1,13 +1,12 @@
 import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { TodayDashboard } from "@/components/today/TodayDashboard";
 
 export default function TodayPage() {
   return (
     <Suspense
-      fallback={
-        <p className="font-sans text-sm text-muted">Loading today…</p>
-      }
+      fallback={<PageSkeleton label="Loading today" />}
     >
       <TodayDashboard />
     </Suspense>

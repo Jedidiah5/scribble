@@ -20,6 +20,9 @@ import {
 } from "@/lib/train/muscle-week";
 import type { ExerciseSummary, RoutineSummary } from "@/lib/train/types";
 import type { MuscleMapGroup as FinishMuscle } from "@/lib/train/muscle-week";
+import { BackButton } from "@/components/ui/BackButton";
+import { PageTitle } from "@/components/ui/PageTitle";
+import { Segmented } from "@/components/ui/Segmented";
 import { CustomExerciseForm } from "./CustomExerciseForm";
 import { ExerciseCharts } from "./ExerciseCharts";
 import { ExerciseDetail } from "./ExerciseDetail";
@@ -38,6 +41,11 @@ type Mode =
   | "charts"
   | "detail"
   | "celebrate";
+
+const TRAIN_TABS = [
+  { id: "home", label: "Workouts" },
+  { id: "library", label: "Exercises" },
+] as const;
 
 export function TrainHome({
   userId,
@@ -160,6 +168,14 @@ export function TrainHome({
     };
   }, [mode, deferred, muscleFilter, detailBack]);
 
+  // The detail sheet overlays the current screen, so it keeps its place.
+  const screen = mode === "detail" ? detailBack : mode;
+
+  // Each screen in this flow starts at its own top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
+
   const addPpl = () => {
     startTransition(async () => {
       setError(null);
@@ -208,7 +224,7 @@ export function TrainHome({
   const detailSheet =
     detail != null && typeof document !== "undefined"
       ? createPortal(
-          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/45 px-4 pb-36 pt-4">
+          <div className="fixed inset-0 z-50 overflow-y-auto fade-in bg-black/45 px-4 pb-36 pt-4">
             <div className="mx-auto w-full max-w-lg">
               <ExerciseDetail
                 exercise={detail}
@@ -286,14 +302,8 @@ export function TrainHome({
 
   if (mode === "custom") {
     return (
-      <section className="flex flex-1 flex-col gap-4">
-        <button
-          type="button"
-          onClick={() => setMode("library")}
-          className="glass-pill min-h-11 w-fit rounded-full px-3 font-sans text-sm font-semibold"
-        >
-          Back
-        </button>
+      <section className="push-in flex flex-1 flex-col gap-4">
+        <BackButton onClick={() => setMode("library")} />
         <CustomExerciseForm
           onCancel={() => setMode("library")}
           onSaved={() => {
@@ -306,38 +316,20 @@ export function TrainHome({
   }
 
   const tabs = (
-    <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Train">
-      {(
-        [
-          ["home", "Workouts"],
-          ["history", "History"],
-          ["library", "Library"],
-        ] as const
-      ).map(([id, label]) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={mode === id}
-          onClick={() => setMode(id)}
-          className={`min-h-11 rounded-full px-3 font-sans text-sm font-semibold ${
-            mode === id ? "bg-ink text-card" : "glass-pill text-ink"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Train"
+      options={TRAIN_TABS}
+      value={mode === "library" || mode === "detail" ? "library" : "home"}
+      onChange={setMode}
+    />
   );
 
   if (mode === "library" || (mode === "detail" && detailBack === "library")) {
     return (
       <>
-      <section className="scribble-enter flex flex-1 flex-col gap-4">
+      <section className="flex flex-1 flex-col gap-4">
+        <PageTitle>Train</PageTitle>
         {tabs}
-        <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">
-          Exercises
-        </h1>
 
         <label className="block" htmlFor="ex-search">
           <span className="sr-only">Search exercises</span>
@@ -346,20 +338,20 @@ export function TrainHome({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Bench, squat, curl…"
-            className="glass-field min-h-11 w-full rounded-2xl px-3"
+            className="field min-h-12 w-full rounded-full px-5"
             autoComplete="off"
           />
         </label>
 
         {muscleFilter ? (
-          <div className="scribble-filter-in flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2">
+          <div className="rise flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2">
             <p className="font-sans text-sm font-semibold text-ink">
               Showing {muscleFilter.replace("_", " ")} exercises
             </p>
             <button
               type="button"
               onClick={() => setMuscleFilter(null)}
-              className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+              className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
             >
               Clear filter
             </button>
@@ -369,14 +361,14 @@ export function TrainHome({
         <button
           type="button"
           onClick={() => setMode("custom")}
-          className="glass-pill min-h-11 rounded-2xl border border-dashed border-ink px-3 text-left font-sans text-sm font-semibold"
+          className="btn-quiet min-h-12 rounded-full px-5 text-[15px] font-semibold"
         >
-          + Create custom exercise
+          Create custom exercise
         </button>
 
         {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
-        <ul className="scribble-filter-in flex flex-col gap-2">
+        <ul className="rise flex flex-col gap-2">
           {exercises.map((ex) => (
             <li key={ex.id}>
               <ExercisePickerRow
@@ -401,20 +393,12 @@ export function TrainHome({
   }
 
   return (
-    <section className="flex flex-1 flex-col gap-4 pb-28">
-      <header>
-        <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
-          Train
-        </p>
-        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">
-          Workouts
-        </h1>
-      </header>
-
+    <section className="stagger flex flex-1 flex-col gap-4">
+      <PageTitle>Train</PageTitle>
       {tabs}
 
       {summary ? (
-        <p className="glass rounded-2xl px-3 py-2 font-sans text-sm font-semibold">
+        <p className="surface px-5 py-4 text-sm font-semibold">
           {summary}
         </p>
       ) : null}
@@ -425,9 +409,11 @@ export function TrainHome({
           type="button"
           disabled={pending}
           onClick={beginEmpty}
-          className="min-h-12 flex-1 rounded-full bg-ink px-4 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className={`min-h-14 flex-1 rounded-full px-4 text-base font-semibold disabled:opacity-40 ${
+            session ? "btn-quiet" : "bg-ink text-card"
+          }`}
         >
-          Start empty workout
+          {session ? "Start new" : "Start empty workout"}
         </button>
         {session ? (
           <button
@@ -443,48 +429,50 @@ export function TrainHome({
                 }
               });
             }}
-            className="glass-pill min-h-12 rounded-full px-4 font-sans text-sm font-semibold text-ink"
+            className="order-first min-h-14 flex-1 rounded-full bg-ink px-5 text-base font-semibold text-card"
           >
             Resume workout
           </button>
         ) : null}
       </div>
 
-      <div>
-        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
-          Your workouts
-        </h2>
+      <div className="surface px-5 py-4">
+        <h2 className="text-xl font-bold tracking-tight text-ink">Routines</h2>
         {routines.length === 0 ? (
-          <div className="glass mt-3 rounded-2xl p-4">
-            <p className="font-sans text-sm text-ink">
-              No saved workouts yet. Install the starter Push / Pull / Legs
-              templates, or start an empty session.
+          <>
+            <p className="mt-1 text-[15px] text-muted">
+              Start with ready-made Push, Pull and Legs days.
             </p>
             <button
               type="button"
               disabled={pending}
               onClick={addPpl}
-              className="mt-3 glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-40"
+              className="btn-quiet mt-4 mb-1 min-h-12 w-full rounded-full px-4 text-[15px] font-semibold disabled:opacity-40"
             >
-              {pending ? "Working…" : "Install starter PPL"}
+              {pending ? "Adding…" : "Add Push / Pull / Legs"}
             </button>
-          </div>
+          </>
         ) : (
-          <ul className="mt-3 flex flex-col gap-3">
+          <ul className="mt-2 divide-y divide-line">
             {routines.map((routine) => (
               <li key={routine.id}>
                 <button
                   type="button"
                   disabled={pending}
                   onClick={() => beginRoutine(routine)}
-                  className="glass pressable w-full rounded-2xl p-4 text-left disabled:opacity-40"
+                  className="press-row -mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-2xl px-2 text-left disabled:opacity-40"
                 >
-                  <span className="block font-sans text-xl font-semibold tracking-tight text-ink">
-                    {routine.name}
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-semibold tracking-tight text-ink">
+                      {routine.name}
+                    </span>
+                    <span className="block text-sm text-muted">
+                      {routine.lines.length} exercise
+                      {routine.lines.length === 1 ? "" : "s"}
+                    </span>
                   </span>
-                  <span className="mt-1 block font-sans text-sm text-muted">
-                    {routine.lines.length} exercise
-                    {routine.lines.length === 1 ? "" : "s"} · tap to start
+                  <span className="shrink-0 rounded-full bg-fill px-4 py-2 text-sm font-semibold text-ink">
+                    Start
                   </span>
                 </button>
               </li>
@@ -493,38 +481,39 @@ export function TrainHome({
         )}
       </div>
 
-      <div>
+      <div className="surface px-5 py-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
-            Recent sessions
-          </h2>
+          <h2 className="text-xl font-bold tracking-tight text-ink">Recent</h2>
           <button
             type="button"
             onClick={() => setMode("history")}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+            className="-my-2 -mr-2 min-h-11 px-2 text-[15px] font-medium text-muted"
           >
-            See all
+            History
           </button>
         </div>
         {recent.length === 0 ? (
-          <p className="mt-2 font-sans text-sm text-muted">
-            Finished workouts will show up here.
+          <p className="mt-1 text-[15px] text-muted">
+            Finished workouts show up here.
           </p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">
+          <ul className="mt-2 divide-y divide-line">
             {recent.map((row) => (
               <li key={row.id}>
                 <button
                   type="button"
                   onClick={() => setMode("history")}
-                  className="glass-inset flex min-h-11 w-full flex-col items-start rounded-2xl px-3 py-2 text-left"
+                  className="press-row -mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-2xl px-2 text-left"
                 >
-                  <span className="font-sans text-sm font-semibold text-ink">
+                  <span className="text-[15px] font-semibold text-ink">
                     {row.routineName ?? "Empty workout"}
+                    <span className="block text-[13px] font-normal text-muted">
+                      {new Date(row.endedAt).toLocaleDateString()}
+                    </span>
                   </span>
-                  <span className="font-sans text-xs text-muted">
-                    {new Date(row.endedAt).toLocaleDateString()} · {row.setCount}{" "}
-                    sets · {row.volumeKg} kg
+                  <span className="text-right text-[13px] tabular-nums text-muted">
+                    {row.setCount} sets
+                    <span className="block">{row.volumeKg} kg</span>
                   </span>
                 </button>
               </li>

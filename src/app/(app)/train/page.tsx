@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { TrainHome } from "@/components/train/TrainHome";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { figureSex } from "@/lib/train/figure-sex";
 
 export const instant = false;
@@ -36,7 +37,7 @@ export default function TrainPage({
 }) {
   return (
     <Suspense
-      fallback={<p className="font-sans text-sm text-muted">Loading train…</p>}
+      fallback={<PageSkeleton label="Loading train" />}
     >
       <TrainPageContent searchParams={searchParams} />
     </Suspense>

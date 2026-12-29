@@ -12,15 +12,15 @@ function MacroBar({ label, eaten, target, accent }: BarProps) {
 
   return (
     <div>
-      <div className="flex items-baseline justify-between font-sans text-sm">
+      <div className="flex items-baseline justify-between text-[15px] tabular-nums">
         <span className="font-semibold text-ink">{label}</span>
         <span className={over ? "text-tomato" : "text-muted"}>
           {Math.round(eaten)}
-          {target > 0 ? ` / ${Math.round(target)}g` : "g"}
+          {target > 0 ? ` / ${Math.round(target)} g` : " g"}
         </span>
       </div>
       <div
-        className="mt-1 h-2 overflow-hidden rounded-full bg-fill"
+        className="mt-2 h-2.5 overflow-hidden rounded-full bg-fill"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
@@ -28,7 +28,7 @@ function MacroBar({ label, eaten, target, accent }: BarProps) {
         aria-label={`${label} ${pct}%`}
       >
         <div
-          className="h-full rounded-full transition-[width] duration-500 ease-out"
+          className="meter-fill"
           style={{ width: `${pct}%`, backgroundColor: accent }}
         />
       </div>
@@ -44,12 +44,12 @@ export function MacroBars({
   targets: { protein: number; carbs: number; fat: number };
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <MacroBar
         label="Protein"
         eaten={eaten.protein}
         target={targets.protein}
-        accent="#1D1D1F"
+        accent="#0B0B0C"
       />
       <MacroBar
         label="Carbs"
@@ -61,7 +61,7 @@ export function MacroBars({
         label="Fat"
         eaten={eaten.fat}
         target={targets.fat}
-        accent="#86868B"
+        accent="#A1A1A6"
       />
     </div>
   );

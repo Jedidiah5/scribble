@@ -8,6 +8,8 @@ import { AppleHealthSteps } from "@/components/body/AppleHealthSteps";
 import { StepsLog } from "@/components/body/StepsLog";
 import { ProfileEditor } from "@/components/me/ProfileEditor";
 import { SyncStatus } from "@/components/me/SyncStatus";
+import { PageTitle } from "@/components/ui/PageTitle";
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import {
   getServerAppUser,
   getServerLatestWeight,
@@ -29,17 +31,8 @@ async function MeContent() {
     profile?.height_cm != null ? Number(profile.height_cm) : null;
 
   return (
-    <section className="flex flex-1 flex-col gap-6">
-      <header>
-        <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
-          Me
-        </p>
-        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">
-          {profile?.display_name?.trim() || "Profile"}
-        </h1>
-      </header>
-
-      <SyncStatus mode={user.mode} />
+    <section className="stagger flex flex-1 flex-col gap-4">
+      <PageTitle>{profile?.display_name?.trim() || "Profile"}</PageTitle>
 
       <ProfileEditor
         displayName={profile?.display_name?.trim() || ""}
@@ -62,17 +55,19 @@ async function MeContent() {
       <StepsLog weightKg={weightKg} heightCm={heightCm} />
       <AppleHealthSteps />
 
-      <div className="flex flex-col gap-2">
+      <SyncStatus mode={user.mode} />
+
+      <div className="surface flex flex-col divide-y divide-line px-5 py-1">
         <Link
           href="/about"
-          className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
+          className="inline-flex min-h-13 items-center text-[17px] font-medium"
         >
           About &amp; data credits
         </Link>
         {profile?.is_admin ? (
           <Link
             href="/admin"
-            className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
+            className="inline-flex min-h-13 items-center text-[17px] font-medium"
           >
             Admin metrics
           </Link>
@@ -86,7 +81,7 @@ async function MeContent() {
 export default function MePage() {
   return (
     <Suspense
-      fallback={<p className="font-sans text-sm text-muted">Loading profile…</p>}
+      fallback={<PageSkeleton label="Loading profile" />}
     >
       <MeContent />
     </Suspense>
