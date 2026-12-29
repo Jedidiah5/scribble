@@ -4,13 +4,18 @@ import { useEffect, useRef, useState } from "react";
 
 import { detectWebGL, prefersReducedMotion } from "@/lib/three/runtime";
 import { TALKTOFIT_DATA_BASE } from "@/lib/train/exercise-demos";
+import type { FigureSex } from "@/lib/train/figure-sex";
 
 export function ExerciseDemoCanvas({
   clipId,
   sharesKey,
+  sex,
+  compact = false,
 }: {
   clipId: string;
   sharesKey: string;
+  sex: FigureSex;
+  compact?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [webgl] = useState(() => detectWebGL());
@@ -33,14 +38,14 @@ export function ExerciseDemoCanvas({
         const next = new ExercisePlayer(canvas, {
           data: TALKTOFIT_DATA_BASE,
           accent: 0x1d1d1f,
-          background: 0xffffff,
+          background: null,
         });
         player = next;
         const shares = sharesKey
           .split(",")
           .map((value) => Number(value))
           .filter((value) => Number.isFinite(value));
-        const ok = await next.load(clipId, "female", shares);
+        const ok = await next.load(clipId, sex, shares);
         if (disposed) {
           next.dispose();
           return;
@@ -60,27 +65,31 @@ export function ExerciseDemoCanvas({
       disposed = true;
       player?.dispose();
     };
-  }, [clipId, sharesKey, webgl]);
+  }, [clipId, sharesKey, sex, webgl, compact]);
+
+  const frame = compact ? "h-14 w-14" : "h-64 sm:h-72";
 
   if (!webgl || status === "error") {
     return (
-      <div className="flex h-64 items-center justify-center rounded-2xl bg-fill px-4 text-center font-sans text-sm text-muted">
-        Demo unavailable right now. The steps below still show the movement.
+      <div
+        className={`flex ${compact ? "h-14 w-14" : "h-64"} items-center justify-center rounded-2xl bg-fill px-1 text-center font-sans text-[10px] text-muted`}
+      >
+        {compact ? "Demo" : "Demo unavailable right now. The steps below still show the movement."}
       </div>
     );
   }
 
   return (
-    <div className="relative h-64 overflow-hidden rounded-2xl bg-fill sm:h-72">
+    <div className={`relative ${frame} overflow-hidden rounded-2xl bg-fill`}>
       <canvas
         ref={canvasRef}
         className="block h-full w-full"
-        style={{ touchAction: "none" }}
+        style={{ touchAction: compact ? "pan-y" : "none" }}
         aria-label="3D exercise demo. Drag to turn the figure."
       />
       {status === "loading" ? (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center font-sans text-sm text-muted">
-          Loading demo…
+          {compact ? "" : "Loading demo…"}
         </p>
       ) : null}
     </div>
