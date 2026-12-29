@@ -8,7 +8,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-full flex-1 flex-col">
       <SyncBootstrap />
       <AppHeader />
-      <div className="scribble-enter mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-28 pt-4">
+      <div className="scribble-enter mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-36 pt-4">
         {children}
       </div>
       <InstallPrompt />
