@@ -5,10 +5,12 @@ import {
   type ActiveExercise,
   type ActiveSet,
   type ActiveWorkout,
+  type PreviousSetHint,
 } from "@/lib/db/dexie";
 import { randomUUID } from "@/lib/id";
 import type { RoutineSummary } from "./types";
-import { fetchLastWorkingSets } from "./last-sets";
+import { fetchLastSessionSets, fetchLastWorkingSets } from "./last-sets";
+import { seedForSetIndex } from "./previous-sets";
 import { listExercises } from "./exercises";
 
 function emptySet(setIndex: number, seed?: LastSeed): ActiveSet {
@@ -28,9 +30,32 @@ type LastSeed = { weightKg: number | null; reps: number | null };
 function buildSets(
   targetSets: number | null,
   seed?: LastSeed,
+  previousSets?: PreviousSetHint[],
 ): ActiveSet[] {
   const count = Math.max(1, targetSets ?? 3);
-  return Array.from({ length: count }, (_, i) => emptySet(i, seed));
+  return Array.from({ length: count }, (_, i) =>
+    emptySet(i, seedForSetIndex(i, previousSets, seed)),
+  );
+}
+
+function seedFromPrevious(
+  previous: PreviousSetHint[] | undefined,
+  fallback?: LastSeed,
+): LastSeed | undefined {
+  const first = previous?.[0];
+  if (first && (first.weightKg != null || first.reps != null)) {
+    return { weightKg: first.weightKg, reps: first.reps };
+  }
+  return fallback;
+}
+
+function lastHintFromPrevious(
+  previous: PreviousSetHint[] | undefined,
+  fallback?: LastSeed,
+): LastSeed {
+  const last = previous?.[previous.length - 1];
+  if (last) return { weightKg: last.weightKg, reps: last.reps };
+  return fallback ?? { weightKg: null, reps: null };
 }
 
 /** Current in-progress session for this user, if any. */
@@ -97,13 +122,19 @@ export async function startRoutineWorkout(
   routine: RoutineSummary,
 ): Promise<ActiveWorkout> {
   const exerciseIds = routine.lines.map((l) => l.exercise_id);
-  const last = await fetchLastWorkingSets(exerciseIds);
+  const [last, previous] = await Promise.all([
+    fetchLastWorkingSets(exerciseIds),
+    fetchLastSessionSets(exerciseIds),
+  ]);
 
   const exercises: ActiveExercise[] = routine.lines.map((line) => {
     const hint = last.get(line.exercise_id);
-    const seed: LastSeed | undefined = hint
+    const previousSets = previous.get(line.exercise_id) ?? [];
+    const fallback: LastSeed | undefined = hint
       ? { weightKg: hint.weightKg, reps: hint.reps }
       : undefined;
+    const seed = seedFromPrevious(previousSets, fallback);
+    const lastHint = lastHintFromPrevious(previousSets, fallback);
     return {
       exerciseId: line.exercise_id,
       name: line.exercises?.name ?? "Exercise",
@@ -111,9 +142,11 @@ export async function startRoutineWorkout(
       targetSets: line.target_sets,
       targetReps: line.target_reps,
       restS: line.rest_s,
-      lastWeightKg: hint?.weightKg ?? null,
-      lastReps: hint?.reps ?? null,
-      sets: buildSets(line.target_sets, seed),
+      lastWeightKg: lastHint.weightKg,
+      lastReps: lastHint.reps,
+      previousSets,
+      notes: "",
+      sets: buildSets(line.target_sets, seed, previousSets),
     };
   });
 
@@ -142,11 +175,17 @@ export async function addExerciseToSession(
   const found = all.find((e) => e.id === exerciseId);
   if (!found) throw new Error("Exercise not found");
 
-  const last = await fetchLastWorkingSets([exerciseId]);
+  const [last, previous] = await Promise.all([
+    fetchLastWorkingSets([exerciseId]),
+    fetchLastSessionSets([exerciseId]),
+  ]);
   const hint = last.get(exerciseId);
-  const seed: LastSeed | undefined = hint
-      ? { weightKg: hint.weightKg, reps: hint.reps }
-      : undefined;
+  const previousSets = previous.get(exerciseId) ?? [];
+  const fallback: LastSeed | undefined = hint
+    ? { weightKg: hint.weightKg, reps: hint.reps }
+    : undefined;
+  const seed = seedFromPrevious(previousSets, fallback);
+  const lastHint = lastHintFromPrevious(previousSets, fallback);
 
   const next: ActiveWorkout = {
     ...workout,
@@ -159,9 +198,11 @@ export async function addExerciseToSession(
         targetSets: 3,
         targetReps: null,
         restS: 120,
-        lastWeightKg: hint?.weightKg ?? null,
-        lastReps: hint?.reps ?? null,
-        sets: buildSets(3, seed),
+        lastWeightKg: lastHint.weightKg,
+        lastReps: lastHint.reps,
+        previousSets,
+        notes: "",
+        sets: buildSets(3, seed, previousSets),
       },
     ],
   };
@@ -258,4 +299,141 @@ export async function setRestSeconds(
     ...workout,
     restEndsAt: new Date(Date.now() + seconds * 1000).toISOString(),
   });
+}
+
+export async function updateExerciseNotes(
+  workout: ActiveWorkout,
+  exerciseId: string,
+  notes: string,
+): Promise<ActiveWorkout> {
+  const next: ActiveWorkout = {
+    ...workout,
+    exercises: workout.exercises.map((ex) =>
+      ex.exerciseId === exerciseId ? { ...ex, notes } : ex,
+    ),
+  };
+  return saveActiveWorkout(next);
+}
+
+export async function setExerciseRestSeconds(
+  workout: ActiveWorkout,
+  exerciseId: string,
+  restS: number,
+): Promise<ActiveWorkout> {
+  const next: ActiveWorkout = {
+    ...workout,
+    exercises: workout.exercises.map((ex) =>
+      ex.exerciseId === exerciseId ? { ...ex, restS } : ex,
+    ),
+  };
+  return saveActiveWorkout(next);
+}
+
+export async function removeExerciseFromSession(
+  workout: ActiveWorkout,
+  exerciseId: string,
+): Promise<ActiveWorkout> {
+  const next: ActiveWorkout = {
+    ...workout,
+    exercises: workout.exercises.filter((ex) => ex.exerciseId !== exerciseId),
+  };
+  return saveActiveWorkout(next);
+}
+
+export async function moveExerciseInSession(
+  workout: ActiveWorkout,
+  exerciseId: string,
+  direction: -1 | 1,
+): Promise<ActiveWorkout> {
+  const index = workout.exercises.findIndex((ex) => ex.exerciseId === exerciseId);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= workout.exercises.length) {
+    return workout;
+  }
+  const exercises = [...workout.exercises];
+  const [moved] = exercises.splice(index, 1);
+  if (!moved) return workout;
+  exercises.splice(target, 0, moved);
+  return saveActiveWorkout({ ...workout, exercises });
+}
+
+export async function replaceExerciseInSession(
+  workout: ActiveWorkout,
+  exerciseId: string,
+  nextExerciseId: string,
+): Promise<ActiveWorkout> {
+  if (exerciseId === nextExerciseId) return workout;
+  if (workout.exercises.some((ex) => ex.exerciseId === nextExerciseId)) {
+    throw new Error("That exercise is already in this workout");
+  }
+
+  const all = await listExercises();
+  const found = all.find((row) => row.id === nextExerciseId);
+  if (!found) throw new Error("Exercise not found");
+
+  const current = workout.exercises.find((ex) => ex.exerciseId === exerciseId);
+  if (!current) return workout;
+
+  const [last, previous] = await Promise.all([
+    fetchLastWorkingSets([nextExerciseId]),
+    fetchLastSessionSets([nextExerciseId]),
+  ]);
+  const hint = last.get(nextExerciseId);
+  const previousSets = previous.get(nextExerciseId) ?? [];
+  const fallback: LastSeed | undefined = hint
+    ? { weightKg: hint.weightKg, reps: hint.reps }
+    : undefined;
+  const seed = seedFromPrevious(previousSets, fallback);
+  const lastHint = lastHintFromPrevious(previousSets, fallback);
+
+  const next: ActiveWorkout = {
+    ...workout,
+    exercises: workout.exercises.map((ex) => {
+      if (ex.exerciseId !== exerciseId) return ex;
+      return {
+        exerciseId: found.id,
+        name: found.name,
+        type: found.type,
+        targetSets: current.targetSets,
+        targetReps: current.targetReps,
+        restS: current.restS,
+        lastWeightKg: lastHint.weightKg,
+        lastReps: lastHint.reps,
+        previousSets,
+        notes: current.notes ?? "",
+        sets: buildSets(current.sets.length, seed, previousSets),
+      };
+    }),
+  };
+  return saveActiveWorkout(next);
+}
+
+/** Fill previous-set columns for sessions started before this layout. */
+export async function hydratePreviousSets(
+  workout: ActiveWorkout,
+): Promise<ActiveWorkout> {
+  const missing = workout.exercises.filter((ex) => ex.previousSets == null);
+  if (missing.length === 0) return workout;
+  const previous = await fetchLastSessionSets(
+    missing.map((ex) => ex.exerciseId),
+  );
+  const next: ActiveWorkout = {
+    ...workout,
+    exercises: workout.exercises.map((ex) => {
+      if (ex.previousSets != null) return ex;
+      const previousSets = previous.get(ex.exerciseId) ?? [];
+      const lastHint = lastHintFromPrevious(previousSets, {
+        weightKg: ex.lastWeightKg,
+        reps: ex.lastReps,
+      });
+      return {
+        ...ex,
+        previousSets,
+        notes: ex.notes ?? "",
+        lastWeightKg: lastHint.weightKg,
+        lastReps: lastHint.reps,
+      };
+    }),
+  };
+  return saveActiveWorkout(next);
 }

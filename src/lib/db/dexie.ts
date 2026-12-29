@@ -16,6 +16,13 @@ export type ActiveSet = {
   completedAt: string | null;
 };
 
+/** One working set from the previous session of this exercise. */
+export type PreviousSetHint = {
+  setIndex: number;
+  weightKg: number | null;
+  reps: number | null;
+};
+
 /** Exercise block inside the active session. */
 export type ActiveExercise = {
   exerciseId: string;
@@ -27,6 +34,10 @@ export type ActiveExercise = {
   /** Previous session's last working set (for inline hints). */
   lastWeightKg: number | null;
   lastReps: number | null;
+  /** Working sets from the last finished session, by set index. */
+  previousSets?: PreviousSetHint[];
+  /** Per-exercise note for this session. */
+  notes?: string;
   sets: ActiveSet[];
 };
 
