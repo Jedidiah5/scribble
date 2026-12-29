@@ -38,6 +38,11 @@ export async function saveRemoteProfileEdits(
       protein_g: edits.proteinG,
       carbs_g: edits.carbsG,
       fat_g: edits.fatG,
+      sex: edits.sex ?? undefined,
+      birth_date: edits.birthDate ?? undefined,
+      height_cm: edits.heightCm ?? undefined,
+      activity_level: edits.activityLevel ?? undefined,
+      pace_kg_week: edits.paceKgWeek ?? undefined,
       updated_at: new Date().toISOString(),
     })
     .eq("id", user.id);

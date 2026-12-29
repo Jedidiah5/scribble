@@ -4,6 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { isLocalModeActive } from "@/lib/auth/local-session-client";
+import { ageFromBirthDate } from "@/lib/nutrition/bmr";
+import type { Sex } from "@/lib/nutrition/bmr";
+import {
+  computeTargets,
+  explainDailyTarget,
+  type ActivityLevel,
+  type TargetMode,
+} from "@/lib/nutrition/targets";
 import { saveLocalProfileEdits } from "@/lib/onboarding/save-local-profile-edits";
 import { saveRemoteProfileEdits } from "@/lib/onboarding/save-profile-edits";
 
@@ -17,6 +25,13 @@ type Props = {
   proteinG: number | null;
   carbsG: number | null;
   fatG: number | null;
+  sex: string | null;
+  birthDate: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  activityLevel: string | null;
+  paceKgWeek: number | null;
+  targetMode: string | null;
 };
 
 const GOALS: { id: Goal; label: string }[] = [
@@ -41,6 +56,13 @@ export function ProfileEditor({
   proteinG,
   carbsG,
   fatG,
+  sex,
+  birthDate,
+  heightCm,
+  weightKg,
+  activityLevel,
+  paceKgWeek,
+  targetMode,
 }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -53,9 +75,60 @@ export function ProfileEditor({
   const [protein, setProtein] = useState(String(proteinG ?? ""));
   const [carbs, setCarbs] = useState(String(carbsG ?? ""));
   const [fat, setFat] = useState(String(fatG ?? ""));
+  const [nextSex, setNextSex] = useState<Sex>(sex === "female" ? "female" : "male");
+  const [nextBirth, setNextBirth] = useState(birthDate ?? "");
+  const [nextHeight, setNextHeight] = useState(String(heightCm ?? ""));
+  const [nextWeight, setNextWeight] = useState(String(weightKg ?? ""));
+  const [nextActivity, setNextActivity] = useState<ActivityLevel>(
+    activityLevel === "sedentary" ||
+      activityLevel === "light" ||
+      activityLevel === "moderate" ||
+      activityLevel === "active" ||
+      activityLevel === "very_active"
+      ? activityLevel
+      : "moderate",
+  );
+  const [nextPace, setNextPace] = useState(String(paceKgWeek ?? 0.5));
+  const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  const recalc = () => {
+    setError(null);
+    if (!nextBirth || !nextHeight || !nextWeight) {
+      setError("Add birthday, height and weight to recalculate.");
+      return;
+    }
+    const age = ageFromBirthDate(
+      new Date(`${nextBirth}T00:00:00`),
+      new Date(),
+    );
+    const mode: TargetMode = targetMode === "dynamic" ? "dynamic" : "fixed";
+    const pace = nextGoal === "maintain" ? 0 : Number(nextPace) || 0.5;
+    const computed = computeTargets({
+      weightKg: Number(nextWeight),
+      heightCm: Number(nextHeight),
+      ageYears: age,
+      sex: nextSex,
+      goal: nextGoal,
+      activityLevel: nextActivity,
+      targetMode: mode,
+      paceKgWeek: pace,
+    });
+    setKcal(String(computed.kcalTarget));
+    setProtein(String(computed.proteinG));
+    setCarbs(String(computed.carbsG));
+    setFat(String(computed.fatG));
+    setPreview(
+      explainDailyTarget({
+        tdeeBaseline: computed.tdeeBaseline,
+        kcalTarget: computed.kcalTarget,
+        goal: nextGoal,
+        paceKgWeek: pace,
+      }),
+    );
+  };
 
   const save = () => {
     setError(null);
@@ -68,6 +141,12 @@ export function ProfileEditor({
       proteinG: Number(protein),
       carbsG: Number(carbs),
       fatG: Number(fat),
+      sex: nextSex,
+      birthDate: nextBirth || null,
+      heightCm: nextHeight ? Number(nextHeight) : null,
+      weightKg: nextWeight ? Number(nextWeight) : null,
+      activityLevel: nextActivity,
+      paceKgWeek: nextGoal === "maintain" ? 0 : Number(nextPace) || 0,
     };
     startTransition(async () => {
       const result = isLocalModeActive()
@@ -162,6 +241,73 @@ export function ProfileEditor({
               </button>
             </div>
           </fieldset>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block" htmlFor="me-sex">
+              <span className="font-sans text-xs font-semibold text-muted">Sex</span>
+              <select
+                id="me-sex"
+                value={nextSex}
+                onChange={(e) =>
+                  setNextSex(e.target.value === "female" ? "female" : "male")
+                }
+                className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
+              >
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </label>
+            <label className="block" htmlFor="me-birth">
+              <span className="font-sans text-xs font-semibold text-muted">Birthday</span>
+              <input
+                id="me-birth"
+                type="date"
+                value={nextBirth}
+                onChange={(e) => setNextBirth(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
+              />
+            </label>
+            <NumberField id="me-height" label="Height cm" value={nextHeight} onChange={setNextHeight} />
+            <NumberField id="me-weight" label="Weight kg" value={nextWeight} onChange={setNextWeight} />
+          </div>
+
+          <label className="block" htmlFor="me-activity">
+            <span className="font-sans text-xs font-semibold text-muted">Activity</span>
+            <select
+              id="me-activity"
+              value={nextActivity}
+              onChange={(e) => setNextActivity(e.target.value as ActivityLevel)}
+              className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
+            >
+              <option value="sedentary">Mostly sitting</option>
+              <option value="light">Light</option>
+              <option value="moderate">Moderate</option>
+              <option value="active">Active</option>
+              <option value="very_active">Very active</option>
+            </select>
+          </label>
+
+          {nextGoal !== "maintain" ? (
+            <NumberField
+              id="me-pace"
+              label="Pace kg/week"
+              value={nextPace}
+              onChange={setNextPace}
+            />
+          ) : null}
+
+          <button
+            type="button"
+            onClick={recalc}
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          >
+            Recalculate targets
+          </button>
+          {preview ? (
+            <p className="rounded-2xl bg-fill px-3 py-2 font-sans text-sm text-ink">
+              {preview}
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2">
             <NumberField id="me-kcal" label="Calories" value={kcal} onChange={setKcal} />

@@ -7,6 +7,7 @@ import {
   readLocalUserId,
   writeLocalProfile,
 } from "@/lib/auth/local-session-client";
+import { PACE_KG_WEEK } from "@/lib/nutrition/targets";
 import { onboardingDraftSchema } from "./schema";
 import type { SaveOnboardingResult } from "./save-profile";
 
@@ -37,6 +38,13 @@ export async function saveLocalOnboardingProfile(
     target_mode: draft.targetMode,
     eat_back_pct: current.eat_back_pct,
     latest_weight_kg: draft.weightKg,
+    sex: draft.sex,
+    birth_date: draft.birthDate,
+    activity_level: draft.activityLevel,
+    pace_kg_week:
+      draft.goal === "maintain" || !draft.paceLabel
+        ? 0
+        : PACE_KG_WEEK[draft.paceLabel],
     is_admin: false,
   });
 
