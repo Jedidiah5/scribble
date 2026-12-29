@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 const tabs = [
   { href: "/today", label: "Today", icon: TodayIcon },
@@ -12,6 +12,7 @@ const tabs = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
 
   return (
     <nav
@@ -32,6 +33,29 @@ export function BottomNav() {
                   active ? "text-ink" : "text-muted"
                 }`}
                 aria-current={active ? "page" : undefined}
+                onClick={(event) => {
+                  if (
+                    active ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
+                  const reduced = window.matchMedia(
+                    "(prefers-reduced-motion: reduce)",
+                  ).matches;
+                  const doc = document as Document & {
+                    startViewTransition?: (cb: () => void) => void;
+                  };
+                  if (!reduced && typeof doc.startViewTransition === "function") {
+                    event.preventDefault();
+                    doc.startViewTransition(() => {
+                      router.push(tab.href);
+                    });
+                  }
+                }}
               >
                 <span
                   className={`flex h-8 w-8 items-center justify-center rounded-full ${

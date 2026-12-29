@@ -164,16 +164,16 @@ Defaults: metric, both food and gym, moderate activity, 3 training days, fixed t
 
 ## 10. Design system (white and black)
 
-Apple-website-inspired minimal UI with a Liquid Glass treatment. White canvas, black ink, generous whitespace. Soft monochrome ambient blobs sit behind translucent glass surfaces.
+Apple-website-inspired minimal UI with a Liquid Glass treatment. Softly lit monochrome canvas, black ink, generous whitespace. Layered charcoal-to-silver gradients and drifting blobs sit behind translucent glass surfaces so the glass can refract.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `paper` | `#FFFFFF` | App background |
-| `card` | `#FFFFFF` | Cards, inputs |
-| `fill` | `#F5F5F7` | Secondary surface |
+| `paper` | `#C5C5CB` | App background |
+| `card` | `#F4F4F6` | Cards, inputs |
+| `fill` | `#E8E8EC` | Secondary surface |
 | `ink` | `#1D1D1F` | Text, primary buttons, active tab |
-| `muted` | `#6E6E73` | Secondary text |
-| `line` | `#E5E5EA` | Hairline borders |
+| `muted` | `#2F2F34` | Secondary text |
+| `line` | `#C8C8CE` | Hairline borders |
 | `tomato` | `#FF3B30` | Destructive actions and errors only |
 
 Fonts: `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif`. Tight headings. Tabular numerals for calories, macros, and weights.
@@ -183,7 +183,7 @@ Rules:
 - No rotated cards, handwritten fonts, kraft, sticky-note yellow, or paper grid.
 - Never use acid green anywhere.
 - Primary buttons are black pills with white text. Secondary buttons and pills are glass: translucent white, hairline border, no extra blur when they sit on a glass card.
-- Cards, dialogs, sheets, toasts, the login/onboarding form, and the sticky header use `.glass` / `.glass-strong` (`backdrop-filter: blur(24px) saturate(180%)` with the `-webkit-` prefix). Fallback to a solid near-white surface when `backdrop-filter` is missing or `prefers-reduced-transparency` is set.
+- Cards, dialogs, sheets, toasts, the login/onboarding form, and the sticky header use `.glass` / `.glass-strong` (`backdrop-filter: blur(28px) saturate(190%)` with the `-webkit-` prefix, plus Chromium SVG refraction). Fallback to a solid light surface when `backdrop-filter` is missing or `prefers-reduced-transparency` is set.
 - Touch targets at least 44 px. Text contrast at least 4.5:1.
 - Bottom nav: Liquid Glass bar, Today, Food, Train, Me.
 - A cheap CSS sheen follows pointer and scroll via custom properties, and stays still when `prefers-reduced-motion` is set.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AmbientBackground } from "@/components/shell/AmbientBackground";
 import { GlassSheen } from "@/components/shell/GlassSheen";
+import { LiquidGlassFilter } from "@/components/shell/LiquidGlassFilter";
 import { SerwistProvider } from "@/components/pwa/SerwistProvider";
 import "./globals.css";
 
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: "#FFFFFF",
+  themeColor: "#C5C5CB",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover" as const,
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans text-ink">
         <SerwistProvider>
           <AmbientBackground />
+          <LiquidGlassFilter />
           <GlassSheen />
           <div className="app-layer flex min-h-full flex-1 flex-col">{children}</div>
         </SerwistProvider>

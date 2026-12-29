@@ -12,20 +12,27 @@ import {
   detectWebGL,
   prefersReducedMotion,
   startCanvasRuntime,
-  STUDIO,
 } from "@/lib/three/runtime";
+import { muscleMapModelUrl, type FigureSex } from "@/lib/train/figure-sex";
 import {
   MUSCLE_MAP_ATTRIBUTE,
   type MuscleMapGroup,
   type MuscleWeekSummary,
 } from "@/lib/train/muscle-week";
+import { tapHaptic } from "@/lib/ui/haptics";
 import { CanvasFallback } from "./CanvasFallback";
 
-const MODEL_URL = "/models/muscle-map.glb";
 const SKIN = 0xe8e8ed;
 
-function shadeColor(intensity: number, selected: boolean): THREE.Color {
-  if (selected) return new THREE.Color(STUDIO.black);
+function shadeColor(
+  intensity: number,
+  selected: boolean,
+  pulse: number,
+): THREE.Color {
+  if (selected) {
+    const lift = 0.18 * pulse;
+    return new THREE.Color(lift, lift, lift);
+  }
   if (intensity <= 0) return new THREE.Color(SKIN);
   const t = Math.min(1, intensity);
   const from = { r: 0xd2, g: 0xd2, b: 0xd7 };
@@ -78,6 +85,7 @@ function paintBody(
   muscle: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
   summary: MuscleWeekSummary,
   selected: MuscleMapGroup | null,
+  pulse: number,
 ) {
   const colors = geometry.getAttribute("color");
   if (!(colors instanceof THREE.BufferAttribute)) return;
@@ -85,7 +93,7 @@ function paintBody(
   for (let i = 0; i < muscle.count; i++) {
     const group = MUSCLE_MAP_ATTRIBUTE[Math.round(muscle.getX(i))] ?? null;
     const color = group
-      ? shadeColor(summary[group]?.intensity ?? 0, selected === group)
+      ? shadeColor(summary[group]?.intensity ?? 0, selected === group, pulse)
       : skin;
     colors.setXYZ(i, color.r, color.g, color.b);
   }
@@ -96,12 +104,16 @@ export function MuscleMapCanvas({
   summary,
   selected,
   facing,
+  sex,
   onSelect,
+  onTapFeedback,
 }: {
   summary: MuscleWeekSummary;
   selected: MuscleMapGroup | null;
   facing: "front" | "back";
+  sex: FigureSex;
   onSelect: (group: MuscleMapGroup | null) => void;
+  onTapFeedback?: (point: { x: number; y: number }) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -109,6 +121,7 @@ export function MuscleMapCanvas({
   const selectedRef = useRef(selected);
   const facingRef = useRef(facing);
   const onSelectRef = useRef(onSelect);
+  const onTapRef = useRef(onTapFeedback);
   const [webgl] = useState(() => detectWebGL());
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -118,7 +131,8 @@ export function MuscleMapCanvas({
     selectedRef.current = selected;
     facingRef.current = facing;
     onSelectRef.current = onSelect;
-  }, [summary, selected, facing, onSelect]);
+    onTapRef.current = onTapFeedback;
+  }, [summary, selected, facing, onSelect, onTapFeedback]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -142,6 +156,8 @@ export function MuscleMapCanvas({
     const orbit = createOrbitState(0, 0.02);
     let lastFacing = facingRef.current;
     let snapping = false;
+    let bounce = 0;
+    let pulse = 0;
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
@@ -149,7 +165,7 @@ export function MuscleMapCanvas({
       try {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        const gltf = await loader.loadAsync(MODEL_URL);
+        const gltf = await loader.loadAsync(muscleMapModelUrl(sex));
         if (disposed) return;
 
         let body: THREE.Mesh | null = null;
@@ -172,7 +188,7 @@ export function MuscleMapCanvas({
           metalness: 0.02,
         });
         figure.add(mesh);
-        paintBody(geometry, muscle, summaryRef.current, selectedRef.current);
+        paintBody(geometry, muscle, summaryRef.current, selectedRef.current, 0);
 
         unbind = bindOrbitPointer(wrap, orbit, {
           yawOnly: true,
@@ -184,6 +200,11 @@ export function MuscleMapCanvas({
             const hits = raycaster.intersectObject(mesh, false);
             const hit = hits[0];
             const index = geometry.getIndex();
+            const wrapRect = wrap.getBoundingClientRect();
+            onTapRef.current?.({
+              x: event.clientX - wrapRect.left,
+              y: event.clientY - wrapRect.top,
+            });
             if (!hit || hit.faceIndex == null || !index) {
               onSelectRef.current(null);
               return;
@@ -193,6 +214,9 @@ export function MuscleMapCanvas({
               onSelectRef.current(null);
               return;
             }
+            tapHaptic(14);
+            bounce = reduced ? 0 : 1;
+            pulse = reduced ? 0 : 1;
             onSelectRef.current(selectedRef.current === group ? null : group);
           },
         });
@@ -221,13 +245,19 @@ export function MuscleMapCanvas({
                 orbit.velYaw *= Math.pow(0.08, dt);
               }
             }
+            if (bounce > 0) bounce = Math.max(0, bounce - dt * 4.2);
+            if (pulse > 0) pulse = Math.max(0, pulse - dt * 3.4);
+            const squash = reduced ? 1 : 1 + Math.sin(bounce * Math.PI) * 0.045;
             figure.rotation.y = orbit.yaw;
             figure.rotation.x = 0.02;
+            figure.scale.setScalar(squash);
+            figure.position.y = reduced ? 0 : bounce * 0.04;
             paintBody(
               geometry,
               muscle,
               summaryRef.current,
               selectedRef.current,
+              pulse,
             );
           },
         });
@@ -248,7 +278,7 @@ export function MuscleMapCanvas({
       unbind?.();
       runtime?.dispose();
     };
-  }, [webgl]);
+  }, [webgl, sex]);
 
   if (!webgl || failed) {
     return <CanvasFallback variant="muscle" className="h-full w-full" />;

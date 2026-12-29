@@ -19,10 +19,7 @@ import {
   saveActiveWorkout,
   updateSet,
 } from "@/lib/train/session";
-import {
-  libraryMusclesForFilter,
-  type MuscleMapGroup,
-} from "@/lib/train/muscle-week";
+import type { MuscleMapGroup } from "@/lib/train/muscle-week";
 import type { ExerciseSummary } from "@/lib/train/types";
 import { sessionVolumeKg } from "@/lib/train/volume";
 import {
@@ -36,11 +33,13 @@ import {
 } from "@/lib/onboarding/save-units";
 import { clearActiveWorkout } from "@/lib/train/session";
 import { PaperDialog } from "@/components/ui/PaperDialog";
+import type { FigureSex } from "@/lib/train/figure-sex";
+import { ExercisePickerRow } from "./ExercisePickerRow";
 import { RestTimer } from "./RestTimer";
 
 type Props = {
   initial: ActiveWorkout;
-  muscleFilter?: MuscleMapGroup | null;
+  sex: FigureSex;
   onExit: () => void;
   onOpenExercise?: (exercise: ExerciseSummary) => void;
   onFinished: (summary: {
@@ -54,7 +53,7 @@ type Props = {
 
 export function WorkoutLogger({
   initial,
-  muscleFilter = null,
+  sex,
   onExit,
   onOpenExercise,
   onFinished,
@@ -92,10 +91,7 @@ export function WorkoutLogger({
   useEffect(() => {
     if (!pickerOpen) return;
     let alive = true;
-    listExercises(
-      pickerQuery,
-      muscleFilter ? libraryMusclesForFilter(muscleFilter) : undefined,
-    )
+    listExercises(pickerQuery)
       .then((rows) => {
         if (alive) setPickerRows(rows);
       })
@@ -105,7 +101,7 @@ export function WorkoutLogger({
     return () => {
       alive = false;
     };
-  }, [pickerOpen, pickerQuery, muscleFilter]);
+  }, [pickerOpen, pickerQuery]);
 
   const volumeKg = sessionVolumeKg(workout);
   const volume = Math.round(displayWeight(volumeKg, unit));
@@ -218,17 +214,12 @@ export function WorkoutLogger({
           ) : null}
           {pickerRows.map((ex) => (
             <li key={ex.id}>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => addExercise(ex.id)}
-                className="flex min-h-11 w-full flex-col items-start glass-inset rounded-2xl px-3 py-2 text-left"
-              >
-                <span className="font-sans text-sm font-semibold">{ex.name}</span>
-                <span className="font-sans text-xs text-muted">
-                  {[ex.muscle_group, ex.equipment].filter(Boolean).join(" · ")}
-                </span>
-              </button>
+              <ExercisePickerRow
+                exercise={ex}
+                sex={sex}
+                onOpen={() => onOpenExercise?.(ex)}
+                onAdd={() => addExercise(ex.id)}
+              />
             </li>
           ))}
         </ul>
@@ -294,22 +285,40 @@ export function WorkoutLogger({
           className="glass-inset rounded-2xl p-3"
         >
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                onOpenExercise?.({
-                  id: ex.exerciseId,
-                  name: ex.name,
-                  muscle_group: null,
-                  equipment: null,
-                  type: ex.type,
-                  owner_id: null,
-                })
-              }
-              className="min-h-11 text-left font-sans text-2xl font-semibold tracking-tight text-ink underline-offset-2 hover:underline"
-            >
-              {ex.name}
-            </button>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenExercise?.({
+                    id: ex.exerciseId,
+                    name: ex.name,
+                    muscle_group: null,
+                    equipment: null,
+                    type: ex.type,
+                    owner_id: null,
+                  })
+                }
+                className="min-h-11 text-left font-sans text-2xl font-semibold tracking-tight text-ink underline-offset-2 hover:underline"
+              >
+                {ex.name}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenExercise?.({
+                    id: ex.exerciseId,
+                    name: ex.name,
+                    muscle_group: null,
+                    equipment: null,
+                    type: ex.type,
+                    owner_id: null,
+                  })
+                }
+                className="glass-pill min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
+              >
+                Demo
+              </button>
+            </div>
             {(ex.lastWeightKg != null || ex.lastReps != null) && (
               <p className="font-sans text-xs text-muted">
                 Last{" "}

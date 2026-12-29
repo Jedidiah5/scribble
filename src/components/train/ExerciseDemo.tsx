@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 
+import type { FigureSex } from "@/lib/train/figure-sex";
+
 const ExerciseDemoCanvas = dynamic(
   () => import("./ExerciseDemoCanvas").then((mod) => mod.ExerciseDemoCanvas),
   {
@@ -17,9 +19,20 @@ const ExerciseDemoCanvas = dynamic(
 export function ExerciseDemo({
   clipId,
   shares,
+  sex,
+  compact = false,
 }: {
   clipId: string;
   shares: number[];
+  sex: FigureSex;
+  compact?: boolean;
 }) {
-  return <ExerciseDemoCanvas clipId={clipId} sharesKey={shares.join(",")} />;
+  return (
+    <ExerciseDemoCanvas
+      clipId={clipId}
+      sharesKey={shares.join(",")}
+      sex={sex}
+      compact={compact}
+    />
+  );
 }
