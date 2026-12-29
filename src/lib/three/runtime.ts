@@ -218,9 +218,27 @@ export function createOrbitState(
   };
 }
 
+export type DragAxis = "undecided" | "orbit" | "scroll";
+
 /**
- * Pointer drag with inertia. Vertical page scroll wins until the gesture
- * is clearly a drag on the canvas.
+ * Horizontal finger travel spins the canvas. A mostly vertical swipe is left
+ * for the page to scroll. The threshold is large enough that a shaky finger
+ * does not lock the wrong way immediately.
+ */
+export function classifyDragAxis(totalX: number, totalY: number): DragAxis {
+  if (Math.abs(totalX) < 10 && Math.abs(totalY) < 10) return "undecided";
+  if (Math.abs(totalY) > Math.abs(totalX) * 1.2) return "scroll";
+  return "orbit";
+}
+
+/**
+ * Pointer and touch drag with inertia.
+ *
+ * Phones were dropping the gesture: `touch-action: pan-y` lets the browser
+ * claim the touch, Chrome/Safari then fire `pointercancel` after a couple of
+ * `pointermove`s, and the old listener stopped there. Touch events keep
+ * arriving, so touch is tracked separately and `preventDefault` runs only
+ * once the drag is clearly sideways.
  */
 export function bindOrbitPointer(
   el: HTMLElement,
@@ -228,24 +246,25 @@ export function bindOrbitPointer(
   opts?: {
     yawOnly?: boolean;
     pitchLimit?: number;
-    onTap?: (event: PointerEvent) => void;
+    onTap?: (event: { clientX: number; clientY: number }) => void;
   },
 ): () => void {
   const pitchLimit = opts?.pitchLimit ?? 0.7;
-  let pointerId: number | null = null;
+  let activeId: number | null = null;
   let lastX = 0;
   let lastY = 0;
   let startX = 0;
   let startY = 0;
-  let axis: "undecided" | "orbit" | "scroll" = "undecided";
+  let axis: DragAxis = "undecided";
+  let fromTouch = false;
 
-  const onDown = (event: PointerEvent) => {
-    if (event.button !== 0 && event.pointerType === "mouse") return;
-    pointerId = event.pointerId;
-    lastX = event.clientX;
-    lastY = event.clientY;
-    startX = event.clientX;
-    startY = event.clientY;
+  const begin = (id: number, x: number, y: number, touch: boolean) => {
+    activeId = id;
+    fromTouch = touch;
+    lastX = x;
+    lastY = y;
+    startX = x;
+    startY = y;
     axis = "undecided";
     state.dragging = true;
     state.moved = false;
@@ -253,72 +272,124 @@ export function bindOrbitPointer(
     state.velPitch = 0;
   };
 
-  const onMove = (event: PointerEvent) => {
-    if (pointerId !== event.pointerId || !state.dragging) return;
-    const dx = event.clientX - lastX;
-    const dy = event.clientY - lastY;
-    const totalX = event.clientX - startX;
-    const totalY = event.clientY - startY;
-
-    if (axis === "undecided") {
-      if (Math.abs(totalX) < 8 && Math.abs(totalY) < 8) return;
-      if (Math.abs(totalY) > Math.abs(totalX) * 1.15) {
-        axis = "scroll";
-        state.dragging = false;
-        pointerId = null;
-        return;
-      }
-      axis = "orbit";
-      try {
-        el.setPointerCapture(event.pointerId);
-      } catch {
-        /* capture is optional */
-      }
-    }
-
-    if (axis !== "orbit") return;
-    event.preventDefault();
+  const applyDelta = (dx: number, dy: number) => {
     state.moved = true;
-    state.yaw += dx * 0.008;
-    state.velYaw = dx * 0.008;
+    state.yaw += dx * 0.01;
+    state.velYaw = dx * 0.01;
     if (!opts?.yawOnly) {
       state.pitch = Math.max(
         -pitchLimit,
-        Math.min(pitchLimit, state.pitch + dy * 0.006),
+        Math.min(pitchLimit, state.pitch + dy * 0.008),
       );
-      state.velPitch = dy * 0.006;
+      state.velPitch = dy * 0.008;
     }
-    lastX = event.clientX;
-    lastY = event.clientY;
   };
 
-  const onUp = (event: PointerEvent) => {
-    if (pointerId !== event.pointerId) return;
+  const move = (id: number, x: number, y: number, prevent: () => void) => {
+    if (activeId !== id || !state.dragging) return;
+    const dx = x - lastX;
+    const dy = y - lastY;
+    if (axis === "undecided") {
+      axis = classifyDragAxis(x - startX, y - startY);
+      if (axis === "scroll") {
+        state.dragging = false;
+        activeId = null;
+        return;
+      }
+      if (axis === "undecided") return;
+    }
+    if (axis !== "orbit") return;
+    prevent();
+    applyDelta(dx, dy);
+    lastX = x;
+    lastY = y;
+  };
+
+  const end = (id: number, x: number, y: number) => {
+    if (activeId !== id) return;
     const wasTap =
       !state.moved &&
-      Math.abs(event.clientX - startX) < 8 &&
-      Math.abs(event.clientY - startY) < 8;
+      Math.abs(x - startX) < 10 &&
+      Math.abs(y - startY) < 10;
     state.dragging = false;
-    pointerId = null;
+    activeId = null;
     axis = "undecided";
+    fromTouch = false;
+    if (wasTap) opts?.onTap?.({ clientX: x, clientY: y });
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === "touch") return;
+    if (event.button !== 0) return;
+    begin(event.pointerId, event.clientX, event.clientY, false);
+    try {
+      el.setPointerCapture(event.pointerId);
+    } catch {
+      /* capture is optional */
+    }
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || fromTouch) return;
+    move(event.pointerId, event.clientX, event.clientY, () => {
+      event.preventDefault();
+    });
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || fromTouch) return;
+    end(event.pointerId, event.clientX, event.clientY);
     try {
       el.releasePointerCapture(event.pointerId);
     } catch {
       /* already released */
     }
-    if (wasTap) opts?.onTap?.(event);
   };
 
-  el.addEventListener("pointerdown", onDown);
-  el.addEventListener("pointermove", onMove);
-  el.addEventListener("pointerup", onUp);
-  el.addEventListener("pointercancel", onUp);
+  const onTouchStart = (event: TouchEvent) => {
+    if (event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    begin(touch.identifier, touch.clientX, touch.clientY, true);
+  };
+
+  const onTouchMove = (event: TouchEvent) => {
+    if (!fromTouch) return;
+    const touch = [...event.touches].find((item) => item.identifier === activeId);
+    if (!touch) return;
+    move(touch.identifier, touch.clientX, touch.clientY, () => {
+      if (event.cancelable) event.preventDefault();
+    });
+  };
+
+  const onTouchEnd = (event: TouchEvent) => {
+    if (!fromTouch || activeId == null) return;
+    const touch = [...event.changedTouches].find(
+      (item) => item.identifier === activeId,
+    );
+    if (!touch) return;
+    end(touch.identifier, touch.clientX, touch.clientY);
+  };
+
+  el.style.touchAction = "pan-y";
+  el.addEventListener("pointerdown", onPointerDown);
+  el.addEventListener("pointermove", onPointerMove);
+  el.addEventListener("pointerup", onPointerUp);
+  el.addEventListener("pointercancel", onPointerUp);
+  el.addEventListener("touchstart", onTouchStart, { passive: true });
+  el.addEventListener("touchmove", onTouchMove, { passive: false });
+  el.addEventListener("touchend", onTouchEnd);
+  el.addEventListener("touchcancel", onTouchEnd);
 
   return () => {
-    el.removeEventListener("pointerdown", onDown);
-    el.removeEventListener("pointermove", onMove);
-    el.removeEventListener("pointerup", onUp);
-    el.removeEventListener("pointercancel", onUp);
+    el.removeEventListener("pointerdown", onPointerDown);
+    el.removeEventListener("pointermove", onPointerMove);
+    el.removeEventListener("pointerup", onPointerUp);
+    el.removeEventListener("pointercancel", onPointerUp);
+    el.removeEventListener("touchstart", onTouchStart);
+    el.removeEventListener("touchmove", onTouchMove);
+    el.removeEventListener("touchend", onTouchEnd);
+    el.removeEventListener("touchcancel", onTouchEnd);
   };
 }
 
