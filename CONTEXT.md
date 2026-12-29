@@ -164,30 +164,41 @@ Defaults: metric, both food and gym, moderate activity, 3 training days, fixed t
 
 ## 10. Design system (white and black)
 
-Apple-website-inspired minimal UI with a Liquid Glass treatment. Softly lit monochrome canvas, black ink, generous whitespace. Layered charcoal-to-silver gradients and drifting blobs sit behind translucent glass surfaces so the glass can refract.
+Apple-style monochrome. **Glass is a layer, not a texture:** content sits on plain white cards, and only things that float above content are glass.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `paper` | `#C5C5CB` | App background |
-| `card` | `#F4F4F6` | Cards, inputs |
-| `fill` | `#E8E8EC` | Secondary surface |
-| `ink` | `#1D1D1F` | Text, primary buttons, active tab |
-| `muted` | `#2F2F34` | Secondary text |
-| `line` | `#C8C8CE` | Hairline borders |
-| `tomato` | `#FF3B30` | Destructive actions and errors only |
+| `paper` | `#F5F5F7` | Page background |
+| `card` | `#FFFFFF` | Cards, and controls that sit on the page |
+| `fill` | `#F0F0F3` | Controls and insets that sit on a card |
+| `ink` | `#0B0B0C` | Text, primary buttons, selected choices |
+| `muted` | `#66666B` | Secondary text |
+| `line` | `#E4E4E9` | Dividers inside cards |
+| `tomato` | `#D70015` | Destructive actions, errors, over target |
 
-Fonts: `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif`. Tight headings. Tabular numerals for calories, macros, and weights.
+Classes (in `globals.css`):
+
+- `.surface` is a content card. Never blur it, never add a border or shadow.
+- `.btn-quiet`, `.field`, `.surface-inset` are white on the page and grey on a card automatically.
+- `.liquid` is the glass. Use it only for the tab bar, rest timer, install hint and sheets. It sets `position: relative`, so put `fixed` on a wrapper.
+- Selected choice = `bg-ink text-card`. Two to five short options = `<Segmented>`.
+
+Motion:
+
+- Springs come from `--spring` (small overshoot) and `--spring-soft` (no visible overshoot). Do not add new cubic-beziers.
+- `.stagger` for a page's first paint, `.push-in` for drilling in, `.rise` for new items, `.pop` for confirmations. Use one per element.
+- Numbers that change use `<CountUp>`. Meters and the ring animate by CSS.
+- Press feedback is global: 0.955 scale, fast down, springy up.
+- Everything must respect `prefers-reduced-motion` and `prefers-reduced-transparency`.
+
+Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipped second copy of the row scaled around its centre, so it works on iPhone. It can be tapped or dragged. True edge refraction (`Refraction.tsx`) is Chromium only, because Safari does not support SVG filters in `backdrop-filter`.
 
 Rules:
 
-- No rotated cards, handwritten fonts, kraft, sticky-note yellow, or paper grid.
+- One title per screen. No small caps label above it repeating the tab name.
 - Never use acid green anywhere.
-- Primary buttons are black pills with white text. Secondary buttons and pills are glass: translucent white, hairline border, no extra blur when they sit on a glass card.
-- Cards, dialogs, sheets, toasts, the login/onboarding form, and the sticky header use `.glass` / `.glass-strong` (`backdrop-filter: blur(28px) saturate(190%)` with the `-webkit-` prefix, plus Chromium SVG refraction). Fallback to a solid light surface when `backdrop-filter` is missing or `prefers-reduced-transparency` is set.
-- Touch targets at least 44 px. Text contrast at least 4.5:1.
-- Bottom nav: Liquid Glass bar, Today, Food, Train, Me.
-- A cheap CSS sheen follows pointer and scroll via custom properties, and stays still when `prefers-reduced-motion` is set.
-- Motion is light CSS only and must respect `prefers-reduced-motion`.
+- Fonts: the system stack (SF Pro on Apple devices). Tabular numerals for calories, macros and weights.
+- Touch targets at least 44 px. Text contrast at least 4.5:1. Inputs at 16 px so iPhone does not zoom.
 - Three.js canvases live on `/login`, `/onboarding`, `/today`, and `/train`. Lazy-load them with `ssr: false`, cap pixel ratio at 2, pause when hidden or off-screen, dispose on unmount, and keep a static SVG fallback when WebGL is missing. Reduced motion turns off auto-rotation and keeps drag/tap.
 
 ## 11. Brand
