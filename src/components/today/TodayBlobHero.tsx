@@ -50,7 +50,7 @@ export function TodayBlobHero({
   }, [mood.goalsHit]);
 
   return (
-    <div className="glass rounded-2xl p-5">
+    <div className="glass rounded-2xl p-4 sm:p-5">
       <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
         Daily blob
       </p>
@@ -60,6 +60,7 @@ export function TodayBlobHero({
           fullness={mood.fullness}
           celebrate={celebrate}
           mode="today"
+          className="relative h-32 w-full sm:h-52"
         />
         <dl className="grid grid-cols-3 gap-2 sm:grid-cols-1">
           <Stat

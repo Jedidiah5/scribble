@@ -124,7 +124,7 @@ export function TodayDashboard() {
         <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
           Today
         </p>
-        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">
+        <h1 className="mt-1 font-sans text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           Hey {data.name}
         </h1>
         <p className="mt-1 font-sans text-sm text-muted">
@@ -153,11 +153,11 @@ export function TodayDashboard() {
         </p>
       ) : null}
 
-      <div className="glass rounded-2xl p-5">
+      <div className="glass rounded-2xl p-4 sm:p-5">
         <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
           Calories left
         </p>
-        <p className="mt-1 font-sans text-5xl font-semibold tracking-tight tabular-nums text-ink">{burn.leftKcal}</p>
+        <p className="mt-1 font-sans text-4xl font-semibold tracking-tight tabular-nums text-ink sm:text-5xl">{burn.leftKcal}</p>
         <p className="mt-2 font-sans text-sm text-muted">
           In {burn.inKcal} · allowance {burn.allowanceKcal}
           {burn.earnedKcal > 0 ? ` (+${burn.earnedKcal} earned)` : ""}
