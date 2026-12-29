@@ -29,7 +29,12 @@ export function ExercisePickerRow({
         className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
       >
         {demo ? (
-          <ExerciseDemoThumb clipId={demo.clipId} shares={shares} sex={sex} />
+          <ExerciseDemoThumb
+            key={`${sex}:${demo.clipId}`}
+            clipId={demo.clipId}
+            shares={shares}
+            sex={sex}
+          />
         ) : (
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-fill font-sans text-[10px] text-muted">
             Lift

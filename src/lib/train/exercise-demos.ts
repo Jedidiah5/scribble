@@ -1,7 +1,12 @@
 /** Scribble library names mapped to TalktoFit clip ids (MIT). */
 
+import type { FigureSex } from "./figure-sex";
+
 export const TALKTOFIT_DATA_BASE =
   "https://cdn.jsdelivr.net/gh/cihataykas/talktofit-3d-exercises@v2.2.4/data";
+
+/** Seeded lifts with no TalktoFit clip. Keep this list explicit for the coverage test. */
+export const NO_DEMO_EXERCISES = ["Ab Wheel Rollout"] as const;
 
 export type DemoMuscle = { name: string; share: number };
 
@@ -243,11 +248,34 @@ const DEMOS: Record<string, ExerciseDemoInfo> = {
   },
 };
 
+export function normalizeExerciseName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+const DEMOS_BY_NORMALIZED_NAME = new Map(
+  Object.entries(DEMOS).map(([name, demo]) => [normalizeExerciseName(name), demo]),
+);
+
 export function demoForExercise(name: string): ExerciseDemoInfo | null {
-  return DEMOS[name] ?? null;
+  return DEMOS[name] ?? DEMOS_BY_NORMALIZED_NAME.get(normalizeExerciseName(name)) ?? null;
 }
 
 export function mappedDemoCount(): number {
   return Object.keys(DEMOS).length;
+}
+
+export function mappedClipIds(): string[] {
+  return [...new Set(Object.values(DEMOS).map((demo) => demo.clipId))];
+}
+
+export function demoPosterUrl(clipId: string, sex: FigureSex): string {
+  return `/exercise-demos/${sex}/${clipId}.jpg`;
+}
+
+export function isNoDemoExercise(name: string): boolean {
+  const normalized = normalizeExerciseName(name);
+  return NO_DEMO_EXERCISES.some(
+    (item) => normalizeExerciseName(item) === normalized,
+  );
 }
 

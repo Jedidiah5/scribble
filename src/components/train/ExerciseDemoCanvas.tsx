@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { detectWebGL, prefersReducedMotion } from "@/lib/three/runtime";
+import { prefersReducedMotion } from "@/lib/three/runtime";
 import { TALKTOFIT_DATA_BASE } from "@/lib/train/exercise-demos";
 import type { FigureSex } from "@/lib/train/figure-sex";
 
@@ -18,16 +18,27 @@ export function ExerciseDemoCanvas({
   compact?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [webgl] = useState(() => detectWebGL());
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    webgl ? "loading" : "error",
-  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!webgl || !canvas) return;
+    if (!canvas) return;
     let disposed = false;
     let player: { dispose: () => void; pause: () => void } | null = null;
+    let lost = false;
+
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      lost = true;
+      if (!disposed && retry < 1) {
+        setStatus("loading");
+        setRetry((n) => n + 1);
+      } else if (!disposed) {
+        setStatus("error");
+      }
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
 
     void (async () => {
       try {
@@ -63,13 +74,17 @@ export function ExerciseDemoCanvas({
 
     return () => {
       disposed = true;
+      canvas.removeEventListener("webglcontextlost", onLost);
       player?.dispose();
+      if (lost) {
+        /* context restore is handled by remounting via retry */
+      }
     };
-  }, [clipId, sharesKey, sex, webgl, compact]);
+  }, [clipId, sharesKey, sex, compact, retry]);
 
   const frame = compact ? "h-14 w-14" : "h-64 sm:h-72";
 
-  if (!webgl || status === "error") {
+  if (status === "error") {
     return (
       <div
         className={`flex ${compact ? "h-14 w-14" : "h-64"} items-center justify-center rounded-2xl bg-fill px-1 text-center font-sans text-[10px] text-muted`}
@@ -80,8 +95,12 @@ export function ExerciseDemoCanvas({
   }
 
   return (
-    <div className={`relative ${frame} overflow-hidden rounded-2xl bg-fill`}>
+    <div
+      data-scribble-canvas="demo"
+      className={`relative ${frame} overflow-hidden rounded-2xl bg-fill`}
+    >
       <canvas
+        key={retry}
         ref={canvasRef}
         className="block h-full w-full"
         style={{ touchAction: compact ? "pan-y" : "none" }}
