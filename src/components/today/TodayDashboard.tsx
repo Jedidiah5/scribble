@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import { StepsLog } from "@/components/body/StepsLog";
@@ -9,12 +10,26 @@ import {
   type TodaySnapshot,
 } from "@/lib/today/load-day";
 import { MacroBars } from "./MacroBars";
-import { TodayRingsHero } from "./TodayRingsHero";
+import { TodayBlobHero } from "./TodayBlobHero";
 
 export function TodayDashboard() {
   const [data, setData] = useState<TodaySnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const toast =
+    searchParams.get("steps") === "updated"
+      ? "Steps updated from Apple Health"
+      : null;
+
+  useEffect(() => {
+    if (searchParams.get("steps") !== "updated") return;
+    const timer = window.setTimeout(() => {
+      router.replace("/today");
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, [router, searchParams]);
 
   const reload = useCallback(() => {
     startTransition(async () => {
@@ -123,13 +138,24 @@ export function TodayDashboard() {
         </p>
       </header>
 
-      <TodayRingsHero
+      <TodayBlobHero
         kcalEaten={eaten.kcal}
         kcalTarget={dayTargets.kcal}
         proteinEaten={eaten.protein}
         proteinTarget={dayTargets.protein}
         steps={data.steps}
+        stepsSource={data.stepsSource}
+        stepsUpdatedAt={data.stepsUpdatedAt}
       />
+
+      {toast ? (
+        <p
+          role="status"
+          className="rounded-2xl border border-black/[0.08] bg-fill px-3 py-2 font-sans text-sm text-ink"
+        >
+          {toast}
+        </p>
+      ) : null}
 
       <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
         <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">

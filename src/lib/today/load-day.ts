@@ -25,6 +25,8 @@ export type TodaySnapshot = {
   dayTargets: MacroTargets & { isTrainingDay: boolean };
   eaten: { kcal: number; protein: number; carbs: number; fat: number };
   steps: number;
+  stepsSource: string | null;
+  stepsUpdatedAt: string | null;
   workoutKcal: number;
   workoutCount: number;
   burn: DayBurnResult;
@@ -83,7 +85,7 @@ async function loadTodayFromRemote(
         .is("deleted_at", null),
       supabase
         .from("daily_steps")
-        .select("steps")
+        .select("steps, source, updated_at")
         .eq("user_id", userId)
         .eq("date", date)
         .is("deleted_at", null)
@@ -177,6 +179,9 @@ async function loadTodayFromRemote(
       dayTargets,
       eaten,
       steps,
+      stepsSource: stepsRow?.source ?? null,
+      stepsUpdatedAt:
+        stepsRow?.updated_at != null ? String(stepsRow.updated_at) : null,
       workoutKcal,
       workoutCount: finished.length,
       burn,
@@ -259,6 +264,8 @@ async function loadTodayFromLocal(
       dayTargets,
       eaten,
       steps,
+      stepsSource: stepsRow?.source ?? null,
+      stepsUpdatedAt: stepsRow?.updatedAt ?? null,
       workoutKcal,
       workoutCount: finished.length,
       burn,
