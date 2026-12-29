@@ -92,7 +92,44 @@ where id = '<your-auth-user-uuid>';
 
 Workflow: `.github/workflows/weekly-db-backup.yml`.
 
-1. In the GitHub repo → **Settings** → **Secrets** → add `DATABASE_URL`
-   (self-hosted Postgres connection string with SSL if you terminate TLS).
-2. The job runs `pg_dump` weekly and uploads a `.dump` artifact (30-day retention).
-3. You can also run it manually from the Actions tab.
+**Warning:** this repository is public. GitHub Actions artifacts on a public
+repo can be downloaded by any signed-in GitHub user. Never upload a plaintext
+`pg_dump`. The workflow encrypts the dump with [age](https://github.com/FiloSottile/age)
+before it is stored, and it refuses to run `pg_dump` if the public key secret
+is missing.
+
+Add the secrets in this order. Do not add `DATABASE_URL` until the public key
+is already stored.
+
+1. Install age 1.4 or later on a trusted machine (the same major version the
+   workflow pins). Then generate a post-quantum keypair **offline**:
+
+   ```bash
+   age-keygen -o scribble-backup-key.txt
+   ```
+
+   `age-keygen` writes the private key to `scribble-backup-key.txt` and prints
+   a long public key that starts with `age1pq1`. Copy that public key only.
+
+2. Keep `scribble-backup-key.txt` offline (password manager or encrypted USB).
+   Never commit it, never paste it into GitHub, and never add it as a secret.
+   Anyone with this file can decrypt every backup.
+
+3. In the GitHub repo → **Settings** → **Secrets and variables** → **Actions**,
+   add `BACKUP_AGE_PUBLIC_KEY`. Paste only the public key (`age1pq1…`).
+
+4. Then add `DATABASE_URL`: the self-hosted Postgres connection string, with
+   SSL if you terminate TLS.
+
+5. The job runs weekly (Mondays 05:30 UTC). It dumps plain SQL, encrypts it to
+   `scribble-YYYYMMDD.sql.age`, deletes the plaintext file in the same step,
+   and uploads only the `.age` artifact (7-day retention). You can also run it
+   from the Actions tab with **Run workflow**.
+
+6. Decrypt and restore on a trusted machine that has the private key:
+
+   ```bash
+   age -d -i scribble-backup-key.txt scribble-YYYYMMDD.sql.age | psql "$DATABASE_URL"
+   ```
+
+   Use age 1.3 or later so it can read `age1pq1` keys.

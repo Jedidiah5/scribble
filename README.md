@@ -27,6 +27,14 @@ npm run dev
 
 See `CONTEXT.md` for the full product spec and `BUILD_PROMPTS.md` for milestone prompts.
 
+## Weekly database backup
+
+This is a public repository. GitHub Actions artifacts can be downloaded by any
+signed-in GitHub user, so the weekly `pg_dump` is encrypted with age before it
+is uploaded. Setup, key generation, and restore steps are in `docs/SETUP.md`
+section 9. Add `BACKUP_AGE_PUBLIC_KEY` before `DATABASE_URL`. Keep the age
+private key offline.
+
 ## Credits
 
 3D exercise demos and the Train muscle map use Talk to Fit 3D exercises by
