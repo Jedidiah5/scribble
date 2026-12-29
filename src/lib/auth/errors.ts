@@ -79,8 +79,19 @@ export function friendlyAuthError(
     return "New accounts are turned off on the server. Ask Jedidiah to enable sign-ups.";
   }
 
-  if (message.includes("provider is not enabled") || message.includes("unsupported provider")) {
-    return "Google sign-in is not enabled on the server yet.";
+  if (
+    message.includes("provider is not enabled") ||
+    message.includes("unsupported provider") ||
+    message.includes("missing oauth secret") ||
+    message.includes("missing oauth client")
+  ) {
+    if (message.includes("apple")) {
+      return "Apple sign-in isn't switched on yet.";
+    }
+    if (message.includes("google")) {
+      return "Google sign-in isn't switched on yet.";
+    }
+    return "That sign-in isn't switched on yet.";
   }
 
   if (error.message?.trim()) {
