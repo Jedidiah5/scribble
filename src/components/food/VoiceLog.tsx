@@ -223,7 +223,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           type="button"
           onClick={parseAndResolve}
           disabled={pending || !transcript.trim()}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold disabled:opacity-60"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-60"
         >
           Parse
         </button>
@@ -235,7 +235,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
           rows={3}
-          className="rounded-2xl border border-black/[0.08] bg-fill px-3 py-2 font-sans text-ink"
+          className="glass-field rounded-2xl px-3 py-2 font-sans text-ink"
           placeholder="Speak or type here"
         />
       </label>
@@ -245,7 +245,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           {candidates.map((c, i) => (
             <li
               key={`${c.segment.raw}-${i}`}
-              className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+              className="glass-inset rounded-2xl p-3"
             >
               <p className="font-sans text-sm text-muted">“{c.segment.raw}”</p>
               {c.food ? (
@@ -289,7 +289,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
                   step="any"
                   value={c.grams ?? ""}
                   onChange={(e) => updateGrams(i, Number(e.target.value))}
-                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
+                  className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
                 />
               </label>
               {c.portionLabel ? (
@@ -307,7 +307,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           type="button"
           onClick={confirmAll}
           disabled={pending}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
         >
           {pending ? "Saving…" : "Confirm & log"}
         </button>
@@ -318,7 +318,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
       <button
         type="button"
         onClick={onBack}
-        className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+        className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
       >
         Back
       </button>

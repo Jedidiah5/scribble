@@ -196,7 +196,7 @@ export function WorkoutLogger({
           <button
             type="button"
             onClick={() => setPickerOpen(false)}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Back
           </button>
@@ -206,7 +206,7 @@ export function WorkoutLogger({
           value={pickerQuery}
           onChange={(e) => setPickerQuery(e.target.value)}
           placeholder="Search…"
-          className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="glass-field min-h-11 w-full rounded-2xl px-3"
         />
         <ul className="flex flex-col gap-2">
           {pickerRows.length === 0 ? (
@@ -222,7 +222,7 @@ export function WorkoutLogger({
                 type="button"
                 disabled={pending}
                 onClick={() => addExercise(ex.id)}
-                className="flex min-h-11 w-full flex-col items-start rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+                className="flex min-h-11 w-full flex-col items-start glass-inset rounded-2xl px-3 py-2 text-left"
               >
                 <span className="font-sans text-sm font-semibold">{ex.name}</span>
                 <span className="font-sans text-xs text-muted">
@@ -263,7 +263,7 @@ export function WorkoutLogger({
                 aria-pressed={unit === option}
                 onClick={() => toggleUnit(option)}
                 className={`min-h-11 min-w-11 px-3 font-sans text-sm font-semibold ${
-                  unit === option ? "bg-ink text-card" : "bg-card text-ink"
+                  unit === option ? "bg-ink text-card" : "glass-pill text-ink"
                 }`}
               >
                 {option}
@@ -273,7 +273,7 @@ export function WorkoutLogger({
           <button
             type="button"
             onClick={onExit}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Minimize
           </button>
@@ -291,7 +291,7 @@ export function WorkoutLogger({
       {workout.exercises.map((ex) => (
         <div
           key={ex.exerciseId}
-          className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+          className="glass-inset rounded-2xl p-3"
         >
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <button
@@ -364,7 +364,7 @@ export function WorkoutLogger({
                                   : storeWeightKg(Number(e.target.value), unit),
                             })
                           }
-                          className="min-h-11 w-20 rounded-2xl border border-black/[0.08] bg-card px-2"
+                          className="glass-field min-h-11 w-20 rounded-2xl px-2"
                           placeholder={
                             ex.lastWeightKg != null
                               ? String(displayWeight(ex.lastWeightKg, unit))
@@ -387,7 +387,7 @@ export function WorkoutLogger({
                                   : Number(e.target.value),
                             })
                           }
-                          className="min-h-11 w-16 rounded-2xl border border-black/[0.08] bg-card px-2"
+                          className="glass-field min-h-11 w-16 rounded-2xl px-2"
                           placeholder={
                             ex.lastReps != null ? String(ex.lastReps) : "reps"
                           }
@@ -403,7 +403,7 @@ export function WorkoutLogger({
                             type="button"
                             disabled={pending}
                             onClick={() => markDone(ex.exerciseId, set.id)}
-                            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-2 font-sans text-xs font-semibold text-card disabled:opacity-40"
+                            className="min-h-11 rounded-full bg-ink px-2 font-sans text-xs font-semibold text-card disabled:opacity-40"
                           >
                             ✓
                           </button>
@@ -431,7 +431,7 @@ export function WorkoutLogger({
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Add exercise
         </button>
@@ -447,7 +447,7 @@ export function WorkoutLogger({
           type="button"
           disabled={pending}
           onClick={() => setDiscardOpen(true)}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold text-tomato"
+          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold text-tomato"
         >
           Discard workout
         </button>
@@ -483,7 +483,7 @@ export function WorkoutLogger({
             setWorkout((w) => ({ ...w, notes }));
             void saveActiveWorkout({ ...workout, notes });
           }}
-          className="mt-1 w-full rounded-2xl border border-black/[0.08] bg-card px-3 py-2"
+          className="glass-field mt-1 w-full rounded-2xl px-3 py-2"
         />
       </label>
 

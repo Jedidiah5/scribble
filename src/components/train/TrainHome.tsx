@@ -242,7 +242,7 @@ export function TrainHome({
         <button
           type="button"
           onClick={() => setMode("library")}
-          className="min-h-11 w-fit rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 w-fit rounded-full px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
@@ -264,7 +264,7 @@ export function TrainHome({
           <button
             type="button"
             onClick={() => setMode("home")}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Back
           </button>
@@ -278,7 +278,7 @@ export function TrainHome({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Bench, squat, curl…"
-            className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+            className="glass-field min-h-11 w-full rounded-2xl px-3"
             autoComplete="off"
           />
         </label>
@@ -291,7 +291,7 @@ export function TrainHome({
             <button
               type="button"
               onClick={() => setMuscleFilter(null)}
-              className="min-h-11 rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+              className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
             >
               Clear filter
             </button>
@@ -301,7 +301,7 @@ export function TrainHome({
         <button
           type="button"
           onClick={() => setMode("custom")}
-          className="min-h-11 rounded-2xl border border-dashed border-ink bg-card px-3 text-left font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 rounded-2xl border border-dashed border-ink px-3 text-left font-sans text-sm font-semibold"
         >
           + Create custom exercise
         </button>
@@ -318,7 +318,7 @@ export function TrainHome({
                   setDetailBack("library");
                   setMode("detail");
                 }}
-                className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+                className="min-h-11 w-full glass-inset rounded-2xl px-3 py-2 text-left"
               >
                 <p className="font-sans text-sm font-semibold text-ink">{ex.name}</p>
                 <p className="font-sans text-xs text-muted">
@@ -355,14 +355,14 @@ export function TrainHome({
           <button
             type="button"
             onClick={() => setMode("history")}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             History
           </button>
           <button
             type="button"
             onClick={() => setMode("library")}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Library
           </button>
@@ -370,7 +370,7 @@ export function TrainHome({
       </header>
 
       {summary ? (
-        <p className="rounded-2xl border border-black/[0.08] bg-fill px-3 py-2 font-sans text-sm font-semibold">
+        <p className="glass rounded-2xl px-3 py-2 font-sans text-sm font-semibold">
           {summary}
         </p>
       ) : null}
@@ -390,7 +390,7 @@ export function TrainHome({
           type="button"
           disabled={pending}
           onClick={beginEmpty}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
         >
           Start empty workout
         </button>
@@ -408,14 +408,14 @@ export function TrainHome({
                 }
               });
             }}
-            className="min-h-11 rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold text-ink"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold text-ink"
           >
             Resume session
           </button>
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-black/[0.08] bg-fill p-4 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+      <div className="glass rounded-2xl p-4">
         <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Routines</h2>
         <p className="mt-1 font-sans text-sm text-muted">
           Install starter PPL, then start a day from the list.
@@ -424,7 +424,7 @@ export function TrainHome({
           type="button"
           disabled={pending}
           onClick={addPpl}
-          className="mt-3 min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold disabled:opacity-40"
+          className="mt-3 glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-40"
         >
           {pending ? "Working…" : "Install starter PPL"}
         </button>
@@ -439,7 +439,7 @@ export function TrainHome({
           {routines.map((routine) => (
             <li
               key={routine.id}
-              className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+              className="glass rounded-2xl p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h3 className="font-sans text-2xl font-semibold tracking-tight text-ink">
@@ -449,7 +449,7 @@ export function TrainHome({
                   type="button"
                   disabled={pending}
                   onClick={() => beginRoutine(routine)}
-                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card disabled:opacity-40"
+                  className="min-h-11 rounded-full bg-ink px-3 font-sans text-xs font-semibold text-card disabled:opacity-40"
                 >
                   Start
                 </button>

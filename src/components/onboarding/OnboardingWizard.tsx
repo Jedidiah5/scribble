@@ -54,7 +54,7 @@ function NumberField({
           max={max}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="glass-field min-h-11 w-full rounded-2xl px-3"
         />
         {suffix ? (
           <span className="shrink-0 font-sans text-sm text-muted">{suffix}</span>
@@ -192,7 +192,7 @@ export function OnboardingWizard() {
             id="displayName"
             value={draft.displayName ?? ""}
             onChange={(e) => patch({ displayName: e.target.value })}
-            className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+            className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
             autoComplete="nickname"
           />
         </label>
@@ -299,7 +299,7 @@ export function OnboardingWizard() {
             type="date"
             value={draft.birthDate ?? ""}
             onChange={(e) => patch({ birthDate: e.target.value })}
-            className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+            className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
           />
         </label>
         {imperial ? (
@@ -470,7 +470,7 @@ function TargetField({
   suffix: string;
 }) {
   return (
-    <label className="block rounded-2xl border border-black/[0.08] bg-card p-3">
+    <label className="glass-inset block rounded-2xl p-3">
       <span className="flex items-baseline justify-between gap-2">
         <span className="font-sans text-xl font-semibold tracking-tight">{label}</span>
         <span className="font-sans text-xs text-muted">{suffix}</span>
@@ -480,7 +480,7 @@ function TargetField({
         inputMode="numeric"
         value={Number.isFinite(value) ? value : ""}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-2xl font-semibold tracking-tight"
+        className="glass-field mt-2 min-h-11 w-full rounded-2xl px-3 font-sans text-2xl font-semibold tracking-tight"
       />
       <span className="mt-2 block font-sans text-sm text-muted">{why}</span>
     </label>

@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import { GlassSheet } from "./GlassSheet";
+
 type Props = {
   open: boolean;
   title: string;
@@ -42,18 +44,18 @@ export function PaperDialog({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="scribble-fade fixed inset-0 z-[80] flex items-end justify-center bg-black/30 p-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:pb-4">
+    <div className="scribble-fade fixed inset-0 z-[80] flex items-end justify-center bg-black/35 p-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:items-center sm:pb-4">
       <button
         type="button"
         aria-label="Close dialog"
         className="absolute inset-0 cursor-default"
         onClick={onCancel}
       />
-      <div
+      <GlassSheet
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="scribble-sheet relative z-10 w-full max-w-md rounded-3xl border border-black/[0.08] bg-card p-5 shadow-[0_20px_50px_rgba(0,0,0,0.12)]"
+        className="glass-dialog scribble-sheet relative z-10 w-full max-w-md p-5"
       >
         <h2 id={titleId} className="font-sans text-3xl font-semibold tracking-tight text-ink">
           {title}
@@ -64,7 +66,7 @@ export function PaperDialog({
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="min-h-11 flex-1 rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 flex-1 rounded-full px-3 font-sans text-sm font-semibold"
           >
             {cancelLabel}
           </button>
@@ -81,7 +83,7 @@ export function PaperDialog({
             </button>
           ) : null}
         </div>
-      </div>
+      </GlassSheet>
     </div>,
     document.body,
   );

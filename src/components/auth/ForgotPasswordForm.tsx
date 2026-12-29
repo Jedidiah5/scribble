@@ -75,7 +75,7 @@ export function ForgotPasswordForm() {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          className="glass-field min-h-11 rounded-2xl px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
         />
       </label>
 
@@ -93,7 +93,7 @@ export function ForgotPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 rounded-2xl bg-ink px-4 py-2 font-sans text-sm font-semibold text-card disabled:opacity-60"
+        className="min-h-11 rounded-full bg-ink px-4 py-2 font-sans text-sm font-semibold text-card disabled:opacity-60"
       >
         {pending ? "Sending…" : "Email me a reset link"}
       </button>

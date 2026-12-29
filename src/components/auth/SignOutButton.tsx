@@ -36,7 +36,7 @@ export function SignOutButton() {
       type="button"
       onClick={() => void onClick()}
       disabled={pending}
-      className="inline-flex min-h-11 items-center justify-center rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold disabled:opacity-60"
+      className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-60"
     >
       {pending ? "Signing out…" : "Sign out"}
     </button>

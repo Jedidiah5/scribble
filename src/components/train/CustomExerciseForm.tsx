@@ -55,7 +55,7 @@ export function CustomExerciseForm({ onSaved, onCancel }: Props) {
           id="ex-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
         />
       </label>
 
@@ -65,7 +65,7 @@ export function CustomExerciseForm({ onSaved, onCancel }: Props) {
           id="ex-muscle"
           value={muscle}
           onChange={(e) => setMuscle(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
         >
           <option value="">—</option>
           {MUSCLE_GROUPS.map((g) => (
@@ -82,7 +82,7 @@ export function CustomExerciseForm({ onSaved, onCancel }: Props) {
           id="ex-equip"
           value={equipment}
           onChange={(e) => setEquipment(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
         >
           <option value="">—</option>
           {EQUIPMENT.map((g) => (
@@ -101,7 +101,7 @@ export function CustomExerciseForm({ onSaved, onCancel }: Props) {
           onChange={(e) =>
             setType(e.target.value as (typeof EXERCISE_TYPES)[number])
           }
-          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
+          className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
         >
           {EXERCISE_TYPES.map((g) => (
             <option key={g} value={g}>
@@ -117,7 +117,7 @@ export function CustomExerciseForm({ onSaved, onCancel }: Props) {
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+          className="glass-pill min-h-11 flex-1 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Cancel
         </button>
@@ -125,7 +125,7 @@ export function CustomExerciseForm({ onSaved, onCancel }: Props) {
           type="button"
           onClick={submit}
           disabled={pending}
-          className="min-h-11 flex-[1.4] rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="min-h-11 flex-[1.4] rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
         >
           {pending ? "Saving…" : "Save"}
         </button>

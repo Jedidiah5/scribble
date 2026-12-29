@@ -99,21 +99,21 @@ export function InstallPrompt() {
   if (deferred) {
     return (
       <div className="fixed inset-x-0 bottom-20 z-40 mx-auto w-full max-w-lg px-4">
-        <div className="flex items-center gap-3 rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+        <div className="glass-strong flex items-center gap-3 rounded-2xl p-3">
           <p className="flex-1 font-sans text-sm text-ink">
             Install Scribble on your home screen.
           </p>
           <button
             type="button"
             onClick={() => void install()}
-            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card"
+            className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card"
           >
             Install
           </button>
           <button
             type="button"
             onClick={dismiss}
-            className="min-h-11 min-w-11 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold"
+            className="glass-pill min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold"
             aria-label="Dismiss install prompt"
           >
             ×
@@ -126,7 +126,7 @@ export function InstallPrompt() {
   if (ios) {
     return (
       <div className="fixed inset-x-0 bottom-20 z-40 mx-auto w-full max-w-lg px-4">
-        <div className="rounded-2xl border border-black/[0.08] bg-fill p-3 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+        <div className="glass-strong rounded-2xl p-3">
           <div className="flex items-start gap-2">
             <p className="flex-1 font-sans text-base text-ink">
               On iPhone: tap Share, then{" "}
@@ -135,7 +135,7 @@ export function InstallPrompt() {
             <button
               type="button"
               onClick={dismiss}
-              className="min-h-11 min-w-11 rounded-2xl border border-black/[0.08] bg-card px-2 font-sans text-xs font-semibold"
+              className="glass-pill min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold"
               aria-label="Dismiss install hint"
             >
               ×

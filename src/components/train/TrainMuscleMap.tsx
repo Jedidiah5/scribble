@@ -42,7 +42,7 @@ export function TrainMuscleMap({
   const selectedStat = selected ? summary[selected] : null;
 
   return (
-    <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+    <div className="glass rounded-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
@@ -59,7 +59,7 @@ export function TrainMuscleMap({
             className={`min-h-11 rounded-full px-4 font-sans text-sm font-semibold ${
               facing === "front"
                 ? "bg-ink text-card"
-                : "border border-black/[0.08] bg-card text-ink"
+                : "glass-pill text-ink"
             }`}
           >
             Front
@@ -70,7 +70,7 @@ export function TrainMuscleMap({
             className={`min-h-11 rounded-full px-4 font-sans text-sm font-semibold ${
               facing === "back"
                 ? "bg-ink text-card"
-                : "border border-black/[0.08] bg-card text-ink"
+                : "glass-pill text-ink"
             }`}
           >
             Back
@@ -100,7 +100,7 @@ export function TrainMuscleMap({
           <button
             type="button"
             onClick={() => onSelect(null)}
-            className="min-h-11 rounded-full border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Clear filter
           </button>

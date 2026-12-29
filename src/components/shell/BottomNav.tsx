@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.08] bg-white/72 backdrop-blur-[18px]"
+      className="glass-bar fixed inset-x-0 bottom-0 z-40"
     >
       <ul className="mx-auto flex max-w-lg items-stretch">
         {tabs.map((tab) => {
