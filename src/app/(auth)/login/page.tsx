@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { oauthProviderSchema } from "@/lib/auth/oauth";
 
@@ -30,6 +31,19 @@ async function LoginContent({
       ) : null}
 
       <LoginForm />
+
+      <p className="text-center font-sans text-xs text-muted">
+        <Link
+          href="/privacy"
+          className="inline-flex min-h-11 items-center px-1"
+        >
+          Privacy
+        </Link>
+        <span aria-hidden="true"> · </span>
+        <Link href="/terms" className="inline-flex min-h-11 items-center px-1">
+          Terms
+        </Link>
+      </p>
     </section>
   );
 }
