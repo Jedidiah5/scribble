@@ -15,6 +15,7 @@ import {
   type BodyMeasurement,
   type MeasurementKind,
 } from "@/lib/body/types";
+import { Segmented } from "@/components/ui/Segmented";
 import { Sparkline } from "@/components/train/Sparkline";
 
 function todayISO() {
@@ -40,6 +41,11 @@ function toStored(kind: MeasurementKind, display: number, imperial: boolean) {
 function formatNum(n: number) {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
+
+const KIND_OPTIONS = MEASUREMENT_KINDS.map((id) => ({
+  id,
+  label: id === "body_fat" ? "Fat %" : KIND_META[id].label,
+}));
 
 export function BodyMeasurements({ units }: { units: string }) {
   const imperial = units === "imperial";
@@ -130,54 +136,41 @@ export function BodyMeasurements({ units }: { units: string }) {
   const recent = [...kindRows].reverse().slice(0, 12);
 
   return (
-    <section className="flex flex-col gap-4">
-      <header>
-        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Body</h2>
-        <p className="mt-1 font-sans text-sm text-muted">
-          Log weight and measurements. Weight shows a 7-day average.
-        </p>
-      </header>
-
-      {weightAvg7d != null ? (
-        <div className="glass rounded-2xl p-4">
-          <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
-            7-day weight avg
-          </p>
-          <p className="mt-1 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
-            {formatNum(displayValue("weight", weightAvg7d, imperial))}
-            <span className="ml-1 font-sans text-base text-muted">
+    <section className="surface p-5">
+      <div className="flex items-end justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight text-ink">Body</h2>
+        {weightAvg7d != null ? (
+          <p className="text-sm tabular-nums text-muted">
+            7-day average{" "}
+            <span className="font-semibold text-ink">
+              {formatNum(displayValue("weight", weightAvg7d, imperial))}{" "}
               {imperial ? "lb" : "kg"}
             </span>
           </p>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
-      <div className="glass rounded-2xl p-4">
-        <div className="flex flex-wrap gap-2">
-          {MEASUREMENT_KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setKind(k)}
-              className={`min-h-11 rounded-2xl border px-3 font-sans text-sm font-semibold ${
-                kind === k
-                  ? "border-ink bg-ink text-card"
-                  : "glass-pill text-ink"
-              }`}
-            >
-              {KIND_META[k].label}
-            </button>
-          ))}
-        </div>
+      <Segmented
+        label="Measurement"
+        options={KIND_OPTIONS}
+        value={kind}
+        onChange={setKind}
+        onCard
+        className="mt-4"
+      />
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4">
+        <Sparkline values={chartValues} labels={chartLabels} />
+      </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1 font-sans text-sm text-muted">
             Date
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
+              className="field min-h-12 w-full min-w-0 rounded-2xl px-4"
             />
           </label>
           <label className="flex flex-col gap-1 font-sans text-sm text-muted">
@@ -189,7 +182,7 @@ export function BodyMeasurements({ units }: { units: string }) {
               min={0}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
+              className="field min-h-12 w-full min-w-0 rounded-2xl px-4"
               placeholder={`e.g. ${kind === "weight" ? (imperial ? "176" : "80") : "…"}`}
             />
           </label>
@@ -199,27 +192,19 @@ export function BodyMeasurements({ units }: { units: string }) {
           type="button"
           onClick={onSave}
           disabled={pending}
-          className="mt-4 min-h-11 w-full rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="mt-4 min-h-12 w-full rounded-full bg-ink px-3 text-[15px] font-semibold text-card disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save"}
         </button>
-      </div>
 
-      {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
-
-      <div className="glass rounded-2xl p-4">
-        <h3 className="font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">{meta.label} trend</h3>
-        <div className="mt-3">
-          <Sparkline values={chartValues} labels={chartLabels} />
-        </div>
-      </div>
+      {error ? <p className="mt-3 text-sm text-tomato">{error}</p> : null}
 
       {recent.length > 0 ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="mt-3 divide-y divide-line">
           {recent.map((r) => (
             <li
               key={r.id}
-              className="flex min-h-11 items-center justify-between gap-2 glass-inset rounded-2xl px-3 py-2"
+              className="flex min-h-12 items-center justify-between gap-2 tabular-nums"
             >
               <span className="font-sans text-sm text-ink">
                 {r.date} · {formatNum(displayValue(kind, r.value, imperial))}{" "}
@@ -229,7 +214,7 @@ export function BodyMeasurements({ units }: { units: string }) {
                 type="button"
                 onClick={() => onDelete(r.id)}
                 disabled={pending}
-                className="glass-pill min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold text-muted"
+                className="-mr-2 min-h-11 px-2 text-sm font-medium text-muted"
                 aria-label={`Delete ${r.date} ${meta.label}`}
               >
                 Delete
@@ -237,9 +222,7 @@ export function BodyMeasurements({ units }: { units: string }) {
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="font-sans text-base text-muted">No entries yet for this kind.</p>
-      )}
+      ) : null}
     </section>
   );
 }

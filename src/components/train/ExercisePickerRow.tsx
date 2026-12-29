@@ -22,7 +22,7 @@ export function ExercisePickerRow({
   const shares = demo?.muscles.map((muscle) => muscle.share) ?? [];
 
   return (
-    <div className="glass-inset flex min-h-14 items-center gap-2 rounded-2xl px-2 py-2">
+    <div className="surface-inset flex min-h-14 items-center gap-2 rounded-2xl px-2 py-2">
       <button
         type="button"
         onClick={onOpen}
@@ -53,7 +53,7 @@ export function ExercisePickerRow({
         type="button"
         onClick={onOpen}
         aria-label={`View ${exercise.name} demo`}
-        className="glass-pill min-h-11 min-w-11 rounded-full px-3 font-sans text-sm font-semibold"
+        className="btn-quiet min-h-11 min-w-11 rounded-full px-3 font-sans text-sm font-semibold"
       >
         Info
       </button>

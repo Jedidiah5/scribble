@@ -9,13 +9,15 @@ import {
   loadTodaySnapshot,
   type TodaySnapshot,
 } from "@/lib/today/load-day";
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { PageTitle } from "@/components/ui/PageTitle";
 import { MacroBars } from "./MacroBars";
 import { TodayBlobHero } from "./TodayBlobHero";
 
 export function TodayDashboard() {
   const [data, setData] = useState<TodaySnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const searchParams = useSearchParams();
   const router = useRouter();
   const toast =
@@ -59,8 +61,17 @@ export function TodayDashboard() {
     };
   }, []);
 
+  // Coming back to the app refreshes the day, so there is no Refresh button.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reload]);
+
   if (!data && !error) {
-    return <p className="font-sans text-sm text-muted">Loading today…</p>;
+    return <PageSkeleton label="Loading today" />;
   }
 
   if (error && !data) {
@@ -72,24 +83,21 @@ export function TodayDashboard() {
   const { burn, dayTargets, eaten, nudge } = data;
   const foodFirst = data.useFor !== "gym";
 
+  const caption =
+    data.targetMode === "dynamic"
+      ? burn.earnedKcal > 0
+        ? `Includes ${burn.earnedKcal} earned back from activity`
+        : `Activity earns back ${data.eatBackPct}%`
+      : "Training is already counted";
+
   const foodBlock = (
-    <div
-      key="food"
-      className="glass rounded-2xl p-5"
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Food</h2>
-        <Link
-          href="/food"
-          className="min-h-11 inline-flex items-center font-sans text-sm font-semibold text-ink underline"
-        >
-          Diary
-        </Link>
-      </div>
-      <p className="mt-1 font-sans text-sm text-muted">
-        {Math.round(eaten.kcal)} kcal logged
-        {dayTargets.isTrainingDay ? " · training-day carbs" : ""}
-      </p>
+    <div key="food" className="surface p-5">
+      <SectionHead
+        title="Macros"
+        href="/food"
+        link="Diary"
+        detail={dayTargets.isTrainingDay ? "Training-day carbs" : undefined}
+      />
       <div className="mt-4">
         <MacroBars eaten={eaten} targets={dayTargets} />
       </div>
@@ -97,44 +105,46 @@ export function TodayDashboard() {
   );
 
   const trainBlock = (
-    <div
-      key="train"
-      className="glass rounded-2xl p-5"
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Train</h2>
-        <Link
-          href="/train"
-          className="min-h-11 inline-flex items-center font-sans text-sm font-semibold text-ink underline"
-        >
-          Log
-        </Link>
-      </div>
-      <p className="mt-2 font-sans text-sm text-muted">
-        {data.workoutCount > 0
-          ? `${data.workoutCount} session${data.workoutCount === 1 ? "" : "s"} · est. ${burn.workoutKcalEst} kcal burned`
-          : "No session finished today. Burn figures are estimates."}
-      </p>
+    <div key="train" className="surface p-5">
+      <SectionHead title="Activity" href="/train" link="Train" />
+      <dl className="mt-3 divide-y divide-line text-[15px]">
+        <Row
+          label={
+            data.workoutCount > 0
+              ? `${data.workoutCount} workout${data.workoutCount === 1 ? "" : "s"}`
+              : "No workout yet"
+          }
+          kcal={burn.workoutKcalEst}
+        />
+        <Row label="Steps" kcal={burn.stepsKcalEst} />
+        <Row label="Total burned, estimated" kcal={burn.outKcalEst} strong />
+      </dl>
     </div>
   );
 
   return (
-    <section className="flex flex-1 flex-col gap-4">
-      <header>
-        <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
-          Today
+    <section className="stagger flex flex-1 flex-col gap-4">
+      <PageTitle detail={`Hey ${data.name}`}>
+        {new Date(`${data.date}T12:00:00`).toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "numeric",
+          month: "short",
+        })}
+      </PageTitle>
+
+      {toast ? (
+        <p
+          role="status"
+          className="rounded-full bg-ink px-5 py-3 text-center text-sm font-semibold text-card"
+        >
+          {toast}
         </p>
-        <h1 className="mt-1 font-sans text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-          Hey {data.name}
-        </h1>
-        <p className="mt-1 font-sans text-sm text-muted">
-          {data.targetMode === "dynamic"
-            ? `Dynamic — earn ${data.eatBackPct}% of estimated burn back.`
-            : "Fixed — training is already in your allowance."}
-        </p>
-      </header>
+      ) : null}
 
       <TodayBlobHero
+        kcalLeft={burn.leftKcal}
+        kcalAllowance={burn.allowanceKcal}
+        caption={caption}
         kcalEaten={eaten.kcal}
         kcalTarget={dayTargets.kcal}
         proteinEaten={eaten.protein}
@@ -144,55 +154,23 @@ export function TodayDashboard() {
         stepsUpdatedAt={data.stepsUpdatedAt}
       />
 
-      {toast ? (
-        <p
-          role="status"
-          className="glass-strong rounded-2xl px-3 py-2 font-sans text-sm text-ink"
-        >
-          {toast}
-        </p>
-      ) : null}
-
-      <div className="glass rounded-2xl p-4 sm:p-5">
-        <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
-          Calories left
-        </p>
-        <p className="mt-1 font-sans text-4xl font-semibold tracking-tight tabular-nums text-ink sm:text-5xl">{burn.leftKcal}</p>
-        <p className="mt-2 font-sans text-sm text-muted">
-          In {burn.inKcal} · allowance {burn.allowanceKcal}
-          {burn.earnedKcal > 0 ? ` (+${burn.earnedKcal} earned)` : ""}
-        </p>
-        <p className="mt-1 font-sans text-xs text-muted">
-          Out est. {burn.outKcalEst}
-          {burn.stepsKcalEst > 0 || burn.workoutKcalEst > 0
-            ? ` (steps ${burn.stepsKcalEst} + train ${burn.workoutKcalEst})`
-            : ""}
-          {" · "}
-          {data.targetMode === "fixed"
-            ? "out does not change your target"
-            : "no double counting — only the eat-back % is added"}
-        </p>
-      </div>
-
       <div className="grid grid-cols-2 gap-3">
         <Link
           href="/food?log=1"
-          className="inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-3 text-center font-sans text-sm font-semibold text-card"
+          className="inline-flex min-h-14 items-center justify-center rounded-full bg-ink px-3 text-base font-semibold text-card"
         >
-          + Log food
+          Log food
         </Link>
         <Link
           href="/train?start=1"
-          className="glass-pill inline-flex min-h-12 items-center justify-center rounded-full px-3 text-center font-sans text-sm font-semibold text-ink"
+          className="btn-quiet inline-flex min-h-14 items-center justify-center rounded-full px-3 text-base font-semibold"
         >
           Start workout
         </Link>
       </div>
 
       {nudge ? (
-        <div className="glass rounded-2xl p-4">
-          <p className="font-sans text-lg text-ink">{nudge}</p>
-        </div>
+        <p className="px-1 text-[15px] font-medium text-ink">{nudge}</p>
       ) : null}
 
       {foodFirst ? [foodBlock, trainBlock] : [trainBlock, foodBlock]}
@@ -204,16 +182,68 @@ export function TodayDashboard() {
         onSaved={reload}
       />
 
-      <button
-        type="button"
-        onClick={reload}
-        disabled={pending}
-        className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-60"
-      >
-        {pending ? "Refreshing…" : "Refresh"}
-      </button>
-
-      {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+      {error ? <p className="text-sm text-tomato">{error}</p> : null}
     </section>
+  );
+}
+
+function SectionHead({
+  title,
+  detail,
+  href,
+  link,
+}: {
+  title: string;
+  detail?: string;
+  href: string;
+  link: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div>
+        <h2 className="text-xl font-bold tracking-tight text-ink">{title}</h2>
+        {detail ? <p className="text-sm text-muted">{detail}</p> : null}
+      </div>
+      <Link
+        href={href}
+        className="-my-2 -mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-[15px] font-medium text-muted"
+      >
+        {link}
+        <svg
+          viewBox="0 0 8 14"
+          width="7"
+          height="12"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m1.5 1.5 5 5.5-5 5.5" />
+        </svg>
+      </Link>
+    </div>
+  );
+}
+
+function Row({
+  label,
+  kcal,
+  strong = false,
+}: {
+  label: string;
+  kcal: number;
+  strong?: boolean;
+}) {
+  return (
+    <div
+      className={`flex items-baseline justify-between gap-3 py-3 last:pb-0 ${
+        strong ? "font-semibold text-ink" : "text-muted"
+      }`}
+    >
+      <dt>{label}</dt>
+      <dd className="tabular-nums">{Math.round(kcal)} kcal</dd>
+    </div>
   );
 }

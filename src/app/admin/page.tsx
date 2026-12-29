@@ -34,10 +34,10 @@ async function AdminContent() {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col gap-4 px-4 py-6">
       <header>
-        <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
+        <p className="text-sm font-semibold text-muted">
           Admin
         </p>
-        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">Metrics</h1>
+        <h1 className="mt-1 font-sans text-4xl font-bold tracking-tight text-ink">Metrics</h1>
         <p className="mt-1 font-sans text-sm text-muted">
           Totals only — no individual diaries.
         </p>
@@ -68,7 +68,7 @@ async function AdminContent() {
 
       <Link
         href="/today"
-        className="glass-pill inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
+        className="btn-quiet inline-flex min-h-11 items-center justify-center rounded-full px-3 font-sans text-sm font-semibold"
       >
         Back to app
       </Link>
@@ -78,11 +78,11 @@ async function AdminContent() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="glass rounded-2xl p-4">
-      <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
+    <div className="surface p-4">
+      <p className="text-sm font-semibold text-muted">
         {label}
       </p>
-      <p className="mt-1 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">{value}</p>
+      <p className="mt-1 font-sans text-3xl font-bold tracking-tight tabular-nums text-ink">{value}</p>
     </div>
   );
 }

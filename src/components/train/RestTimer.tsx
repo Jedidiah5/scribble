@@ -48,22 +48,21 @@ export function RestTimer({ restEndsAt, onClear }: Props) {
   if (!restEndsAt || left <= 0) return null;
 
   return (
-    <div
-      role="timer"
-      aria-live="polite"
-      className="glass-bar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 px-4 py-3"
-    >
-      <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-        <p className="font-sans text-sm font-semibold text-ink">
-          Rest ·{" "}
-          <span className="font-sans text-2xl font-semibold tracking-tight tabular-nums">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)] z-40 px-5">
+      <div
+        role="timer"
+        className="liquid pop pointer-events-auto mx-auto flex h-14 max-w-[23rem] items-center justify-between rounded-full pl-6 pr-1.5"
+      >
+        <p className="flex items-baseline gap-2.5 text-ink">
+          <span className="text-sm font-semibold">Rest</span>
+          <span className="text-2xl font-bold tracking-tight tabular-nums">
             {formatMmSs(left)}
           </span>
         </p>
         <button
           type="button"
           onClick={onClear}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+          className="min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-card"
         >
           Skip
         </button>

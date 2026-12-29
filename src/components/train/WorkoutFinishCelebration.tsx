@@ -15,11 +15,11 @@ export function WorkoutFinishCelebration({
   onDone: () => void;
 }) {
   return (
-    <section className="flex flex-1 flex-col gap-4">
-      <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
+    <section className="stagger flex flex-1 flex-col gap-4">
+      <p className="text-sm font-semibold text-muted">
         Workout finished
       </p>
-      <h1 className="font-sans text-4xl font-semibold tracking-tight text-ink">
+      <h1 className="font-sans text-4xl font-bold tracking-tight text-ink">
         {isPr ? "New personal record" : "Nice session"}
       </h1>
       <BlobMascot
@@ -34,7 +34,7 @@ export function WorkoutFinishCelebration({
       <button
         type="button"
         onClick={onDone}
-        className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card"
+        className="min-h-14 rounded-full bg-ink px-3 text-base font-semibold text-card"
       >
         Back to Train
       </button>

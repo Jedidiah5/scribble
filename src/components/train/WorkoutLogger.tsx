@@ -1,5 +1,7 @@
 "use client";
 
+import { BackButton } from "@/components/ui/BackButton";
+import { Segmented } from "@/components/ui/Segmented";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import type { ActiveWorkout } from "@/lib/db/dexie";
@@ -50,6 +52,11 @@ type Props = {
     isPr: boolean;
   }) => void;
 };
+
+const UNITS = [
+  { id: "kg", label: "kg" },
+  { id: "lb", label: "lb" },
+] as const;
 
 export function WorkoutLogger({
   initial,
@@ -189,20 +196,14 @@ export function WorkoutLogger({
     return (
       <section className="flex flex-1 flex-col gap-4 pb-24">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPickerOpen(false)}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-          >
-            Back
-          </button>
+          <BackButton onClick={() => setPickerOpen(false)} />
           <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">Add exercise</h1>
         </div>
         <input
           value={pickerQuery}
           onChange={(e) => setPickerQuery(e.target.value)}
           placeholder="Search…"
-          className="glass-field min-h-11 w-full rounded-2xl px-3"
+          className="field min-h-11 w-full rounded-2xl px-3"
         />
         <ul className="flex flex-col gap-2">
           {pickerRows.length === 0 ? (
@@ -231,10 +232,10 @@ export function WorkoutLogger({
     <section className="flex flex-1 flex-col gap-4 pb-28">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
+          <p className="text-sm font-semibold text-muted">
             In progress
           </p>
-          <h1 className="mt-1 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
+          <h1 className="mt-1 font-sans text-3xl font-bold tracking-tight tabular-nums text-ink">
             {workout.routineName ?? "Empty workout"}
           </h1>
           <p className="mt-1 font-sans text-sm text-muted">
@@ -245,26 +246,18 @@ export function WorkoutLogger({
             })}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <div className="flex rounded-2xl border border-black/[0.08]">
-            {(["kg", "lb"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={unit === option}
-                onClick={() => toggleUnit(option)}
-                className={`min-h-11 min-w-11 px-3 font-sans text-sm font-semibold ${
-                  unit === option ? "bg-ink text-card" : "glass-pill text-ink"
-                }`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
+        <div className="flex w-full items-center justify-between gap-2">
+          <Segmented
+            label="Weight unit"
+            options={UNITS}
+            value={unit}
+            onChange={toggleUnit}
+            className="w-32"
+          />
           <button
             type="button"
             onClick={onExit}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Minimize
           </button>
@@ -282,7 +275,7 @@ export function WorkoutLogger({
       {workout.exercises.map((ex) => (
         <div
           key={ex.exerciseId}
-          className="glass-inset rounded-2xl p-3"
+          className="surface rise p-4"
         >
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -298,7 +291,7 @@ export function WorkoutLogger({
                     owner_id: null,
                   })
                 }
-                className="min-h-11 text-left font-sans text-2xl font-semibold tracking-tight text-ink underline-offset-2 hover:underline"
+                className="min-h-11 text-left font-sans text-xl font-bold tracking-tight text-ink underline-offset-2 hover:underline"
               >
                 {ex.name}
               </button>
@@ -314,7 +307,7 @@ export function WorkoutLogger({
                     owner_id: null,
                   })
                 }
-                className="glass-pill min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
+                className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
               >
                 Demo
               </button>
@@ -335,7 +328,7 @@ export function WorkoutLogger({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[20rem] border-collapse text-left">
               <thead>
-                <tr className="font-sans text-xs font-semibold uppercase tracking-wide text-muted">
+                <tr className="font-sans text-[13px] text-muted">
                   <th className="px-1 py-2">Set</th>
                   <th className="px-1 py-2">{unit}</th>
                   <th className="px-1 py-2">Reps</th>
@@ -348,7 +341,7 @@ export function WorkoutLogger({
                   return (
                     <tr
                       key={set.id}
-                      className={done ? "bg-fill" : undefined}
+                      className={done ? "set-done" : undefined}
                     >
                       <td className="px-1 py-1 font-sans text-sm tabular-nums">
                         {set.isWarmup ? "W" : set.setIndex + 1}
@@ -373,7 +366,7 @@ export function WorkoutLogger({
                                   : storeWeightKg(Number(e.target.value), unit),
                             })
                           }
-                          className="glass-field min-h-11 w-20 rounded-2xl px-2"
+                          className="field min-h-11 w-20 rounded-2xl px-2"
                           placeholder={
                             ex.lastWeightKg != null
                               ? String(displayWeight(ex.lastWeightKg, unit))
@@ -396,7 +389,7 @@ export function WorkoutLogger({
                                   : Number(e.target.value),
                             })
                           }
-                          className="glass-field min-h-11 w-16 rounded-2xl px-2"
+                          className="field min-h-11 w-16 rounded-2xl px-2"
                           placeholder={
                             ex.lastReps != null ? String(ex.lastReps) : "reps"
                           }
@@ -404,17 +397,31 @@ export function WorkoutLogger({
                       </td>
                       <td className="px-1 py-1">
                         {done ? (
-                          <span className="font-sans text-xs font-semibold text-ink">
+                          <span className="pop grid size-11 place-items-center text-sm font-semibold text-ink">
                             Done
                           </span>
                         ) : (
                           <button
                             type="button"
                             disabled={pending}
+                            aria-label={`Finish set ${set.setIndex + 1}`}
                             onClick={() => markDone(ex.exerciseId, set.id)}
-                            className="min-h-11 rounded-full bg-ink px-2 font-sans text-xs font-semibold text-card disabled:opacity-40"
+                            className="size-11 rounded-full bg-ink text-card disabled:opacity-40"
                           >
-                            ✓
+                            <svg
+                              viewBox="0 0 16 16"
+                              width="16"
+                              height="16"
+                              aria-hidden="true"
+                              className="mx-auto"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="m3 8.5 3.2 3.2L13 5" />
+                            </svg>
                           </button>
                         )}
                       </td>
@@ -429,9 +436,9 @@ export function WorkoutLogger({
             type="button"
             disabled={pending}
             onClick={() => addSet(ex.exerciseId)}
-            className="mt-2 min-h-11 rounded-2xl border border-dashed border-ink px-3 font-sans text-xs font-semibold"
+            className="mt-2 btn-quiet min-h-11 w-full rounded-full px-3 text-sm font-semibold"
           >
-            + Add set
+            Add set
           </button>
         </div>
       ))}
@@ -440,7 +447,7 @@ export function WorkoutLogger({
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+          className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Add exercise
         </button>
@@ -456,7 +463,7 @@ export function WorkoutLogger({
           type="button"
           disabled={pending}
           onClick={() => setDiscardOpen(true)}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold text-tomato"
+          className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold text-tomato"
         >
           Discard workout
         </button>
@@ -492,7 +499,7 @@ export function WorkoutLogger({
             setWorkout((w) => ({ ...w, notes }));
             void saveActiveWorkout({ ...workout, notes });
           }}
-          className="glass-field mt-1 w-full rounded-2xl px-3 py-2"
+          className="field mt-1 w-full rounded-2xl px-3 py-2"
         />
       </label>
 

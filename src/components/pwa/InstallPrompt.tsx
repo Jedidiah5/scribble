@@ -98,8 +98,8 @@ export function InstallPrompt() {
 
   if (deferred) {
     return (
-      <div className="fixed inset-x-0 bottom-20 z-40 mx-auto w-full max-w-lg px-4">
-        <div className="glass-strong flex items-center gap-3 rounded-2xl p-3">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)] z-30 px-5">
+        <div className="liquid rise pointer-events-auto mx-auto flex max-w-[23rem] items-center gap-3 rounded-[1.75rem] p-2 pl-5">
           <p className="flex-1 font-sans text-sm text-ink">
             Install Scribble on your home screen.
           </p>
@@ -113,7 +113,7 @@ export function InstallPrompt() {
           <button
             type="button"
             onClick={dismiss}
-            className="glass-pill min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold"
+            className="btn-quiet min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold"
             aria-label="Dismiss install prompt"
           >
             ×
@@ -125,17 +125,17 @@ export function InstallPrompt() {
 
   if (ios) {
     return (
-      <div className="fixed inset-x-0 bottom-20 z-40 mx-auto w-full max-w-lg px-4">
-        <div className="glass-strong rounded-2xl p-3">
-          <div className="flex items-start gap-2">
-            <p className="flex-1 font-sans text-base text-ink">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)] z-30 px-5">
+        <div className="liquid rise pointer-events-auto mx-auto max-w-[23rem] rounded-[1.75rem] p-2 pl-5">
+          <div className="flex items-center gap-2">
+            <p className="flex-1 font-sans text-sm text-ink">
               On iPhone: tap Share, then{" "}
               <span className="font-bold">Add to Home Screen</span>.
             </p>
             <button
               type="button"
               onClick={dismiss}
-              className="glass-pill min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold"
+              className="btn-quiet min-h-11 min-w-11 rounded-full px-2 font-sans text-xs font-semibold"
               aria-label="Dismiss install hint"
             >
               ×

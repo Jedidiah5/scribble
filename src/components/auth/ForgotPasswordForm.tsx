@@ -75,7 +75,7 @@ export function ForgotPasswordForm() {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="glass-field min-h-11 rounded-2xl px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          className="field min-h-11 rounded-2xl px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ink"
         />
       </label>
 
