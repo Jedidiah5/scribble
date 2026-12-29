@@ -5,7 +5,12 @@ import { safeNextPath } from "@/lib/auth/safe-next";
 async function CallbackContent({
   searchParams,
 }: {
-  searchParams: Promise<{ code?: string; next?: string; error?: string }>;
+  searchParams: Promise<{
+    code?: string;
+    next?: string;
+    error?: string;
+    error_description?: string;
+  }>;
 }) {
   const params = await searchParams;
   return (
@@ -13,6 +18,7 @@ async function CallbackContent({
       code={params.code ?? null}
       next={safeNextPath(params.next, "")}
       authError={params.error ?? null}
+      authErrorDescription={params.error_description ?? null}
     />
   );
 }
@@ -20,7 +26,12 @@ async function CallbackContent({
 export default function AuthCallbackPage({
   searchParams,
 }: {
-  searchParams: Promise<{ code?: string; next?: string; error?: string }>;
+  searchParams: Promise<{
+    code?: string;
+    next?: string;
+    error?: string;
+    error_description?: string;
+  }>;
 }) {
   return (
     <Suspense

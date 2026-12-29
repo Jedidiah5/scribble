@@ -29,9 +29,16 @@ Authentication → Providers:
 2. **Allow new users to sign up** enabled (open sign-up)
 3. Confirm email: either setting works. If confirmations are on, the app shows a check-your-email message.
 4. **Google** enabled, with a Google Cloud OAuth client:
-   - Authorized JavaScript origins: your site URL(s)
-   - Authorized redirect URI: `https://<supabase-host>/auth/v1/callback`
+   - Authorized JavaScript origins: `https://getscribble.fit`, Vercel preview origins, and `http://localhost:3000`
+   - Authorized redirect URI: `https://fgnuyazksranatzoqvvo.supabase.co/auth/v1/callback`
    - Paste Client ID and Client Secret into the Google provider
+5. **Apple** enabled, with an Apple Developer Services ID:
+   - Domain: `fgnuyazksranatzoqvvo.supabase.co`
+   - Return URL: `https://fgnuyazksranatzoqvvo.supabase.co/auth/v1/callback`
+   - Paste the Services ID, Team ID, Key ID, and secret into the Apple provider
+   - Rotate the Apple secret every 6 months
+
+Until those providers are switched on, the login screen still shows both buttons and explains that sign-in isn't switched on yet.
 
 Existing magic-link users can set a password from **Forgot password**.
 
@@ -45,11 +52,11 @@ Authentication → URL Configuration:
 
 - `http://localhost:3000/auth/callback`
 - `http://localhost:3000/auth/callback?next=/reset-password`
-- `https://<production-domain>/auth/callback`
-- `https://<production-domain>/auth/callback?next=/reset-password`
-- Vercel preview URLs you actually use
+- `https://getscribble.fit/auth/callback`
+- `https://getscribble.fit/auth/callback?next=/reset-password`
+- Vercel preview URLs, including `https://*-*.vercel.app/auth/callback`
 
-Google, email confirmation, and password reset all return to `/auth/callback`.
+Google, Apple, email confirmation, and password reset all return to `/auth/callback`. The app builds that URL from `window.location.origin`, so production, preview, and localhost each come back to themselves.
 
 ## 5. Optional Resend SMTP
 
