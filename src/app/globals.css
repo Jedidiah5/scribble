@@ -563,3 +563,7 @@ button.press-none:active {
 .set-done > td:last-child {
   border-radius: 0 1rem 1rem 0;
 }
+
+body[data-workout-logger="true"] .app-header {
+  display: none;
+}
