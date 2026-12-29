@@ -413,6 +413,14 @@ html.liquid-refract .glass-dialog {
 [data-scribble-canvas] {
   isolation: isolate;
   pointer-events: auto;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+[data-scribble-canvas] canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .muscle-ripple {

@@ -4,14 +4,15 @@ import dynamic from "next/dynamic";
 
 import type { FigureSex } from "@/lib/train/figure-sex";
 import type { MuscleMapGroup, MuscleWeekSummary } from "@/lib/train/muscle-week";
-import { CanvasFallback } from "./CanvasFallback";
 
 const MuscleMapCanvas = dynamic(
   () => import("./MuscleMapCanvas").then((mod) => mod.MuscleMapCanvas),
   {
     ssr: false,
     loading: () => (
-      <CanvasFallback variant="muscle" className="h-[28rem] w-full sm:h-[32rem]" />
+      <div className="flex h-[28rem] w-full items-center justify-center sm:h-[32rem]">
+        <p className="font-sans text-sm text-muted">Loading the muscle map…</p>
+      </div>
     ),
   },
 );

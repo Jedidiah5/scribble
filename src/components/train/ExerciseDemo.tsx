@@ -29,6 +29,7 @@ export function ExerciseDemo({
 }) {
   return (
     <ExerciseDemoCanvas
+      key={`${sex}:${clipId}`}
       clipId={clipId}
       sharesKey={shares.join(",")}
       sex={sex}

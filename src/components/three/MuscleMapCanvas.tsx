@@ -20,7 +20,6 @@ import {
   type MuscleWeekSummary,
 } from "@/lib/train/muscle-week";
 import { tapHaptic } from "@/lib/ui/haptics";
-import { CanvasFallback } from "./CanvasFallback";
 
 const SKIN = 0xe8e8ed;
 
@@ -125,6 +124,7 @@ export function MuscleMapCanvas({
   const [webgl] = useState(() => detectWebGL());
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     summaryRef.current = summary;
@@ -138,6 +138,17 @@ export function MuscleMapCanvas({
     const wrap = wrapRef.current;
     const canvas = canvasRef.current;
     if (!webgl || !wrap || !canvas) return;
+
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      if (retry < 1) {
+        setReady(false);
+        setRetry((n) => n + 1);
+      } else {
+        setFailed(true);
+      }
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
 
     let disposed = false;
     let unbind: (() => void) | null = null;
@@ -275,25 +286,35 @@ export function MuscleMapCanvas({
 
     return () => {
       disposed = true;
+      canvas.removeEventListener("webglcontextlost", onLost);
       unbind?.();
       runtime?.dispose();
     };
-  }, [webgl, sex]);
+  }, [webgl, sex, retry]);
 
   if (!webgl || failed) {
-    return <CanvasFallback variant="muscle" className="h-full w-full" />;
+    return (
+      <div className="flex h-full min-h-[28rem] w-full items-center justify-center">
+        <p className="px-4 text-center font-sans text-sm text-muted">
+          Muscle map unavailable right now.
+        </p>
+      </div>
+    );
   }
 
   return (
     <div
       ref={wrapRef}
-      className="relative h-full w-full cursor-grab touch-pan-y active:cursor-grabbing"
+      className="relative h-full min-h-[28rem] w-full cursor-grab touch-pan-y active:cursor-grabbing"
       style={{ touchAction: "pan-y" }}
     >
       {!ready ? (
-        <CanvasFallback variant="muscle" className="absolute inset-0 h-full w-full" />
+        <p className="absolute inset-0 flex items-center justify-center font-sans text-sm text-muted">
+          Loading the muscle map…
+        </p>
       ) : null}
       <canvas
+        key={retry}
         ref={canvasRef}
         className="block h-full w-full touch-pan-y"
         style={{ touchAction: "pan-y" }}
