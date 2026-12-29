@@ -132,18 +132,18 @@ export function BodyMeasurements({ units }: { units: string }) {
   return (
     <section className="flex flex-col gap-4">
       <header>
-        <h2 className="font-display text-2xl text-ink">Body</h2>
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Body</h2>
         <p className="mt-1 font-sans text-sm text-muted">
           Log weight and measurements. Weight shows a 7-day average.
         </p>
       </header>
 
       {weightAvg7d != null ? (
-        <div className="rounded-sm border-[1.5px] border-ink bg-kraft/30 p-4 shadow-[2px_2px_0_0_var(--ink)]">
+        <div className="rounded-2xl border border-black/[0.08] bg-kraft/30 p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
           <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
             7-day weight avg
           </p>
-          <p className="mt-1 font-display text-3xl text-ink">
+          <p className="mt-1 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
             {formatNum(displayValue("weight", weightAvg7d, imperial))}
             <span className="ml-1 font-sans text-base text-muted">
               {imperial ? "lb" : "kg"}
@@ -152,14 +152,14 @@ export function BodyMeasurements({ units }: { units: string }) {
         </div>
       ) : null}
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]">
+      <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
         <div className="flex flex-wrap gap-2">
           {MEASUREMENT_KINDS.map((k) => (
             <button
               key={k}
               type="button"
               onClick={() => setKind(k)}
-              className={`min-h-11 rounded-sm border-[1.5px] px-3 font-sans text-sm font-semibold ${
+              className={`min-h-11 rounded-2xl border px-3 font-sans text-sm font-semibold ${
                 kind === k
                   ? "border-ink bg-ink text-card"
                   : "border-ink bg-card text-ink"
@@ -177,7 +177,7 @@ export function BodyMeasurements({ units }: { units: string }) {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="min-h-11 rounded-sm border-[1.5px] border-ink bg-paper px-3 font-sans text-ink"
+              className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
             />
           </label>
           <label className="flex flex-col gap-1 font-sans text-sm text-muted">
@@ -189,7 +189,7 @@ export function BodyMeasurements({ units }: { units: string }) {
               min={0}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="min-h-11 rounded-sm border-[1.5px] border-ink bg-paper px-3 font-sans text-ink"
+              className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-ink"
               placeholder={`e.g. ${kind === "weight" ? (imperial ? "176" : "80") : "…"}`}
             />
           </label>
@@ -199,7 +199,7 @@ export function BodyMeasurements({ units }: { units: string }) {
           type="button"
           onClick={onSave}
           disabled={pending}
-          className="mt-4 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="mt-4 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save"}
         </button>
@@ -207,8 +207,8 @@ export function BodyMeasurements({ units }: { units: string }) {
 
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]">
-        <h3 className="font-display text-xl text-ink">{meta.label} trend</h3>
+      <div className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+        <h3 className="font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">{meta.label} trend</h3>
         <div className="mt-3">
           <Sparkline values={chartValues} labels={chartLabels} />
         </div>
@@ -219,7 +219,7 @@ export function BodyMeasurements({ units }: { units: string }) {
           {recent.map((r) => (
             <li
               key={r.id}
-              className="flex min-h-11 items-center justify-between gap-2 rounded-sm border-[1.5px] border-ink bg-card px-3 py-2"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-card px-3 py-2"
             >
               <span className="font-sans text-sm text-ink">
                 {r.date} · {formatNum(displayValue(kind, r.value, imperial))}{" "}
@@ -229,7 +229,7 @@ export function BodyMeasurements({ units }: { units: string }) {
                 type="button"
                 onClick={() => onDelete(r.id)}
                 disabled={pending}
-                className="min-h-11 min-w-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold text-muted"
+                className="min-h-11 min-w-11 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold text-muted"
                 aria-label={`Delete ${r.date} ${meta.label}`}
               >
                 Delete
@@ -238,7 +238,7 @@ export function BodyMeasurements({ units }: { units: string }) {
           ))}
         </ul>
       ) : (
-        <p className="font-hand text-xl text-pen">No entries yet for this kind.</p>
+        <p className="font-sans text-base text-muted">No entries yet for this kind.</p>
       )}
     </section>
   );

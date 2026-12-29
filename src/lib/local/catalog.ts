@@ -1,0 +1,350 @@
+"use client";
+
+import {
+  getDb,
+  type LocalExerciseRow,
+  type LocalFoodRow,
+  type LocalPortionRow,
+  type LocalRecipeIngredientRow,
+} from "@/lib/db/dexie";
+import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
+import type { FoodPortion, FoodSummary } from "@/lib/food/types";
+import type { RecipeIngredientLine } from "@/lib/food/recipe";
+import type { ExerciseSummary } from "@/lib/train/types";
+import {
+  CATALOG_FOODS,
+  CATALOG_PORTIONS,
+  CATALOG_RECIPE_INGREDIENTS,
+  STARTER_FOOD_REFS,
+} from "./catalog-data";
+import { rankLocalFoods } from "./search-rank";
+
+const FOOD_SEED_KEY = "localFoodCatalog";
+const EXERCISE_SEED_KEY = "localExerciseCatalog";
+
+function foodFromRow(row: LocalFoodRow): FoodSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    brand: row.brand,
+    aliases: row.aliases,
+    region: row.region,
+    source: row.source,
+    confidence: row.confidence as FoodSummary["confidence"],
+    kcal_per_100g: row.kcal_per_100g,
+    protein_per_100g: row.protein_per_100g,
+    carbs_per_100g: row.carbs_per_100g,
+    fat_per_100g: row.fat_per_100g,
+    fibre_per_100g: row.fibre_per_100g,
+    is_recipe: row.is_recipe,
+  };
+}
+
+function exerciseFromRow(row: LocalExerciseRow): ExerciseSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    muscle_group: row.muscle_group,
+    equipment: row.equipment,
+    type: row.type,
+    owner_id: row.owner_id,
+  };
+}
+
+async function markSeeded(key: string): Promise<void> {
+  await getDb().syncMeta.put({
+    key,
+    lastPulledAt: new Date().toISOString(),
+  });
+}
+
+async function isSeeded(key: string): Promise<boolean> {
+  const row = await getDb().syncMeta.get(key);
+  return row != null;
+}
+
+/** Seed the on-device Nigerian + UK food library when it is missing. */
+export async function ensureLocalFoods(): Promise<void> {
+  const db = getDb();
+  if (await isSeeded(FOOD_SEED_KEY)) {
+    const count = await db.localFoods.count();
+    if (count > 0) return;
+  }
+
+  const existingIds = new Set(
+    (await db.localFoods.toArray()).map((row) => row.id),
+  );
+  const foodRows: LocalFoodRow[] = CATALOG_FOODS.filter(
+    (food) => !existingIds.has(food.id),
+  ).map((food) => ({
+    id: food.id,
+    ownerId: null,
+    name: food.name,
+    brand: food.brand,
+    aliases: food.aliases,
+    region: food.region,
+    source: food.source,
+    confidence: food.confidence,
+    kcal_per_100g: food.kcal_per_100g,
+    protein_per_100g: food.protein_per_100g,
+    carbs_per_100g: food.carbs_per_100g,
+    fat_per_100g: food.fat_per_100g,
+    fibre_per_100g: food.fibre_per_100g,
+    is_recipe: food.is_recipe,
+    cooked_yield_g: food.cooked_yield_g,
+  }));
+
+  const ingredientRows: LocalRecipeIngredientRow[] =
+    CATALOG_RECIPE_INGREDIENTS.map((line, index) => ({
+      id: `${line.recipeFoodId}:${line.ingredientFoodId}:${index}`,
+      recipeFoodId: line.recipeFoodId,
+      ingredientFoodId: line.ingredientFoodId,
+      grams: line.grams,
+      role: line.role,
+    }));
+
+  const portionRows: LocalPortionRow[] = CATALOG_PORTIONS.map((portion) => ({
+    id: portion.id,
+    foodId: portion.foodId,
+    ownerId: null,
+    unit_name: portion.unit_name,
+    grams: portion.grams,
+    calibrated: portion.calibrated,
+  }));
+
+  await db.transaction(
+    "rw",
+    db.localFoods,
+    db.localRecipeIngredients,
+    db.localPortions,
+    db.syncMeta,
+    async () => {
+      if (foodRows.length > 0) await db.localFoods.bulkPut(foodRows);
+      await db.localRecipeIngredients.bulkPut(ingredientRows);
+      const existingPortions = await db.localPortions.count();
+      if (existingPortions === 0) await db.localPortions.bulkPut(portionRows);
+      await markSeeded(FOOD_SEED_KEY);
+    },
+  );
+}
+
+let exerciseSeedLock: Promise<void> | null = null;
+
+async function seedLocalExercises(): Promise<void> {
+  const db = getDb();
+  const rows = await db.localExercises.toArray();
+  const shared = rows.filter((row) => row.owner_id == null);
+  const keptByName = new Map<string, LocalExerciseRow>();
+  const duplicateIds: string[] = [];
+
+  for (const row of shared) {
+    const key = row.name.trim().toLowerCase();
+    if (keptByName.has(key)) {
+      duplicateIds.push(row.id);
+      continue;
+    }
+    keptByName.set(key, row);
+  }
+
+  if (duplicateIds.length > 0) {
+    await db.localExercises.bulkDelete(duplicateIds);
+  }
+
+  const missing: LocalExerciseRow[] = EXERCISE_SEEDS.filter(
+    (seed) => !keptByName.has(seed.name.trim().toLowerCase()),
+  ).map((seed) => ({
+    id: crypto.randomUUID(),
+    name: seed.name,
+    muscle_group: seed.muscle_group,
+    equipment: seed.equipment,
+    type: seed.type,
+    owner_id: null,
+  }));
+
+  if (missing.length > 0) {
+    await db.localExercises.bulkPut(missing);
+  }
+
+  await markSeeded(EXERCISE_SEED_KEY);
+}
+
+/** Seed the on-device exercise library once, even if two callers race. */
+export async function ensureLocalExercises(): Promise<void> {
+  if (!exerciseSeedLock) {
+    exerciseSeedLock = seedLocalExercises().finally(() => {
+      exerciseSeedLock = null;
+    });
+  }
+  await exerciseSeedLock;
+}
+
+export async function saveLocalFood(
+  food: FoodSummary & { ownerId: string | null; cooked_yield_g?: number | null },
+): Promise<void> {
+  await ensureLocalFoods();
+  await getDb().localFoods.put({
+    id: food.id,
+    ownerId: food.ownerId,
+    name: food.name,
+    brand: food.brand,
+    aliases: food.aliases,
+    region: food.region,
+    source: food.source,
+    confidence: food.confidence,
+    kcal_per_100g: food.kcal_per_100g,
+    protein_per_100g: food.protein_per_100g,
+    carbs_per_100g: food.carbs_per_100g,
+    fat_per_100g: food.fat_per_100g,
+    fibre_per_100g: food.fibre_per_100g,
+    is_recipe: food.is_recipe,
+    cooked_yield_g: food.cooked_yield_g ?? null,
+  });
+}
+
+export async function getLocalFood(id: string): Promise<FoodSummary | null> {
+  await ensureLocalFoods();
+  const row = await getDb().localFoods.get(id);
+  return row ? foodFromRow(row) : null;
+}
+
+export async function getLocalFoodYield(id: string): Promise<number | null> {
+  await ensureLocalFoods();
+  const row = await getDb().localFoods.get(id);
+  return row?.cooked_yield_g ?? null;
+}
+
+export async function searchLocalFoods(
+  query: string,
+  limit = 25,
+): Promise<FoodSummary[]> {
+  await ensureLocalFoods();
+  const rows = await getDb().localFoods.toArray();
+  const q = query.trim();
+  if (!q) return [];
+  return rankLocalFoods(rows, q).slice(0, limit).map(foodFromRow);
+}
+
+export async function listStarterLocalFoods(): Promise<FoodSummary[]> {
+  await ensureLocalFoods();
+  const byRef = new Map(CATALOG_FOODS.map((food) => [food.source_ref, food.id]));
+  const ids = STARTER_FOOD_REFS.map((ref) => byRef.get(ref)).filter(
+    (id): id is string => !!id,
+  );
+  const rows = await getDb().localFoods.bulkGet(ids);
+  return rows.filter((row): row is LocalFoodRow => !!row).map(foodFromRow);
+}
+
+export async function listLocalRecipeIngredients(
+  recipeFoodId: string,
+): Promise<RecipeIngredientLine[]> {
+  await ensureLocalFoods();
+  const db = getDb();
+  const lines = await db.localRecipeIngredients
+    .where("recipeFoodId")
+    .equals(recipeFoodId)
+    .toArray();
+  const foods = await db.localFoods.bulkGet(
+    lines.map((line) => line.ingredientFoodId),
+  );
+  const byId = new Map(
+    foods.filter((row): row is LocalFoodRow => !!row).map((row) => [row.id, row]),
+  );
+  const out: RecipeIngredientLine[] = [];
+  for (const line of lines) {
+    const food = byId.get(line.ingredientFoodId);
+    if (!food) continue;
+    out.push({
+      food: {
+        id: food.id,
+        name: food.name,
+        kcal_per_100g: food.kcal_per_100g,
+        protein_per_100g: food.protein_per_100g,
+        carbs_per_100g: food.carbs_per_100g,
+        fat_per_100g: food.fat_per_100g,
+        fibre_per_100g: food.fibre_per_100g,
+      },
+      grams: line.grams,
+      role: line.role,
+    });
+  }
+  return out;
+}
+
+export async function saveLocalRecipeIngredients(
+  recipeFoodId: string,
+  lines: { foodId: string; grams: number; role?: "oil" | "base" | "other" }[],
+): Promise<void> {
+  const rows: LocalRecipeIngredientRow[] = lines.map((line, index) => ({
+    id: `${recipeFoodId}:${line.foodId}:${index}`,
+    recipeFoodId,
+    ingredientFoodId: line.foodId,
+    grams: line.grams,
+    role: line.role ?? null,
+  }));
+  await getDb().localRecipeIngredients.bulkPut(rows);
+}
+
+export async function listLocalPortions(foodId: string): Promise<FoodPortion[]> {
+  await ensureLocalFoods();
+  const rows = await getDb()
+    .localPortions.where("foodId")
+    .equals(foodId)
+    .toArray();
+  const byUnit = new Map<string, LocalPortionRow>();
+  for (const row of rows) {
+    const key = row.unit_name.toLowerCase();
+    const existing = byUnit.get(key);
+    if (!existing || (row.ownerId && row.calibrated)) {
+      byUnit.set(key, row);
+    }
+  }
+  return [...byUnit.values()].map((row) => ({
+    id: row.id,
+    unit_name: row.unit_name,
+    grams: row.grams,
+    calibrated: row.calibrated,
+  }));
+}
+
+export async function saveLocalPortion(row: LocalPortionRow): Promise<void> {
+  await getDb().localPortions.put(row);
+}
+
+export async function listLocalExercises(
+  query = "",
+  muscleGroups?: string[],
+): Promise<ExerciseSummary[]> {
+  await ensureLocalExercises();
+  const rows = await getDb().localExercises.toArray();
+  const unique = new Map<string, LocalExerciseRow>();
+  for (const row of rows) {
+    const key = `${row.owner_id ?? "shared"}:${row.name.trim().toLowerCase()}`;
+    if (!unique.has(key)) unique.set(key, row);
+  }
+  const deduped = [...unique.values()];
+  const q = query.trim().toLowerCase();
+  const muscles = muscleGroups?.map((group) => group.toLowerCase()) ?? [];
+  const matched = deduped.filter((row) => {
+    const nameOk = !q || row.name.toLowerCase().includes(q);
+    const muscleOk =
+      muscles.length === 0 ||
+      (row.muscle_group != null &&
+        muscles.includes(row.muscle_group.toLowerCase()));
+    return nameOk && muscleOk;
+  });
+  matched.sort((a, b) => a.name.localeCompare(b.name));
+  return matched.slice(0, 80).map(exerciseFromRow);
+}
+
+export async function saveLocalExercise(
+  exercise: ExerciseSummary,
+): Promise<void> {
+  await getDb().localExercises.put({
+    id: exercise.id,
+    name: exercise.name,
+    muscle_group: exercise.muscle_group,
+    equipment: exercise.equipment,
+    type: exercise.type,
+    owner_id: exercise.owner_id,
+  });
+}

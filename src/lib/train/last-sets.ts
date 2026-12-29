@@ -1,6 +1,8 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { getDb } from "@/lib/db/dexie";
+import { tryCreateClient } from "@/lib/supabase/client";
 
 export type LastSetHint = {
   weightKg: number | null;
@@ -16,11 +18,29 @@ export async function fetchLastWorkingSets(
   const out = new Map<string, LastSetHint>();
   if (exerciseIds.length === 0) return out;
 
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return out;
+
+  if (!canUseRemoteBackend()) {
+    const sets = await getDb()
+      .localWorkoutSets.where("userId")
+      .equals(user.id)
+      .toArray();
+    sets.sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
+    for (const row of sets) {
+      if (!exerciseIds.includes(row.exerciseId)) continue;
+      if (!row.completedAt || row.isWarmup) continue;
+      if (out.has(row.exerciseId)) continue;
+      out.set(row.exerciseId, {
+        weightKg: row.weightKg,
+        reps: row.reps,
+      });
+    }
+    return out;
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return out;
 
   const { data: workouts, error: wError } = await supabase
     .from("workouts")

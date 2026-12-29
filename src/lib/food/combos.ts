@@ -1,7 +1,8 @@
 "use client";
 
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { z } from "zod";
 
 import { saveFoodLog } from "./save-log";
@@ -40,11 +41,12 @@ export async function saveCombo(raw: unknown): Promise<
     };
   }
 
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Not signed in" };
+  if (!canUseRemoteBackend()) {
+    return { ok: false, error: "Combos sync when the server is connected." };
+  }
+  const supabase = tryCreateClient();
+  const user = await getAppUser();
+  if (!supabase || !user) return { ok: false, error: "Not signed in" };
 
   const id = randomUUID();
   const { error } = await supabase.from("food_combos").insert({
@@ -72,7 +74,9 @@ export async function saveCombo(raw: unknown): Promise<
 }
 
 export async function listCombos(): Promise<ComboSummary[]> {
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) return [];
+  const supabase = tryCreateClient();
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from("food_combos")
     .select(
@@ -116,7 +120,13 @@ export async function logCombo(input: {
   date: string;
   meal: Meal;
 }): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) {
+    return { ok: false, error: "Combos sync when the server is connected." };
+  }
+  const supabase = tryCreateClient();
+  if (!supabase) {
+    return { ok: false, error: "Combos sync when the server is connected." };
+  }
   const { data, error } = await supabase
     .from("food_combo_items")
     .select("food_id, grams, portion_label, position")
@@ -147,11 +157,12 @@ export async function saveComboFromMealLogs(input: {
   date: string;
   meal: Meal;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Not signed in" };
+  if (!canUseRemoteBackend()) {
+    return { ok: false, error: "Combos sync when the server is connected." };
+  }
+  const supabase = tryCreateClient();
+  const user = await getAppUser();
+  if (!supabase || !user) return { ok: false, error: "Not signed in" };
 
   const { data, error } = await supabase
     .from("food_logs")

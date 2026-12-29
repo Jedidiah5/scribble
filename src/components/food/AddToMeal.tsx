@@ -13,7 +13,9 @@ import { fetchRecipeIngredients } from "@/lib/food/save-recipe";
 import { saveCalibratedPortion } from "@/lib/food/portions";
 import type { FoodPortion, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { getLocalFoodYield } from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 
 type Props = {
@@ -73,21 +75,25 @@ export function AddToMeal({
     if (food.is_recipe) {
       Promise.all([
         fetchRecipeIngredients(food.id),
-        createClient()
-          .from("foods")
-          .select("cooked_yield_g")
-          .eq("id", food.id)
-          .maybeSingle(),
+        (async () => {
+          if (!canUseRemoteBackend()) return getLocalFoodYield(food.id);
+          const supabase = tryCreateClient();
+          if (!supabase) return getLocalFoodYield(food.id);
+          const yieldRes = await supabase
+            .from("foods")
+            .select("cooked_yield_g")
+            .eq("id", food.id)
+            .maybeSingle();
+          return yieldRes.data?.cooked_yield_g != null
+            ? Number(yieldRes.data.cooked_yield_g)
+            : null;
+        })(),
       ])
-        .then(([lines, yieldRes]) => {
+        .then(([lines, yieldG]) => {
           if (cancelled) return;
           setRecipeLines(lines);
           setHasOil(lines.some(isOilIngredient));
-          setYieldG(
-            yieldRes.data?.cooked_yield_g != null
-              ? Number(yieldRes.data.cooked_yield_g)
-              : null,
-          );
+          setYieldG(yieldG);
         })
         .catch(() => {
           if (!cancelled) {
@@ -175,7 +181,7 @@ export function AddToMeal({
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-hand text-3xl font-bold text-ink">{food.name}</h2>
+          <h2 className="font-sans text-3xl font-semibold tracking-tight text-ink">{food.name}</h2>
           <p className="mt-1 font-sans text-sm text-muted">
             {Math.round(effectiveFood.kcal_per_100g)} kcal / 100 g
           </p>
@@ -192,10 +198,10 @@ export function AddToMeal({
               type="button"
               onClick={() => setMeal(m.id)}
               aria-pressed={meal === m.id}
-              className={`min-h-11 rounded-sm border-[1.5px] px-2 font-sans text-sm font-semibold ${
+              className={`min-h-11 rounded-2xl border px-2 font-sans text-sm font-semibold ${
                 meal === m.id
-                  ? "border-tomato bg-card shadow-[2px_2px_0_0_var(--tomato)]"
-                  : "border-ink bg-card"
+                  ? "border-ink bg-fill"
+                  : "border-black/[0.08] bg-card"
               }`}
             >
               {m.label}
@@ -214,10 +220,10 @@ export function AddToMeal({
                 type="button"
                 onClick={() => setOilLevel(level)}
                 aria-pressed={oilLevel === level}
-                className={`min-h-11 rounded-sm border-[1.5px] px-2 font-sans text-xs font-semibold capitalize ${
+                className={`min-h-11 rounded-2xl border px-2 font-sans text-xs font-semibold capitalize ${
                   oilLevel === level
-                    ? "border-tomato bg-card shadow-[2px_2px_0_0_var(--tomato)]"
-                    : "border-ink bg-card"
+                    ? "border-ink bg-fill"
+                    : "border-black/[0.08] bg-card"
                 }`}
               >
                 {level}
@@ -239,7 +245,7 @@ export function AddToMeal({
                 <button
                   type="button"
                   onClick={() => pickPortion(p)}
-                  className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink bg-card px-3 text-left font-sans text-xs font-semibold"
+                  className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-card px-3 text-left font-sans text-xs font-semibold"
                 >
                   {p.unit_name}
                   {!p.calibrated ? " *" : ""} · {p.grams}g
@@ -250,7 +256,7 @@ export function AddToMeal({
                     setCalibrating(p);
                     setCalibrateGrams(String(p.grams));
                   }}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
                 >
                   Calibrate
                 </button>
@@ -264,7 +270,7 @@ export function AddToMeal({
       ) : null}
 
       {calibrating ? (
-        <div className="rounded-sm border-[1.5px] border-pen bg-card p-3">
+        <div className="rounded-2xl border border-pen bg-card p-3">
           <p className="font-sans text-sm font-semibold">
             Calibrate “{calibrating.unit_name}”
           </p>
@@ -277,14 +283,14 @@ export function AddToMeal({
               min={1}
               value={calibrateGrams}
               onChange={(e) => setCalibrateGrams(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-paper px-3"
+              className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
             />
           </label>
           <div className="mt-2 flex gap-2">
             <button
               type="button"
               onClick={() => setCalibrating(null)}
-              className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold"
+              className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold"
             >
               Cancel
             </button>
@@ -292,7 +298,7 @@ export function AddToMeal({
               type="button"
               onClick={submitCalibrate}
               disabled={pending}
-              className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink bg-ink px-2 font-sans text-xs font-semibold text-card"
+              className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-ink px-2 font-sans text-xs font-semibold text-card"
             >
               Save mine
             </button>
@@ -313,12 +319,12 @@ export function AddToMeal({
             setGrams(e.target.value);
             setPortionLabel("grams");
           }}
-          className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
+          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
         />
       </label>
 
       {preview ? (
-        <p className="font-display text-xl text-ink">
+        <p className="font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">
           {preview.kcal} kcal · P {preview.protein} · C {preview.carbs} · F{" "}
           {preview.fat}
         </p>
@@ -330,7 +336,7 @@ export function AddToMeal({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
         >
           Cancel
         </button>
@@ -338,7 +344,7 @@ export function AddToMeal({
           type="button"
           onClick={submit}
           disabled={pending || !preview}
-          className="min-h-11 flex-[1.4] rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="min-h-11 flex-[1.4] rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
         >
           {pending ? "Saving…" : editing ? "Update" : "Add to diary"}
         </button>

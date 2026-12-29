@@ -25,6 +25,8 @@ export function Sparkline({
   const padY = 12;
   const min = Math.min(...values);
   const max = Math.max(...values);
+  const format = (n: number) =>
+    Number.isInteger(n) ? String(n) : n.toFixed(1);
   const span = max - min || 1;
 
   const points = values.map((v, i) => {
@@ -60,7 +62,7 @@ export function Sparkline({
         <path
           d={path}
           fill="none"
-          stroke="var(--tomato)"
+          stroke="var(--ink)"
           strokeWidth={2.5}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -78,7 +80,7 @@ export function Sparkline({
       <div className="mt-1 flex justify-between font-sans text-[10px] text-muted">
         <span>{labels?.[0] ?? ""}</span>
         <span className="font-semibold text-ink">
-          {min === max ? max : `${min} – ${max}`}
+          {min === max ? format(max) : `${format(min)} – ${format(max)}`}
         </span>
         <span>{labels?.[labels.length - 1] ?? ""}</span>
       </div>

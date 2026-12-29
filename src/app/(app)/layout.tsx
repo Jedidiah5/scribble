@@ -2,35 +2,26 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { AppShell } from "@/components/shell/AppShell";
+import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 import { isProfileOnboarded } from "@/lib/onboarding/profile-complete";
-import { createClient } from "@/lib/supabase/server";
 
 /** Auth + profile gate — allowed to block; no useful static shell. */
 export const instant = false;
 
 async function AuthedAppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("kcal_target, use_for, display_name")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await getServerProfile(user);
 
   if (!isProfileOnboarded(profile)) {
     redirect("/onboarding");
   }
 
-  return (
-    <AppShell useFor={profile?.use_for ?? "both"}>{children}</AppShell>
-  );
+  return <AppShell>{children}</AppShell>;
 }
 
 export default function AppLayout({

@@ -30,10 +30,11 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | App | Next.js (App Router) + TypeScript (strict) + Tailwind CSS |
 | PWA | Serwist (`@serwist/next`) for the service worker; web app manifest |
 | Local store | Dexie (IndexedDB): outbox, active workout, food cache |
-| Backend | Supabase: Postgres, Auth (email magic link), RLS. Use `@supabase/ssr` |
+| Backend | Supabase: Postgres, Auth (email + password, Google), RLS. Use `@supabase/ssr`. Local Mode works on-device when the server is missing. |
 | Validation | zod for every API input and every external API response |
 | Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
 | Charts | Recharts |
+| 3D | `three` (direct, no React wrapper) for the login/onboarding sculpture, Today rings, and Train muscle map |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |
 | Email | Resend as custom SMTP inside Supabase Auth settings (not app code) |
 | Cron | One daily Vercel cron: keep Supabase awake + roll up metrics |
@@ -58,7 +59,7 @@ Keep a `.env.example` with these names and no values. `.env*` (except `.env.exam
 ```
 src/
   app/
-    (auth)/login, (auth)/invite
+    (auth)/login, (auth)/signup, (auth)/forgot-password, (auth)/reset-password
     (app)/today, (app)/food, (app)/train, (app)/me
     onboarding/
     admin/                      # is_admin only, server-checked
@@ -153,49 +154,44 @@ Every external result is cached in `foods` after the first hit.
 
 ## 9. Onboarding
 
-One question per screen, under two minutes:
+Three short screens, with sensible defaults:
 
-1. Name and units
-2. Sex, date of birth, height, current weight
-3. Goal: lose fat / maintain / build muscle / recomp
-4. What's Scribble for: **food, gym, or both** (reorders home screen and tabs; locks nothing)
-5. Goal weight and pace (gentle/steady/fast); hidden for maintain
-6. Daily activity outside the gym
-7. Training days per week, main type, experience
-8. Fixed or dynamic target (default fixed)
-9. Optional: body fat %, dietary choices
-10. Results screen with every target editable, each with a one-line "why"
+1. Name, kg/lb, and goal: lose fat / maintain / build muscle / recomp
+2. Sex, date of birth, height, current weight, daily activity
+3. Daily targets preview, each editable, then confirm
 
-## 10. Design system (paper theme)
+Defaults: metric, both food and gym, moderate activity, 3 training days, fixed targets, steady pace. Tabs stay in the fixed order Today, Food, Train, Me.
 
-Reference designs: https://claude.ai/artifact/DqVDD6ELHF4MecUM6vCQaM
+## 10. Design system (white and black)
+
+Apple-website-inspired minimal UI. White canvas, black ink, generous whitespace.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `paper` | `#F3EEE3` | App background, with an 18 px grid of `rgba(31,27,22,0.06)` lines |
-| `card` | `#FFFDF8` | Cards, inputs |
-| `ink` | `#1F1B16` | Text, borders (1.5 px), primary buttons |
-| `muted` | `#5E554A` | Secondary text |
-| `kraft` | `#CFA977` | Hero card (torn edge) |
-| `tomato` | `#C8402B` | Accent, active tab, app icon background |
-| `pen` | `#2B4C9B` | Handwritten notes, carbs bar |
-| `note` | `#F6DE7A` | Sticky notes |
-| `tape-pink` | `rgba(240,170,182,0.75)` | Washi tape |
-| `tape-blue` | `rgba(160,190,215,0.7)` | Washi tape |
+| `paper` | `#FFFFFF` | App background |
+| `card` | `#FFFFFF` | Cards, inputs |
+| `fill` | `#F5F5F7` | Secondary surface |
+| `ink` | `#1D1D1F` | Text, primary buttons, active tab |
+| `muted` | `#6E6E73` | Secondary text |
+| `line` | `#E5E5EA` | Hairline borders |
+| `tomato` | `#FF3B30` | Destructive actions and errors only |
 
-Fonts (Google Fonts): **Caveat** 500/700 for handwritten headings and notes; **Archivo Black** for big numbers and section titles; **IBM Plex Mono** 400/600 for body and UI.
+Fonts: `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif`. Tight headings. Tabular numerals for calories, macros, and weights.
 
 Rules:
 
-- Cards may tilt slightly (−1.5° to +1.5°) and carry tape or stamps. **Numbers, inputs and the set-logging table are never rotated.**
+- No rotated cards, handwritten fonts, kraft, sticky-note yellow, or paper grid.
 - Never use acid green anywhere.
+- Primary buttons are black pills with white text. Secondary buttons are white with hairline borders.
 - Touch targets at least 44 px. Text contrast at least 4.5:1.
-- Bottom nav: Today, Food, Train, Me.
+- Bottom nav: frosted translucent white, Today, Food, Train, Me.
+- Motion is light CSS only and must respect `prefers-reduced-motion`.
+- Three.js canvases live on `/login`, `/onboarding`, `/today`, and `/train`. Lazy-load them with `ssr: false`, cap pixel ratio at 2, pause when hidden or off-screen, dispose on unmount, and keep a static SVG fallback when WebGL is missing. Reduced motion turns off auto-rotation and keeps drag/tap.
 
 ## 11. Brand
 
-- Name: **Scribble**, lowercase in the wordmark (Caveat 700) with a tomato hand-drawn underline.
-- App icon: a black standing woman silhouette (hand on hip, ponytail) on tomato `#C8402B`. Source: `public/icon.svg`. Generate PNG sizes 192, 512, maskable 512, and the Apple touch icon from it.
+- Name: **Scribble**, set in the system sans wordmark beside the black lady mark.
+- App icon: a solid black standing woman silhouette (hand on hip, ponytail) on pure white `#FFFFFF`. Source: `public/icon.svg`. Generate PNG sizes 192, 512, maskable 512, and the Apple touch icon from it.
 
 ## 12. Git workflow (mandatory)
 

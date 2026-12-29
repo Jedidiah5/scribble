@@ -2,42 +2,28 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BodyMeasurements } from "@/components/body/BodyMeasurements";
 import { StepsLog } from "@/components/body/StepsLog";
-import { createClient } from "@/lib/supabase/server";
+import { ProfileEditor } from "@/components/me/ProfileEditor";
+import { SyncStatus } from "@/components/me/SyncStatus";
+import {
+  getServerAppUser,
+  getServerLatestWeight,
+  getServerProfile,
+} from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
 async function MeContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login?next=/me");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(
-      "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, is_admin",
-    )
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const { data: weightRow } = await supabase
-    .from("body_measurements")
-    .select("value")
-    .eq("user_id", user.id)
-    .eq("kind", "weight")
-    .is("deleted_at", null)
-    .order("date", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const weightKg =
-    weightRow?.value != null ? Number(weightRow.value) : null;
+  const profile = await getServerProfile(user);
+  const weightKg = await getServerLatestWeight(user);
   const heightCm =
     profile?.height_cm != null ? Number(profile.height_cm) : null;
 
@@ -47,17 +33,22 @@ async function MeContent() {
         <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
           Me
         </p>
-        <h1 className="mt-1 font-display text-4xl text-ink">
+        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">
           {profile?.display_name?.trim() || "Profile"}
         </h1>
-        {profile?.kcal_target != null ? (
-          <p className="mt-1 font-sans text-sm text-muted">
-            Targets · {Number(profile.kcal_target)} kcal · P{" "}
-            {profile.protein_g ?? "—"} · C {profile.carbs_g ?? "—"} · F{" "}
-            {profile.fat_g ?? "—"}
-          </p>
-        ) : null}
       </header>
+
+      <SyncStatus mode={user.mode} />
+
+      <ProfileEditor
+        displayName={profile?.display_name?.trim() || ""}
+        goal={profile?.goal ?? null}
+        units={profile?.units ?? "metric"}
+        kcalTarget={profile?.kcal_target != null ? Number(profile.kcal_target) : null}
+        proteinG={profile?.protein_g != null ? Number(profile.protein_g) : null}
+        carbsG={profile?.carbs_g != null ? Number(profile.carbs_g) : null}
+        fatG={profile?.fat_g != null ? Number(profile.fat_g) : null}
+      />
 
       <BodyMeasurements units={profile?.units ?? "metric"} />
       <StepsLog weightKg={weightKg} heightCm={heightCm} />
@@ -65,18 +56,19 @@ async function MeContent() {
       <div className="flex flex-col gap-2">
         <Link
           href="/about"
-          className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold shadow-[2px_2px_0_0_var(--ink)]"
+          className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
         >
           About &amp; data credits
         </Link>
         {profile?.is_admin ? (
           <Link
             href="/admin"
-            className="inline-flex min-h-11 items-center justify-center rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold shadow-[2px_2px_0_0_var(--ink)]"
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
           >
             Admin metrics
           </Link>
         ) : null}
+        <SignOutButton />
       </div>
     </section>
   );

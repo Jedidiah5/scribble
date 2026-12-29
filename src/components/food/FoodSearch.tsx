@@ -7,7 +7,9 @@ import {
   listFavouriteIds,
   toggleFavourite,
 } from "@/lib/food/favourites";
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { listStarterLocalFoods, searchLocalFoods } from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { hasGoodLocalMatch, searchFoods } from "@/lib/food/search";
 import type { FoodSummary } from "@/lib/food/types";
 import type { UsdaMappedFood } from "@/lib/food/usda";
@@ -32,6 +34,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
   const [usdaLoading, setUsdaLoading] = useState(false);
   const [usdaError, setUsdaError] = useState<string | null>(null);
   const [pendingFav, startFav] = useTransition();
+  const [starters, setStarters] = useState<FoodSummary[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,7 +66,23 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
       setUsdaResults([]);
       setUsdaError(null);
       try {
-        const supabase = createClient();
+        if (!canUseRemoteBackend()) {
+          const foods = q ? await searchLocalFoods(q, 25) : [];
+          if (!cancelled) {
+            setResults(foods);
+            if (!q) setStarters(await listStarterLocalFoods());
+          }
+          return;
+        }
+        const supabase = tryCreateClient();
+        if (!supabase) {
+          const foods = q ? await searchLocalFoods(q, 25) : [];
+          if (!cancelled) {
+            setResults(foods);
+            if (!q) setStarters(await listStarterLocalFoods());
+          }
+          return;
+        }
         const ids =
           favouriteIds.size > 0 ? favouriteIds : await listFavouriteIds();
         const foods = await searchFoods(supabase, userId, q, 25, ids);
@@ -175,7 +194,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="iyan, egusi, baked beans…"
-          className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
+          className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
           autoComplete="off"
         />
       </label>
@@ -183,7 +202,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
       <button
         type="button"
         onClick={onCreateManual}
-        className="min-h-11 rounded-sm border-[1.5px] border-dashed border-ink bg-card px-3 text-left font-sans text-sm font-semibold"
+        className="min-h-11 rounded-2xl border border-dashed border-ink bg-card px-3 text-left font-sans text-sm font-semibold"
       >
         + Create custom food
       </button>
@@ -208,6 +227,21 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
         </Section>
       ) : null}
 
+      {showBrowse && starters.length > 0 ? (
+        <Section title="Nigerian & UK staples">
+          {starters.map((food) => (
+            <FoodRow
+              key={`starter-${food.id}`}
+              food={food}
+              favourited={favouriteIds.has(food.id)}
+              pending={pendingFav}
+              onSelect={onSelect}
+              onToggleFavourite={() => star(food.id)}
+            />
+          ))}
+        </Section>
+      ) : null}
+
       {showBrowse ? (
         <Section title="Recents">
           {(() => {
@@ -215,8 +249,9 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
             if (recentOnly.length === 0) {
               return (
                 <p className="font-sans text-sm text-muted">
-                  Recent foods show here once you log something. Type at least 2
-                  letters to search.
+                  {starters.length > 0
+                    ? "Type a name like iyan, jollof, or baked beans."
+                    : "Recent foods show here once you log something. Type at least 2 letters to search."}
                 </p>
               );
             }
@@ -246,8 +281,8 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
           ))}
           {!loading && results.length === 0 ? (
             <li className="font-sans text-sm text-muted">
-              No local matches. Try another name, search online, or create a
-              custom food.
+              No matches for that name. Try iyan, jollof, baked beans, or create
+              a custom food.
             </li>
           ) : null}
         </ul>
@@ -259,7 +294,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
             type="button"
             onClick={() => void searchOnline()}
             disabled={usdaLoading}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-kraft/40 px-3 font-sans text-sm font-semibold disabled:opacity-40"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-fill px-3 font-sans text-sm font-semibold disabled:opacity-40"
           >
             {usdaOpen ? "Refresh online results" : "Search online (USDA)"}
           </button>
@@ -281,7 +316,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
                     <button
                       type="button"
                       onClick={() => void pickUsda(item)}
-                      className="flex min-h-11 w-full flex-col items-start rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-left shadow-[2px_2px_0_0_var(--ink)]"
+                      className="flex min-h-11 w-full flex-col items-start rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
                     >
                       <span className="font-sans text-sm font-semibold">
                         {item.name}
@@ -337,7 +372,7 @@ function FoodRow({
       <button
         type="button"
         onClick={() => onSelect(food)}
-        className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-3 rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-left shadow-[2px_2px_0_0_var(--ink)]"
+        className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-3 rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
       >
         <span className="min-w-0">
           <span className="block truncate font-sans text-sm font-semibold text-ink">
@@ -355,7 +390,7 @@ function FoodRow({
         aria-pressed={favourited}
         disabled={pending}
         onClick={onToggleFavourite}
-        className="min-h-11 min-w-11 rounded-sm border-[1.5px] border-ink bg-card font-sans text-lg font-semibold text-tomato disabled:opacity-40"
+        className="min-h-11 min-w-11 rounded-full border border-black/[0.08] bg-card font-sans text-lg font-semibold text-ink disabled:opacity-40"
       >
         {favourited ? "★" : "☆"}
       </button>

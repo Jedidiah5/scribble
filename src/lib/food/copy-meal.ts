@@ -1,6 +1,8 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { getDb } from "@/lib/db/dexie";
+import { tryCreateClient } from "@/lib/supabase/client";
 
 import { saveFoodLog } from "./save-log";
 import type { Meal } from "./types";
@@ -20,34 +22,56 @@ export async function copyMealFromDate(input: {
   toDate: string;
   meal: Meal;
 }): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
-  const { data, error } = await supabase
-    .from("food_logs")
-    .select("food_id, grams, portion_label")
-    .eq("user_id", user.id)
-    .eq("date", input.fromDate)
-    .eq("meal", input.meal)
-    .is("deleted_at", null)
-    .not("food_id", "is", null)
-    .order("created_at", { ascending: true });
+  let rows: { food_id: string; grams: number; portion_label: string | null }[] =
+    [];
 
-  if (error) return { ok: false, error: error.message };
-  if (!data?.length) {
+  if (!canUseRemoteBackend()) {
+    const cached = await getDb()
+      .foodLogs.where({ userId: user.id, date: input.fromDate })
+      .filter((r) => r.deletedAt == null && r.meal === input.meal && !!r.food_id)
+      .toArray();
+    rows = cached.map((r) => ({
+      food_id: r.food_id as string,
+      grams: r.grams,
+      portion_label: r.portion_label,
+    }));
+  } else {
+    const supabase = tryCreateClient();
+    if (!supabase) return { ok: false, error: "Scribble's server is not connected." };
+    const { data, error } = await supabase
+      .from("food_logs")
+      .select("food_id, grams, portion_label")
+      .eq("user_id", user.id)
+      .eq("date", input.fromDate)
+      .eq("meal", input.meal)
+      .is("deleted_at", null)
+      .not("food_id", "is", null)
+      .order("created_at", { ascending: true });
+
+    if (error) return { ok: false, error: error.message };
+    rows = (data ?? [])
+      .filter((row) => row.food_id)
+      .map((row) => ({
+        food_id: row.food_id as string,
+        grams: Number(row.grams),
+        portion_label: row.portion_label,
+      }));
+  }
+
+  if (!rows.length) {
     return { ok: false, error: `Nothing logged for that ${input.meal}` };
   }
 
   let count = 0;
-  for (const row of data) {
+  for (const row of rows) {
     const result = await saveFoodLog({
       date: input.toDate,
       meal: input.meal,
-      foodId: row.food_id as string,
-      grams: Number(row.grams),
+      foodId: row.food_id,
+      grams: row.grams,
       portionLabel: row.portion_label,
     });
     if (!result.ok) return { ok: false, error: result.error };

@@ -71,11 +71,11 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
               setDetailId(null);
               setSets([]);
             }}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
           >
             Back
           </button>
-          <h1 className="font-display text-2xl text-ink">
+          <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">
             {header?.routineName ?? "Workout"}
           </h1>
         </div>
@@ -89,9 +89,9 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
         {[...byExercise.entries()].map(([exId, exSets]) => (
           <div
             key={exId}
-            className="rounded-sm border-[1.5px] border-ink bg-card p-3 shadow-[2px_2px_0_0_var(--ink)]"
+            className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
           >
-            <h2 className="font-hand text-xl font-bold text-ink">
+            <h2 className="font-sans text-xl font-semibold tracking-tight text-ink">
               {exSets[0]?.exerciseName}
             </h2>
             <ul className="mt-2 flex flex-col gap-1 font-sans text-sm">
@@ -115,15 +115,15 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
         <button
           type="button"
           onClick={onBack}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
-        <h1 className="font-display text-2xl text-ink">History</h1>
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">History</h1>
         <button
           type="button"
           onClick={onOpenCharts}
-          className="ml-auto min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card"
+          className="ml-auto min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card"
         >
           Charts
         </button>
@@ -145,7 +145,7 @@ export function WorkoutHistory({ onBack, onOpenCharts }: Props) {
                   setSets([]);
                   setDetailId(row.id);
                 }}
-                className="flex min-h-11 w-full flex-col items-start rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-left shadow-[2px_2px_0_0_var(--ink)]"
+                className="flex min-h-11 w-full flex-col items-start rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
               >
                 <span className="font-sans text-sm font-semibold text-ink">
                   {row.routineName ?? "Empty workout"}

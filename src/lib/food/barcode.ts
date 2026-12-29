@@ -1,6 +1,7 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { tryCreateClient } from "@/lib/supabase/client";
 
 import { fetchOffByBarcode } from "./off";
 import type { FoodSummary } from "./types";
@@ -44,7 +45,9 @@ export async function lookupFoodByBarcode(
   const code = barcode.replace(/\D/g, "");
   if (!code) return null;
 
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) return null;
+  const supabase = tryCreateClient();
+  if (!supabase) return null;
   const { data, error } = await supabase
     .from("foods")
     .select(

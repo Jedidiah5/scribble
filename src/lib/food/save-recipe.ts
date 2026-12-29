@@ -1,7 +1,14 @@
 "use client";
 
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import {
+  getLocalFood,
+  listLocalRecipeIngredients,
+  saveLocalFood,
+  saveLocalRecipeIngredients,
+} from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { z } from "zod";
 
 import {
@@ -39,14 +46,58 @@ export async function saveUserRecipe(raw: unknown): Promise<SaveRecipeResult> {
     };
   }
 
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
   const input = parsed.data;
   const ids = input.ingredients.map((i) => i.foodId);
+
+  if (!canUseRemoteBackend()) {
+    const lines: RecipeIngredientLine[] = [];
+    for (const ing of input.ingredients) {
+      const food = await getLocalFood(ing.foodId);
+      if (!food) return { ok: false, error: `Missing ingredient ${ing.foodId}` };
+      lines.push({
+        food,
+        grams: ing.grams,
+        role: ing.role ?? null,
+      });
+    }
+    const macros = computeRecipePer100(lines, input.cookedYieldG, "normal");
+    if (!recipeMacrosSane(macros)) {
+      return {
+        ok: false,
+        error: "Macros fail the 15% Atwater sanity check — check grams and yield",
+      };
+    }
+    const id = randomUUID();
+    const food: FoodSummary = {
+      id,
+      name: input.name,
+      brand: null,
+      aliases: [],
+      region: "NG",
+      source: "recipe",
+      confidence: "recipe",
+      kcal_per_100g: macros.kcal_per_100g,
+      protein_per_100g: macros.protein_per_100g,
+      carbs_per_100g: macros.carbs_per_100g,
+      fat_per_100g: macros.fat_per_100g,
+      fibre_per_100g: macros.fibre_per_100g,
+      is_recipe: true,
+    };
+    await saveLocalFood({
+      ...food,
+      ownerId: user.id,
+      cooked_yield_g: input.cookedYieldG,
+    });
+    await saveLocalRecipeIngredients(id, input.ingredients);
+    return { ok: true, food };
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return { ok: false, error: "Not signed in" };
+
   const { data: foods, error: loadError } = await supabase
     .from("foods")
     .select(
@@ -143,7 +194,11 @@ export async function saveUserRecipe(raw: unknown): Promise<SaveRecipeResult> {
 export async function fetchRecipeIngredients(
   recipeFoodId: string,
 ): Promise<RecipeIngredientLine[]> {
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) {
+    return listLocalRecipeIngredients(recipeFoodId);
+  }
+  const supabase = tryCreateClient();
+  if (!supabase) return listLocalRecipeIngredients(recipeFoodId);
   const { data, error } = await supabase
     .from("recipe_ingredients")
     .select(

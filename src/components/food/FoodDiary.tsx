@@ -15,12 +15,15 @@ import {
   saveComboFromMealLogs,
   type ComboSummary,
 } from "@/lib/food/combos";
+import { activeMealNow } from "@/lib/food/active-meal";
 import { copyMealFromDate, yesterdayOf } from "@/lib/food/copy-meal";
 import { sumMacros } from "@/lib/food/macros";
 import { deleteFoodLog, fetchDayLogs } from "@/lib/food/save-log";
 import type { FoodLogRow, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
-import { createClient } from "@/lib/supabase/client";
+import { getLocalFood } from "@/lib/local/catalog";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { AddToMeal } from "./AddToMeal";
 import { BarcodeScanFlow } from "./BarcodeScanFlow";
 import { ConfidenceBadge } from "./ConfidenceBadge";
@@ -28,6 +31,7 @@ import { FoodSearch } from "./FoodSearch";
 import { ManualFoodForm } from "./ManualFoodForm";
 import { RecipeBuilder } from "./RecipeBuilder";
 import { speechSupported, VoiceLog } from "./VoiceLog";
+import { PaperDialog } from "@/components/ui/PaperDialog";
 
 type Mode =
   | { kind: "diary" }
@@ -60,8 +64,10 @@ function todayISO() {
 export function FoodDiary({
   userId,
   targets,
+  startLog = false,
 }: {
   userId: string;
+  startLog?: boolean;
   targets: {
     kcal: number | null;
     protein: number | null;
@@ -72,9 +78,14 @@ export function FoodDiary({
   const [date, setDate] = useState(todayISO);
   const [logs, setLogs] = useState<FoodLogRow[]>([]);
   const [combos, setCombos] = useState<ComboSummary[]>([]);
-  const [mode, setMode] = useState<Mode>({ kind: "diary" });
+  const [mode, setMode] = useState<Mode>(() =>
+    startLog ? { kind: "search", meal: activeMealNow() } : { kind: "diary" },
+  );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [comboMeal, setComboMeal] = useState<Meal | null>(null);
+  const [comboName, setComboName] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<FoodLogRow | null>(null);
   const micOk = useSyncExternalStore(
     () => () => {},
     () => speechSupported(),
@@ -149,16 +160,42 @@ export function FoodDiary({
       setError("This entry has no linked food to edit.");
       return;
     }
-    const supabase = createClient();
-    const { data, error: loadError } = await supabase
-      .from("foods")
-      .select(
-        "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
-      )
-      .eq("id", log.food_id)
-      .maybeSingle();
-    if (loadError || !data) {
-      setError(loadError?.message ?? "Food not found");
+    let data: FoodSummary | null = null;
+    if (!canUseRemoteBackend()) {
+      data = await getLocalFood(log.food_id);
+    } else {
+      const supabase = tryCreateClient();
+      if (supabase) {
+        const loaded = await supabase
+          .from("foods")
+          .select(
+            "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
+          )
+          .eq("id", log.food_id)
+          .maybeSingle();
+        if (loaded.error || !loaded.data) {
+          setError(loaded.error?.message ?? "Food not found");
+          return;
+        }
+        data = {
+          id: loaded.data.id,
+          name: loaded.data.name,
+          brand: loaded.data.brand,
+          aliases: loaded.data.aliases ?? [],
+          region: loaded.data.region,
+          source: loaded.data.source,
+          confidence: loaded.data.confidence as FoodSummary["confidence"],
+          kcal_per_100g: Number(loaded.data.kcal_per_100g),
+          protein_per_100g: Number(loaded.data.protein_per_100g),
+          carbs_per_100g: Number(loaded.data.carbs_per_100g),
+          fat_per_100g: Number(loaded.data.fat_per_100g),
+          fibre_per_100g: Number(loaded.data.fibre_per_100g),
+          is_recipe: loaded.data.is_recipe,
+        };
+      }
+    }
+    if (!data) {
+      setError("Food not found");
       return;
     }
     setMode({
@@ -214,13 +251,18 @@ export function FoodDiary({
     });
   };
 
-  const saveMealAsCombo = (meal: Meal) => {
+  const openComboNamer = (meal: Meal) => {
     const label = MEALS.find((m) => m.id === meal)?.label ?? meal;
-    const name = window.prompt(`Name this combo`, `${label} usual`);
-    if (!name?.trim()) return;
+    setComboMeal(meal);
+    setComboName(`${label} usual`);
+  };
+
+  const saveMealAsCombo = () => {
+    if (!comboMeal || !comboName.trim()) return;
+    const meal = comboMeal;
     startTransition(async () => {
       const result = await saveComboFromMealLogs({
-        name: name.trim(),
+        name: comboName.trim(),
         date,
         meal,
       });
@@ -228,6 +270,7 @@ export function FoodDiary({
         setError(result.error);
         return;
       }
+      setComboMeal(null);
       await reloadCombos();
     });
   };
@@ -239,21 +282,21 @@ export function FoodDiary({
           <button
             type="button"
             onClick={() => setMode({ kind: "scan", meal: mode.meal })}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card"
           >
             Scan barcode
           </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "recipe", meal: mode.meal })}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
           >
             Recipe builder
           </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "combos", meal: mode.meal })}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
           >
             Combos
           </button>
@@ -261,7 +304,7 @@ export function FoodDiary({
             <button
               type="button"
               onClick={() => setMode({ kind: "voice", meal: mode.meal })}
-              className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-xs font-semibold"
+              className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-xs font-semibold"
             >
               Voice
             </button>
@@ -371,7 +414,7 @@ export function FoodDiary({
                       await reload();
                     });
                   }}
-                  className="flex min-h-11 w-full flex-col items-start rounded-sm border-[1.5px] border-ink bg-card px-3 py-2 text-left shadow-[2px_2px_0_0_var(--ink)]"
+                  className="flex min-h-11 w-full flex-col items-start rounded-2xl border border-black/[0.08] bg-card px-3 py-2 text-left shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
                 >
                   <span className="font-sans text-sm font-semibold">
                     {combo.name}
@@ -425,7 +468,7 @@ export function FoodDiary({
           <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
             Food
           </p>
-          <h1 className="mt-1 font-display text-4xl text-ink">Diary</h1>
+          <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">Diary</h1>
         </div>
         <label className="block" htmlFor="diary-date">
           <span className="sr-only">Date</span>
@@ -434,13 +477,13 @@ export function FoodDiary({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3"
           />
         </label>
       </header>
 
-      <div className="rounded-sm border-[1.5px] border-ink bg-kraft/35 p-4 shadow-[3px_3px_0_0_var(--ink)]">
-        <p className="font-display text-2xl text-ink">
+      <div className="rounded-2xl border border-black/[0.08] bg-fill p-4 shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+        <p className="font-sans text-2xl font-semibold tracking-tight text-ink">
           {Math.round(dayTotals.kcal)}
           {targets.kcal != null ? (
             <span className="font-sans text-sm text-muted">
@@ -461,16 +504,46 @@ export function FoodDiary({
 
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          onClick={() => setMode({ kind: "scan", meal: activeMealNow() })}
+          className="min-h-12 rounded-full bg-ink px-2 font-sans text-xs font-semibold text-card"
+        >
+          Barcode Scan
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode({ kind: "voice", meal: activeMealNow() })}
+          className="min-h-12 rounded-full border border-black/[0.08] bg-card px-2 font-sans text-xs font-semibold"
+        >
+          Voice Log
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode({ kind: "recipe", meal: activeMealNow() })}
+          className="min-h-12 rounded-full border border-black/[0.08] bg-card px-2 font-sans text-xs font-semibold"
+        >
+          Recipes
+        </button>
+      </div>
+      {!micOk ? (
+        <p className="font-sans text-xs text-muted">
+          Voice log needs a browser that supports speech recognition. You can
+          still type a meal on the confirm screen.
+        </p>
+      ) : null}
+
       {MEALS.map((meal) => {
         const rows = byMeal[meal.id];
         const mealTotal = sumMacros(rows);
         return (
           <div
             key={meal.id}
-            className="rounded-sm border-[1.5px] border-ink bg-card p-4 shadow-[2px_2px_0_0_var(--ink)]"
+            className="rounded-2xl border border-black/[0.08] bg-card p-4 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-hand text-2xl font-bold text-ink">
+              <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
                 {meal.label}
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -478,14 +551,14 @@ export function FoodDiary({
                   type="button"
                   disabled={pending}
                   onClick={() => copyYesterday(meal.id)}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-2 font-sans text-xs font-semibold"
+                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-2 font-sans text-xs font-semibold"
                 >
                   Same as yesterday
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode({ kind: "search", meal: meal.id })}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-xs font-semibold text-card"
+                  className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-xs font-semibold text-card"
                 >
                   Add
                 </button>
@@ -494,42 +567,52 @@ export function FoodDiary({
             {rows.length === 0 ? (
               <p className="mt-2 font-sans text-sm text-muted">Nothing logged.</p>
             ) : (
-              <ul className="mt-3 flex flex-col gap-2">
+              <ul className="mt-3 flex flex-col gap-3">
                 {rows.map((log) => (
                   <li
                     key={log.id}
-                    className="flex items-start justify-between gap-2 border-t border-ink/15 pt-2"
+                    className="rounded-2xl border border-ink/20 bg-fill p-3"
                   >
-                    <div>
-                      <p className="flex flex-wrap items-center gap-2 font-sans text-sm font-semibold">
-                        {log.foods?.name ?? "Unknown food"}
-                        {log.foods ? (
-                          <ConfidenceBadge confidence={log.foods.confidence} />
-                        ) : null}
-                      </p>
-                      <p className="font-sans text-xs text-muted">
-                        {log.grams} g
-                        {log.portion_label && log.portion_label !== "grams"
-                          ? ` · ${log.portion_label}`
-                          : ""}{" "}
-                        · {log.kcal} kcal
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2 font-sans text-sm font-semibold">
+                          {log.foods?.name ?? "Unknown food"}
+                          {log.foods ? (
+                            <ConfidenceBadge confidence={log.foods.confidence} />
+                          ) : null}
+                        </p>
+                        <p className="mt-1 font-sans text-xs text-muted">
+                          {log.grams} g
+                          {log.portion_label && log.portion_label !== "grams"
+                            ? ` · ${log.portion_label}`
+                            : ""}
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">
+                        {Math.round(log.kcal)}
+                        <span className="ml-1 font-sans text-xs text-muted">
+                          kcal
+                        </span>
                       </p>
                     </div>
-                    <div className="flex gap-1">
+                    <p className="mt-2 font-sans text-xs text-muted">
+                      P {log.protein} · C {log.carbs} · F {log.fat}
+                    </p>
+                    <div className="mt-2 flex gap-2">
                       <button
                         type="button"
                         onClick={() => void startEdit(log)}
-                        className="min-h-11 min-w-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold"
+                        className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         disabled={pending}
-                        onClick={() => remove(log.id)}
-                        className="min-h-11 min-w-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold text-tomato"
+                        onClick={() => setPendingDelete(log)}
+                        className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold text-tomato"
                       >
-                        Del
+                        Remove
                       </button>
                     </div>
                   </li>
@@ -545,8 +628,8 @@ export function FoodDiary({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => saveMealAsCombo(meal.id)}
-                  className="min-h-11 rounded-sm border-[1.5px] border-ink px-2 font-sans text-xs font-semibold"
+                  onClick={() => openComboNamer(meal.id)}
+                  className="min-h-11 rounded-2xl border border-black/[0.08] px-2 font-sans text-xs font-semibold"
                 >
                   Save as combo
                 </button>
@@ -555,6 +638,45 @@ export function FoodDiary({
           </div>
         );
       })}
+
+      <PaperDialog
+        open={comboMeal != null}
+        title="Name this combo"
+        confirmLabel="Save combo"
+        pending={pending}
+        onCancel={() => setComboMeal(null)}
+        onConfirm={saveMealAsCombo}
+      >
+        <label className="block" htmlFor="combo-name">
+          <span className="font-sans text-sm font-semibold">Combo name</span>
+          <input
+            id="combo-name"
+            value={comboName}
+            onChange={(e) => setComboName(e.target.value)}
+            className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-fill px-3"
+          />
+        </label>
+      </PaperDialog>
+
+      <PaperDialog
+        open={pendingDelete != null}
+        title="Remove this food?"
+        confirmLabel="Remove"
+        tone="danger"
+        pending={pending}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          const id = pendingDelete.id;
+          setPendingDelete(null);
+          remove(id);
+        }}
+      >
+        <p>
+          {pendingDelete?.foods?.name ?? "This entry"} will leave today&apos;s
+          diary. You can log it again later.
+        </p>
+      </PaperDialog>
     </section>
   );
 }
@@ -574,11 +696,11 @@ function Panel({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
-        <h1 className="font-display text-2xl text-ink">{title}</h1>
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">{title}</h1>
       </div>
       {children}
     </section>

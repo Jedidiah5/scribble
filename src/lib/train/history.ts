@@ -1,7 +1,9 @@
 "use client";
 
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
+import { getDb } from "@/lib/db/dexie";
 import { estimateOneRm } from "@/lib/nutrition/onerm";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 
 export type WorkoutHistoryItem = {
   id: string;
@@ -43,11 +45,44 @@ function n(v: number | string | null | undefined): number | null {
 export async function listWorkoutHistory(
   limit = 40,
 ): Promise<WorkoutHistoryItem[]> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return [];
+
+  if (!canUseRemoteBackend()) {
+    const workouts = await getDb()
+      .localWorkouts.where("userId")
+      .equals(user.id)
+      .toArray();
+    workouts.sort((a, b) => b.endedAt.localeCompare(a.endedAt));
+    const sliced = workouts.slice(0, limit);
+    const items: WorkoutHistoryItem[] = [];
+    for (const w of sliced) {
+      const sets = await getDb()
+        .localWorkoutSets.where("workoutId")
+        .equals(w.id)
+        .toArray();
+      let setCount = 0;
+      let volumeKg = 0;
+      for (const s of sets) {
+        if (!s.completedAt || s.isWarmup) continue;
+        setCount += 1;
+        if (s.weightKg != null && s.reps != null) volumeKg += s.weightKg * s.reps;
+      }
+      items.push({
+        id: w.id,
+        routineName: w.routineName,
+        startedAt: w.startedAt,
+        endedAt: w.endedAt,
+        estKcal: w.estKcal,
+        setCount,
+        volumeKg: Math.round(volumeKg),
+      });
+    }
+    return items;
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return [];
 
   const { data: workouts, error } = await supabase
     .from("workouts")
@@ -106,7 +141,26 @@ export async function listWorkoutHistory(
 export async function fetchWorkoutSets(
   workoutId: string,
 ): Promise<WorkoutSetDetail[]> {
-  const supabase = createClient();
+  if (!canUseRemoteBackend()) {
+    const sets = await getDb()
+      .localWorkoutSets.where("workoutId")
+      .equals(workoutId)
+      .toArray();
+    sets.sort((a, b) => a.setIndex - b.setIndex);
+    return sets.map((row) => ({
+      id: row.id,
+      exerciseId: row.exerciseId,
+      exerciseName: row.exerciseName,
+      setIndex: row.setIndex,
+      weightKg: row.weightKg,
+      reps: row.reps,
+      isWarmup: row.isWarmup,
+      completedAt: row.completedAt,
+    }));
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from("workout_sets")
     .select(
@@ -143,11 +197,66 @@ export async function fetchExerciseProgress(
   exerciseId: string,
   limit = 30,
 ): Promise<{ name: string; points: ExerciseProgressPoint[] }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { name: "Exercise", points: [] };
+
+  if (!canUseRemoteBackend()) {
+    const exercise = await getDb().localExercises.get(exerciseId);
+    const sets = await getDb()
+      .localWorkoutSets.where("exerciseId")
+      .equals(exerciseId)
+      .filter((s) => s.userId === user.id)
+      .toArray();
+    const workouts = await getDb()
+      .localWorkouts.where("userId")
+      .equals(user.id)
+      .toArray();
+    const endedById = new Map(workouts.map((w) => [w.id, w.endedAt]));
+    type Agg = {
+      topSetKg: number;
+      topSetReps: number;
+      estOneRmKg: number;
+      volumeKg: number;
+    };
+    const byWorkout = new Map<string, Agg>();
+    for (const row of sets) {
+      if (!row.completedAt || row.isWarmup) continue;
+      if (row.weightKg == null || row.reps == null || row.reps <= 0) continue;
+      let agg = byWorkout.get(row.workoutId);
+      if (!agg) {
+        agg = { topSetKg: 0, topSetReps: 0, estOneRmKg: 0, volumeKg: 0 };
+        byWorkout.set(row.workoutId, agg);
+      }
+      agg.volumeKg += row.weightKg * row.reps;
+      const e1 = estimateOneRm(row.weightKg, row.reps);
+      if (e1 >= agg.estOneRmKg) agg.estOneRmKg = e1;
+      if (
+        row.weightKg > agg.topSetKg ||
+        (row.weightKg === agg.topSetKg && row.reps > agg.topSetReps)
+      ) {
+        agg.topSetKg = row.weightKg;
+        agg.topSetReps = row.reps;
+      }
+    }
+    const points: ExerciseProgressPoint[] = [];
+    for (const [workoutId, agg] of byWorkout) {
+      const ended = endedById.get(workoutId);
+      if (!ended) continue;
+      points.push({
+        date: ended.slice(0, 10),
+        workoutId,
+        topSetKg: agg.topSetKg,
+        topSetReps: agg.topSetReps,
+        estOneRmKg: Math.round(agg.estOneRmKg * 10) / 10,
+        volumeKg: Math.round(agg.volumeKg),
+      });
+    }
+    points.sort((a, b) => a.date.localeCompare(b.date));
+    return { name: exercise?.name ?? "Exercise", points: points.slice(-limit) };
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return { name: "Exercise", points: [] };
 
   const { data: exercise } = await supabase
     .from("exercises")
@@ -242,11 +351,26 @@ export async function fetchExerciseProgress(
 export async function listLoggedExercises(): Promise<
   { id: string; name: string }[]
 > {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return [];
+
+  if (!canUseRemoteBackend()) {
+    const sets = await getDb()
+      .localWorkoutSets.where("userId")
+      .equals(user.id)
+      .toArray();
+    const map = new Map<string, string>();
+    for (const row of sets) {
+      if (row.isWarmup || map.has(row.exerciseId)) continue;
+      map.set(row.exerciseId, row.exerciseName);
+    }
+    return [...map.entries()]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return [];
 
   const { data: workouts } = await supabase
     .from("workouts")

@@ -1,6 +1,8 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { searchLocalFoods } from "@/lib/local/catalog";
+import { tryCreateClient } from "@/lib/supabase/client";
 import { fetchPortionsForUser } from "./portions";
 import {
   parseVoiceTranscript,
@@ -51,12 +53,14 @@ export async function resolveVoiceTranscript(
   transcript: string,
   userId: string,
 ): Promise<VoiceCandidate[]> {
-  const supabase = createClient();
+  const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
   const segments = parseVoiceTranscript(transcript);
   const out: VoiceCandidate[] = [];
 
   for (const segment of segments) {
-    const suggestions = await searchFoods(supabase, userId, segment.foodQuery, 5);
+    const suggestions = supabase
+      ? await searchFoods(supabase, userId, segment.foodQuery, 5)
+      : await searchLocalFoods(segment.foodQuery, 5);
     const food = suggestions[0] ?? null;
     let grams: number | null = null;
     let portionLabel: string | null = null;

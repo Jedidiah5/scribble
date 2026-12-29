@@ -1,7 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-const protectedPrefixes = ["/today", "/food", "/train", "/me", "/onboarding", "/admin"];
+const protectedPrefixes = [
+  "/today",
+  "/food",
+  "/train",
+  "/me",
+  "/onboarding",
+  "/admin",
+];
 
 export async function middleware(request: NextRequest) {
   const { user, supabaseResponse } = await updateSession(request);
@@ -18,8 +25,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && (pathname === "/login" || pathname.startsWith("/invite"))) {
-    // App layout sends incomplete profiles to /onboarding.
+  if (
+    user &&
+    (pathname === "/login" ||
+      pathname === "/signup" ||
+      pathname.startsWith("/invite"))
+  ) {
     const todayUrl = request.nextUrl.clone();
     todayUrl.pathname = "/today";
     todayUrl.search = "";

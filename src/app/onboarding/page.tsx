@@ -2,40 +2,35 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { Wordmark } from "@/components/brand/BrandMark";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
-import { createClient } from "@/lib/supabase/server";
+import { SculpturalHero } from "@/components/three/SculpturalHero";
+import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
 /** Onboarding reads the session — request-time only. */
 export const instant = false;
 
 async function OnboardingGate() {
-  // Exclude this tree from the static prerender shell (auth + any Date reads).
   await io();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login?next=/onboarding");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("kcal_target")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await getServerProfile(user);
 
   if (profile?.kcal_target != null) {
     redirect("/today");
   }
 
   return (
-    <main className="flex min-h-full flex-1 flex-col">
-      <p className="px-4 pt-4 text-center font-hand text-3xl font-bold text-tomato">
-        scribble
-      </p>
+    <main className="scribble-enter flex min-h-full flex-1 flex-col">
+      <div className="flex justify-center px-4 pt-4">
+        <Wordmark />
+      </div>
+      <SculpturalHero className="px-4" />
       <OnboardingWizard />
     </main>
   );

@@ -2,8 +2,9 @@
 
 import { getDb } from "@/lib/db/dexie";
 import { cacheDailySteps, enqueueAndFlush } from "@/lib/db/sync";
+import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
-import { createClient } from "@/lib/supabase/client";
+import { tryCreateClient } from "@/lib/supabase/client";
 import {
   dailyStepsInputSchema,
   type DailyStepsInput,
@@ -33,10 +34,7 @@ export async function saveSteps(
   }
 
   const input = parsed.data;
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
   let existingId: string | undefined = input.id;
@@ -47,15 +45,18 @@ export async function saveSteps(
       .first();
     existingId = cached?.id;
   }
-  if (!existingId && navigator.onLine) {
-    const { data: existing } = await supabase
-      .from("daily_steps")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("date", input.date)
-      .is("deleted_at", null)
-      .maybeSingle();
-    existingId = existing?.id;
+  if (!existingId && canUseRemoteBackend() && navigator.onLine) {
+    const supabase = tryCreateClient();
+    if (supabase) {
+      const { data: existing } = await supabase
+        .from("daily_steps")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("date", input.date)
+        .is("deleted_at", null)
+        .maybeSingle();
+      existingId = existing?.id;
+    }
   }
 
   const id = existingId ?? randomUUID();
@@ -106,13 +107,14 @@ export async function fetchStepsForDate(
 ): Promise<
   { ok: true; row: DailyStepsRow | null } | { ok: false; error: string }
 > {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAppUser();
   if (!user) return { ok: false, error: "Not signed in" };
 
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
+  if (
+    user.mode === "local" ||
+    !canUseRemoteBackend() ||
+    (typeof navigator !== "undefined" && !navigator.onLine)
+  ) {
     const cached = await getDb()
       .dailySteps.where({ userId: user.id, date })
       .filter((r) => r.deletedAt == null)
@@ -128,6 +130,9 @@ export async function fetchStepsForDate(
       },
     };
   }
+
+  const supabase = tryCreateClient();
+  if (!supabase) return { ok: true, row: null };
 
   const { data, error } = await supabase
     .from("daily_steps")

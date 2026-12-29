@@ -148,7 +148,7 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-sm border-[1.5px] border-ink bg-ink">
+      <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-ink">
         <video
           ref={videoRef}
           className="aspect-[3/4] w-full object-cover"
@@ -170,7 +170,7 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
             inputMode="numeric"
             value={manual}
             onChange={(e) => setManual(e.target.value)}
-            className="min-h-11 flex-1 rounded-sm border-[1.5px] border-ink bg-card px-3"
+            className="min-h-11 flex-1 rounded-2xl border border-black/[0.08] bg-card px-3"
             placeholder="EAN / UPC"
           />
           <button
@@ -180,7 +180,7 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
               if (value.length >= 8) onDetected(value);
               else setError("Enter at least 8 digits");
             }}
-            className="min-h-11 rounded-sm border-[1.5px] border-ink bg-ink px-3 font-sans text-sm font-semibold text-card"
+            className="min-h-11 rounded-2xl border border-black/[0.08] bg-ink px-3 font-sans text-sm font-semibold text-card"
           >
             Use
           </button>
@@ -190,7 +190,7 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
       <button
         type="button"
         onClick={onCancel}
-        className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+        className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
       >
         Cancel
       </button>

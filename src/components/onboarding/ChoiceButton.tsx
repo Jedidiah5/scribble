@@ -13,13 +13,13 @@ export function ChoiceButton({ selected, onClick, title, description }: Props) {
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`min-h-11 w-full rounded-sm border-[1.5px] px-4 py-3 text-left transition-colors ${
+      className={`min-h-11 w-full rounded-2xl border px-4 py-3 text-left transition-colors ${
         selected
-          ? "border-tomato bg-card shadow-[3px_3px_0_0_var(--tomato)]"
-          : "border-ink bg-card shadow-[3px_3px_0_0_var(--ink)]"
+          ? "border-ink bg-fill"
+          : "border-black/[0.08] bg-card"
       }`}
     >
-      <span className="font-display text-lg tracking-wide text-ink">{title}</span>
+      <span className="font-sans text-lg font-semibold tracking-tight text-ink">{title}</span>
       {description ? (
         <span className="mt-1 block font-sans text-sm text-muted">{description}</span>
       ) : null}

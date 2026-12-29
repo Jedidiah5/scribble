@@ -2,29 +2,28 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { FoodDiary } from "@/components/food/FoodDiary";
-import { createClient } from "@/lib/supabase/server";
+import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
-async function FoodPageContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+async function FoodPageContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ log?: string }>;
+}) {
+  const user = await getServerAppUser();
 
   if (!user) {
     redirect("/login?next=/food");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("kcal_target, protein_g, carbs_g, fat_g")
-    .eq("id", user.id)
-    .maybeSingle();
+  const profile = await getServerProfile(user);
+  const params = await searchParams;
 
   return (
     <FoodDiary
       userId={user.id}
+      startLog={params.log === "1"}
       targets={{
         kcal: profile?.kcal_target != null ? Number(profile.kcal_target) : null,
         protein: profile?.protein_g != null ? Number(profile.protein_g) : null,
@@ -35,12 +34,16 @@ async function FoodPageContent() {
   );
 }
 
-export default function FoodPage() {
+export default function FoodPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ log?: string }>;
+}) {
   return (
     <Suspense
       fallback={<p className="font-sans text-sm text-muted">Loading diary…</p>}
     >
-      <FoodPageContent />
+      <FoodPageContent searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -69,11 +69,11 @@ export function ExerciseCharts({ onBack }: Props) {
         <button
           type="button"
           onClick={onBack}
-          className="min-h-11 rounded-sm border-[1.5px] border-ink bg-card px-3 font-sans text-sm font-semibold"
+          className="min-h-11 rounded-2xl border border-black/[0.08] bg-card px-3 font-sans text-sm font-semibold"
         >
           Back
         </button>
-        <h1 className="font-display text-2xl text-ink">Progress</h1>
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">Progress</h1>
       </div>
 
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
@@ -90,7 +90,7 @@ export function ExerciseCharts({ onBack }: Props) {
               id="chart-ex"
               value={exerciseId}
               onChange={(e) => setExerciseId(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-sm border-[1.5px] border-ink bg-card px-3"
+              className="mt-1 min-h-11 w-full rounded-2xl border border-black/[0.08] bg-card px-3"
             >
               {options.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -100,9 +100,9 @@ export function ExerciseCharts({ onBack }: Props) {
             </select>
           </label>
 
-          <p className="font-hand text-2xl font-bold text-ink">{name}</p>
+          <p className="font-sans text-2xl font-semibold tracking-tight text-ink">{name}</p>
 
-          <div className="rounded-sm border-[1.5px] border-ink bg-card p-3 shadow-[2px_2px_0_0_var(--ink)]">
+          <div className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
               Est. 1RM (kg)
             </h2>
@@ -113,7 +113,7 @@ export function ExerciseCharts({ onBack }: Props) {
             />
           </div>
 
-          <div className="rounded-sm border-[1.5px] border-ink bg-card p-3 shadow-[2px_2px_0_0_var(--ink)]">
+          <div className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
               Top set (kg)
             </h2>
@@ -130,7 +130,7 @@ export function ExerciseCharts({ onBack }: Props) {
             ) : null}
           </div>
 
-          <div className="rounded-sm border-[1.5px] border-ink bg-card p-3 shadow-[2px_2px_0_0_var(--ink)]">
+          <div className="rounded-2xl border border-black/[0.08] bg-card p-3 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
               Session volume (kg)
             </h2>
