@@ -3,16 +3,29 @@
 import { useDeferredValue, useEffect, useState, useTransition } from "react";
 
 import {
-  listFavouriteFoods,
   listFavouriteIds,
   toggleFavourite,
 } from "@/lib/food/favourites";
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
-import { listStarterLocalFoods, searchLocalFoods } from "@/lib/local/catalog";
+import {
+  listRecentLocalFoods,
+  searchLocalFoods,
+} from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
-import { hasGoodLocalMatch, searchFoods } from "@/lib/food/search";
+import {
+  foodFromOff,
+  foodFromUsda,
+  mergeSearchFoods,
+} from "@/lib/food/external-food";
+import { searchOffFoods, type OffMappedFood } from "@/lib/food/off";
+import { saveOffFood, saveUsdaFood } from "@/lib/food/save-external";
+import { listRecentFoods, searchFoods } from "@/lib/food/search";
 import type { FoodSummary } from "@/lib/food/types";
 import type { UsdaMappedFood } from "@/lib/food/usda";
+import {
+  ONLINE_SEARCH_UNAVAILABLE,
+  SAVE_FOOD_FAILED,
+} from "@/lib/food/user-copy";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 
 type Props = {
@@ -21,34 +34,45 @@ type Props = {
   onCreateManual: () => void;
 };
 
+type PendingPick =
+  | { kind: "usda"; item: UsdaMappedFood }
+  | { kind: "off"; item: OffMappedFood };
+
+type SearchHit = FoodSummary & { pending?: PendingPick };
+
+async function fetchUsdaHits(query: string): Promise<UsdaMappedFood[]> {
+  try {
+    const res = await fetch(`/api/foods/usda?q=${encodeURIComponent(query)}`);
+    const json: unknown = await res.json();
+    if (!res.ok) {
+      console.info("USDA search failed", res.status, json);
+      return [];
+    }
+    return (json as { foods?: UsdaMappedFood[] }).foods ?? [];
+  } catch (err) {
+    console.info("USDA search failed", err);
+    return [];
+  }
+}
+
 export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
-  const [results, setResults] = useState<FoodSummary[]>([]);
-  const [favourites, setFavourites] = useState<FoodSummary[]>([]);
+  const [results, setResults] = useState<SearchHit[]>([]);
   const [favouriteIds, setFavouriteIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [usdaOpen, setUsdaOpen] = useState(false);
-  const [usdaResults, setUsdaResults] = useState<UsdaMappedFood[]>([]);
-  const [usdaLoading, setUsdaLoading] = useState(false);
-  const [usdaError, setUsdaError] = useState<string | null>(null);
   const [pendingFav, startFav] = useTransition();
-  const [starters, setStarters] = useState<FoodSummary[]>([]);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    listFavouriteFoods()
-      .then((rows) => {
-        if (cancelled) return;
-        setFavourites(rows);
-        setFavouriteIds(new Set(rows.map((f) => f.id)));
+    listFavouriteIds()
+      .then((ids) => {
+        if (!cancelled) setFavouriteIds(ids);
       })
       .catch(() => {
-        if (!cancelled) {
-          setFavourites([]);
-          setFavouriteIds(new Set());
-        }
+        if (!cancelled) setFavouriteIds(new Set());
       });
     return () => {
       cancelled = true;
@@ -59,37 +83,57 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
     let cancelled = false;
     const q = deferred.trim();
 
+    async function catalogSearch(): Promise<FoodSummary[]> {
+      if (!q) {
+        if (!canUseRemoteBackend()) return listRecentLocalFoods(userId);
+        const supabase = tryCreateClient();
+        if (!supabase) return listRecentLocalFoods(userId);
+        return listRecentFoods(supabase, userId);
+      }
+
+      if (!canUseRemoteBackend()) return searchLocalFoods(q, 25);
+      const supabase = tryCreateClient();
+      if (!supabase) return searchLocalFoods(q, 25);
+      const ids =
+        favouriteIds.size > 0 ? favouriteIds : await listFavouriteIds();
+      return searchFoods(supabase, userId, q, 25, ids);
+    }
+
     async function run() {
       setLoading(true);
       setError(null);
-      setUsdaOpen(false);
-      setUsdaResults([]);
-      setUsdaError(null);
       try {
-        if (!canUseRemoteBackend()) {
-          const foods = q ? await searchLocalFoods(q, 25) : [];
-          if (!cancelled) {
-            setResults(foods);
-            if (!q) setStarters(await listStarterLocalFoods());
-          }
+        const catalog = await catalogSearch();
+        if (cancelled) return;
+
+        if (q.length < 2) {
+          setResults(catalog);
           return;
         }
-        const supabase = tryCreateClient();
-        if (!supabase) {
-          const foods = q ? await searchLocalFoods(q, 25) : [];
-          if (!cancelled) {
-            setResults(foods);
-            if (!q) setStarters(await listStarterLocalFoods());
-          }
-          return;
-        }
-        const ids =
-          favouriteIds.size > 0 ? favouriteIds : await listFavouriteIds();
-        const foods = await searchFoods(supabase, userId, q, 25, ids);
-        if (!cancelled) setResults(foods);
+
+        setResults(catalog);
+
+        const [usdaFoods, offFoods] = await Promise.all([
+          fetchUsdaHits(q),
+          searchOffFoods(q),
+        ]);
+        if (cancelled) return;
+
+        const extra: SearchHit[] = [
+          ...usdaFoods.map((item) => ({
+            ...foodFromUsda(item, `usda:${item.fdcId}`),
+            pending: { kind: "usda" as const, item },
+          })),
+          ...offFoods.map((item) => ({
+            ...foodFromOff(item, `off:${item.barcode}`),
+            pending: { kind: "off" as const, item },
+          })),
+        ];
+        setResults(mergeSearchFoods(catalog, extra, 40));
       } catch (err) {
+        console.info("Food search failed", err);
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Search failed");
+          setError(ONLINE_SEARCH_UNAVAILABLE);
           setResults([]);
         }
       } finally {
@@ -99,7 +143,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
 
     const t = setTimeout(() => {
       void run();
-    }, q.length === 0 ? 0 : 200);
+    }, q.length === 0 ? 0 : 250);
     return () => {
       cancelled = true;
       clearTimeout(t);
@@ -108,8 +152,6 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
 
   const q = deferred.trim();
   const showBrowse = q.length < 2;
-  const showOnline =
-    q.length >= 2 && !loading && !hasGoodLocalMatch(q, results);
 
   const star = (foodId: string) => {
     startFav(async () => {
@@ -122,66 +164,27 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
       if (result.favourited) next.add(foodId);
       else next.delete(foodId);
       setFavouriteIds(next);
-      setFavourites(await listFavouriteFoods());
     });
   };
 
-  const searchOnline = async () => {
-    setUsdaOpen(true);
-    setUsdaLoading(true);
-    setUsdaError(null);
-    try {
-      const res = await fetch(
-        `/api/foods/usda?q=${encodeURIComponent(q)}`,
-      );
-      const json: unknown = await res.json();
-      if (!res.ok) {
-        const msg =
-          typeof json === "object" &&
-          json &&
-          "error" in json &&
-          typeof (json as { error: unknown }).error === "string"
-            ? (json as { error: string }).error
-            : "USDA search failed";
-        setUsdaError(msg);
-        setUsdaResults([]);
-        return;
-      }
-      setUsdaResults((json as { foods: UsdaMappedFood[] }).foods ?? []);
-    } catch (err) {
-      setUsdaError(err instanceof Error ? err.message : "USDA search failed");
-      setUsdaResults([]);
-    } finally {
-      setUsdaLoading(false);
+  const pick = async (food: SearchHit) => {
+    if (!food.pending) {
+      onSelect(food);
+      return;
     }
-  };
-
-  const pickUsda = async (item: UsdaMappedFood) => {
-    setUsdaLoading(true);
-    setUsdaError(null);
+    setPicking(true);
+    setError(null);
     try {
-      const res = await fetch("/api/foods/usda", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fdcId: item.fdcId }),
-      });
-      const json: unknown = await res.json();
-      if (!res.ok) {
-        const msg =
-          typeof json === "object" &&
-          json &&
-          "error" in json &&
-          typeof (json as { error: unknown }).error === "string"
-            ? (json as { error: string }).error
-            : "Could not cache USDA food";
-        setUsdaError(msg);
-        return;
-      }
-      onSelect((json as { food: FoodSummary }).food);
+      const saved =
+        food.pending.kind === "usda"
+          ? await saveUsdaFood(food.pending.item)
+          : await saveOffFood(food.pending.item);
+      onSelect(saved);
     } catch (err) {
-      setUsdaError(err instanceof Error ? err.message : "Could not cache USDA food");
+      console.info("Could not save online food", err);
+      setError(SAVE_FOOD_FAILED);
     } finally {
-      setUsdaLoading(false);
+      setPicking(false);
     }
   };
 
@@ -207,66 +210,29 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
         Create custom food
       </button>
 
-      {loading ? (
-        <p className="font-sans text-sm text-muted">Searching…</p>
+      {loading || picking ? (
+        <p className="font-sans text-sm text-muted">
+          {picking ? "Saving…" : "Searching…"}
+        </p>
       ) : null}
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
-      {showBrowse && favourites.length > 0 ? (
-        <Section title="Favourites">
-          {favourites.map((food) => (
-            <FoodRow
-              key={`fav-${food.id}`}
-              food={food}
-              favourited
-              pending={pendingFav}
-              onSelect={onSelect}
-              onToggleFavourite={() => star(food.id)}
-            />
-          ))}
-        </Section>
-      ) : null}
-
-      {showBrowse && starters.length > 0 ? (
-        <Section title="Nigerian & UK staples">
-          {starters.map((food) => (
-            <FoodRow
-              key={`starter-${food.id}`}
-              food={food}
-              favourited={favouriteIds.has(food.id)}
-              pending={pendingFav}
-              onSelect={onSelect}
-              onToggleFavourite={() => star(food.id)}
-            />
-          ))}
-        </Section>
-      ) : null}
-
       {showBrowse ? (
-        <Section title="Recents">
-          {(() => {
-            const recentOnly = results.filter((f) => !favouriteIds.has(f.id));
-            if (recentOnly.length === 0) {
-              return (
-                <p className="font-sans text-sm text-muted">
-                  {starters.length > 0
-                    ? "Type a name like iyan, jollof, or baked beans."
-                    : "Recent foods show here once you log something. Type at least 2 letters to search."}
-                </p>
-              );
-            }
-            return recentOnly.map((food) => (
+        results.length > 0 ? (
+          <Section title="Recents">
+            {results.map((food) => (
               <FoodRow
                 key={`recent-${food.id}`}
                 food={food}
-                favourited={false}
+                favourited={favouriteIds.has(food.id)}
                 pending={pendingFav}
-                onSelect={onSelect}
+                onSelect={() => void pick(food)}
                 onToggleFavourite={() => star(food.id)}
+                canFavourite
               />
-            ));
-          })()}
-        </Section>
+            ))}
+          </Section>
+        ) : null
       ) : (
         <ul className="flex flex-col gap-2">
           {results.map((food) => (
@@ -274,9 +240,10 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
               key={food.id}
               food={food}
               favourited={favouriteIds.has(food.id)}
-              pending={pendingFav}
-              onSelect={onSelect}
+              pending={pendingFav || picking}
+              onSelect={() => void pick(food)}
               onToggleFavourite={() => star(food.id)}
+              canFavourite={!food.pending}
             />
           ))}
           {!loading && results.length === 0 ? (
@@ -287,52 +254,6 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
           ) : null}
         </ul>
       )}
-
-      {showOnline ? (
-        <div className="flex flex-col gap-2 border-t border-ink/15 pt-3">
-          <button
-            type="button"
-            onClick={() => void searchOnline()}
-            disabled={usdaLoading}
-            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-40"
-          >
-            {usdaOpen ? "Refresh online results" : "Search online (USDA)"}
-          </button>
-          {usdaLoading ? (
-            <p className="font-sans text-sm text-muted">Searching USDA…</p>
-          ) : null}
-          {usdaError ? (
-            <p className="font-sans text-sm text-tomato">{usdaError}</p>
-          ) : null}
-          {usdaOpen && !usdaLoading ? (
-            <ul className="flex flex-col gap-2">
-              {usdaResults.length === 0 ? (
-                <li className="font-sans text-sm text-muted">
-                  No USDA hits for “{q}”.
-                </li>
-              ) : (
-                usdaResults.map((item) => (
-                  <li key={item.fdcId}>
-                    <button
-                      type="button"
-                      onClick={() => void pickUsda(item)}
-                      className="flex min-h-11 w-full flex-col items-start surface-inset rounded-2xl px-3 py-2 text-left"
-                    >
-                      <span className="font-sans text-sm font-semibold">
-                        {item.name}
-                      </span>
-                      <span className="font-sans text-xs text-muted">
-                        {Math.round(item.kcal_per_100g)} kcal / 100 g · USDA
-                        {item.dataType ? ` · ${item.dataType}` : ""}
-                      </span>
-                    </button>
-                  </li>
-                ))
-              )}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -346,9 +267,7 @@ function Section({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="text-sm font-semibold text-muted">
-        {title}
-      </h2>
+      <h2 className="text-sm font-semibold text-muted">{title}</h2>
       <ul className="flex flex-col gap-2">{children}</ul>
     </div>
   );
@@ -360,18 +279,20 @@ function FoodRow({
   pending,
   onSelect,
   onToggleFavourite,
+  canFavourite,
 }: {
   food: FoodSummary;
   favourited: boolean;
   pending: boolean;
-  onSelect: (food: FoodSummary) => void;
+  onSelect: () => void;
   onToggleFavourite: () => void;
+  canFavourite: boolean;
 }) {
   return (
     <li className="flex gap-1">
       <button
         type="button"
-        onClick={() => onSelect(food)}
+        onClick={onSelect}
         className="flex min-h-11 min-w-0 flex-1 items-start justify-between gap-3 surface-inset rounded-2xl px-3 py-2 text-left"
       >
         <span className="min-w-0">
@@ -384,16 +305,18 @@ function FoodRow({
         </span>
         <ConfidenceBadge confidence={food.confidence} />
       </button>
-      <button
-        type="button"
-        aria-label={favourited ? "Remove favourite" : "Add favourite"}
-        aria-pressed={favourited}
-        disabled={pending}
-        onClick={onToggleFavourite}
-        className="btn-quiet min-h-11 min-w-11 rounded-full font-sans text-lg font-semibold text-ink disabled:opacity-40"
-      >
-        {favourited ? "★" : "☆"}
-      </button>
+      {canFavourite ? (
+        <button
+          type="button"
+          aria-label={favourited ? "Remove favourite" : "Add favourite"}
+          aria-pressed={favourited}
+          disabled={pending}
+          onClick={onToggleFavourite}
+          className="btn-quiet min-h-11 min-w-11 rounded-full font-sans text-lg font-semibold text-ink disabled:opacity-40"
+        >
+          {favourited ? "★" : "☆"}
+        </button>
+      ) : null}
     </li>
   );
 }

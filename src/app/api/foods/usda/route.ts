@@ -27,8 +27,9 @@ export async function GET(request: Request) {
 
   const key = usdaKey();
   if (!key) {
+    console.error("USDA_API_KEY is not configured");
     return NextResponse.json(
-      { error: "USDA_API_KEY is not configured" },
+      { error: "Online search isn't available right now. Try again in a moment." },
       { status: 503 },
     );
   }
@@ -45,10 +46,9 @@ export async function GET(request: Request) {
     const foods = await searchUsdaFoods(q, key);
     return NextResponse.json({ foods });
   } catch (err) {
+    console.error("USDA search failed", err);
     return NextResponse.json(
-      {
-        error: err instanceof Error ? err.message : "USDA search failed",
-      },
+      { error: "Online search isn't available right now. Try again in a moment." },
       { status: 502 },
     );
   }
@@ -61,8 +61,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (user.mode === "local") {
+    console.info("USDA cache skipped: Local Mode");
     return NextResponse.json(
-      { error: "Connect the Scribble server to cache USDA foods." },
+      { error: "Couldn't save that food on the server." },
       { status: 503 },
     );
   }
@@ -76,8 +77,9 @@ export async function POST(request: Request) {
 
   const key = usdaKey();
   if (!key) {
+    console.error("USDA_API_KEY is not configured");
     return NextResponse.json(
-      { error: "USDA_API_KEY is not configured" },
+      { error: "Couldn't save that food on the server." },
       { status: 503 },
     );
   }
@@ -98,7 +100,16 @@ export async function POST(request: Request) {
   }
 
   const sourceRef = `usda:${parsed.data.fdcId}`;
-  const admin = createAdminClient();
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch (err) {
+    console.error("USDA cache admin client unavailable", err);
+    return NextResponse.json(
+      { error: "Couldn't save that food on the server." },
+      { status: 503 },
+    );
+  }
 
   const { data: existing, error: findError } = await admin
     .from("foods")

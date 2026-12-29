@@ -40,8 +40,14 @@ async function loadFood(
       .is("deleted_at", null)
       .maybeSingle();
 
-    if (error) return { error: error.message };
-    if (!data) return { error: "Food not found" };
+    if (error) {
+      const local = await getLocalFood(foodId);
+      return local ?? { error: error.message };
+    }
+    if (!data) {
+      const local = await getLocalFood(foodId);
+      return local ?? { error: "Food not found" };
+    }
     return {
       id: data.id,
       name: data.name,

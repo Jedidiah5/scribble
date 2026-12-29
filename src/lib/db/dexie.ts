@@ -148,6 +148,8 @@ export type LocalFoodRow = {
   fibre_per_100g: number;
   is_recipe: boolean;
   cooked_yield_g: number | null;
+  barcode?: string | null;
+  source_ref?: string | null;
 };
 
 export type LocalRecipeIngredientRow = {
@@ -267,6 +269,22 @@ class ScribbleDB extends Dexie {
       dailySteps: "id, userId, date, updatedAt",
       localProfiles: "userId",
       localFoods: "id, ownerId, name",
+      localExercises: "id, owner_id, name",
+      localRoutines: "id, userId, name",
+      localWorkouts: "id, userId, endedAt",
+      localWorkoutSets: "id, workoutId, userId, exerciseId",
+      localRecipeIngredients: "id, recipeFoodId, ingredientFoodId",
+      localPortions: "id, foodId, ownerId",
+    });
+    this.version(5).stores({
+      activeWorkout: "id, userId, startedAt",
+      outbox: "id, userId, table, entityId, queuedAt",
+      syncMeta: "key",
+      foodLogs: "id, userId, date, updatedAt",
+      bodyMeasurements: "id, userId, date, kind, updatedAt",
+      dailySteps: "id, userId, date, updatedAt",
+      localProfiles: "userId",
+      localFoods: "id, ownerId, name, barcode, source_ref",
       localExercises: "id, owner_id, name",
       localRoutines: "id, userId, name",
       localWorkouts: "id, userId, endedAt",

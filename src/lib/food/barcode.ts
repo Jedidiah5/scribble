@@ -1,10 +1,17 @@
 "use client";
 
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
+import { getLocalFoodByBarcode, saveLocalFood } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
 
+import { offMissNeedsManual } from "./external-food";
 import { fetchOffByBarcode } from "./off";
+import { saveOffFood } from "./save-external";
 import type { FoodSummary } from "./types";
+import {
+  BARCODE_LOOKUP_FAILED,
+  MANUAL_LABEL_MESSAGE,
+} from "./user-copy";
 
 function mapRow(row: {
   id: string;
@@ -38,13 +45,9 @@ function mapRow(row: {
   };
 }
 
-/** Local foods table lookup by barcode (shared + own). */
-export async function lookupFoodByBarcode(
+async function lookupRemoteFoodByBarcode(
   barcode: string,
 ): Promise<FoodSummary | null> {
-  const code = barcode.replace(/\D/g, "");
-  if (!code) return null;
-
   if (!canUseRemoteBackend()) return null;
   const supabase = tryCreateClient();
   if (!supabase) return null;
@@ -53,13 +56,28 @@ export async function lookupFoodByBarcode(
     .select(
       "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
     )
-    .eq("barcode", code)
+    .eq("barcode", barcode)
     .is("deleted_at", null)
     .limit(1)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  return data ? mapRow(data) : null;
+  if (!data) return null;
+  const food = mapRow(data);
+  await saveLocalFood({ ...food, ownerId: null, barcode });
+  return food;
+}
+
+/** Local Dexie first, then shared `foods` when the server is available. */
+export async function lookupFoodByBarcode(
+  barcode: string,
+): Promise<FoodSummary | null> {
+  const code = barcode.replace(/\D/g, "");
+  if (!code) return null;
+
+  const local = await getLocalFoodByBarcode(code);
+  if (local) return local;
+  return lookupRemoteFoodByBarcode(code);
 }
 
 export type ResolveBarcodeResult =
@@ -83,7 +101,8 @@ export type ResolveBarcodeResult =
   | { status: "error"; message: string; calledOff: boolean };
 
 /**
- * Resolve a scanned barcode: local first, then OFF + ingest.
+ * Resolve a scanned barcode: local first, then OFF.
+ * A complete OFF product is saved locally (and cached server-side when signed in).
  * Second scan of a cached product never hits OFF (calledOff: false).
  */
 export async function resolveBarcode(
@@ -101,61 +120,22 @@ export async function resolveBarcode(
 
   const off = await fetchOffByBarcode(code);
   if (!off.ok) {
+    console.info("OFF barcode lookup", off.reason, off.message);
+    if (offMissNeedsManual(off.reason)) {
+      return {
+        status: "manual",
+        barcode: code,
+        calledOff: true,
+        message: MANUAL_LABEL_MESSAGE,
+      };
+    }
     return {
-      status: "manual",
-      barcode: code,
+      status: "error",
+      message: BARCODE_LOOKUP_FAILED,
       calledOff: true,
-      message: off.message,
     };
   }
 
-  const ingestRes = await fetch("/api/foods/ingest", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      barcode: off.food.barcode,
-      name: off.food.name,
-      brand: off.food.brand,
-      region: off.food.region,
-      source: "off",
-      source_ref: off.food.source_ref,
-      confidence: "label",
-      kcal_per_100g: off.food.kcal_per_100g,
-      protein_per_100g: off.food.protein_per_100g,
-      carbs_per_100g: off.food.carbs_per_100g,
-      fat_per_100g: off.food.fat_per_100g,
-      fibre_per_100g: off.food.fibre_per_100g,
-    }),
-  });
-
-  const ingestJson: unknown = await ingestRes.json();
-  if (!ingestRes.ok) {
-    const message =
-      typeof ingestJson === "object" &&
-      ingestJson &&
-      "error" in ingestJson &&
-      typeof (ingestJson as { error: unknown }).error === "string"
-        ? (ingestJson as { error: string }).error
-        : "Ingest failed";
-
-    // Sanity fail or validation — offer manual with OFF draft
-    return {
-      status: "manual",
-      barcode: code,
-      calledOff: true,
-      message,
-      draft: {
-        name: off.food.name,
-        brand: off.food.brand,
-        kcalPer100g: off.food.kcal_per_100g,
-        proteinPer100g: off.food.protein_per_100g,
-        carbsPer100g: off.food.carbs_per_100g,
-        fatPer100g: off.food.fat_per_100g,
-        fibrePer100g: off.food.fibre_per_100g,
-      },
-    };
-  }
-
-  const food = (ingestJson as { food: FoodSummary }).food;
+  const food = await saveOffFood(off.food);
   return { status: "ingested", food, calledOff: true };
 }
