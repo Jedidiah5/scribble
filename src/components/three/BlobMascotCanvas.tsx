@@ -7,6 +7,7 @@ import {
   blinkPhase,
   createBlob,
   updateBlob,
+  welcomeGreetAmount,
 } from "@/lib/three/blob";
 import {
   addStudioLights,
@@ -142,6 +143,10 @@ export function BlobMascotCanvas({
             muscle: mood.morphMuscle,
             celebrate: celebrateAmt,
             wobble,
+            greet:
+              mood.mode === "welcome"
+                ? welcomeGreetAmount(elapsed, reduced)
+                : 0,
           },
           elapsed,
           reduced,

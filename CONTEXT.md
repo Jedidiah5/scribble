@@ -34,7 +34,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | Validation | zod for every API input and every external API response |
 | Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
 | Charts | Recharts |
-| 3D | `three` (direct, no React wrapper) for the login/onboarding sculpture, Today blob, and Train muscle map |
+| 3D | `three` (direct, no React wrapper) for the login/onboarding blob, Today blob, and Train muscle map |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |
 | Email | Resend as custom SMTP inside Supabase Auth settings (not app code) |
 | Cron | One daily Vercel cron: keep Supabase awake + roll up metrics |

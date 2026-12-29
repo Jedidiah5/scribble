@@ -11,7 +11,7 @@ const BlobMascotCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <CanvasFallback variant="blob" className="h-44 w-full sm:h-52" />
+      <CanvasFallback variant="blob" className="h-full w-full" />
     ),
   },
 );

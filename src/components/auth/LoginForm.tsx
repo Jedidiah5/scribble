@@ -10,7 +10,7 @@ import { signInSchema, signUpSchema } from "@/lib/auth/schemas";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { Wordmark } from "@/components/brand/BrandMark";
-import { SculpturalHero } from "@/components/three/SculpturalHero";
+import { BlobMascot } from "@/components/three/BlobMascot";
 import { GoogleButton } from "./GoogleButton";
 import { LocalModeButton } from "./LocalModeButton";
 import { PasswordField } from "./PasswordField";
@@ -173,11 +173,20 @@ export function LoginForm() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <header>
         <Wordmark />
-        <SculpturalHero className="mt-2" />
-        <h1 className="mt-2 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
+        <div className="mt-1">
+          <BlobMascot
+            mode="welcome"
+            happiness={0.72}
+            className="relative mx-auto h-20 w-full max-w-[10rem] sm:h-24"
+          />
+          <p className="text-center font-sans text-xs text-muted">
+            Hi. Poke me if you like.
+          </p>
+        </div>
+        <h1 className="mt-1 font-sans text-3xl font-semibold tracking-tight tabular-nums text-ink">
           {mode === "signup" ? "Join Scribble" : "Welcome back"}
         </h1>
         <p className="mt-2 font-sans text-sm text-muted">

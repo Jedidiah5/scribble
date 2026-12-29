@@ -13,7 +13,15 @@ export type BlobMood = {
   muscle: MuscleMapGroup | null;
   celebrate: number;
   wobble: number;
+  greet: number;
 };
+
+/** Welcome screens play a short bounce-and-wave, then settle. */
+export function welcomeGreetAmount(elapsed: number, reduced: boolean): number {
+  if (reduced || elapsed < 0) return 0;
+  if (elapsed >= 1.8) return 0;
+  return 1 - elapsed / 1.8;
+}
 
 export type BlobRig = {
   group: THREE.Group;
@@ -159,10 +167,13 @@ export function updateBlob(
   const sy = (1 + (target[1] - 1) * morph) * plump;
   const sz = (1 + (target[2] - 1) * morph) * plump;
   const wobble = reduced ? 0 : mood.wobble;
+  const greet = reduced ? 0 : Math.min(1, Math.max(0, mood.greet));
+  const greetHop = greet * (0.03 + Math.abs(Math.sin(elapsed * 7.2)) * 0.06);
 
   rig.body.scale.set(stretch * sx, squash * sy, stretch * sz);
-  rig.group.position.y = bounce;
-  rig.group.rotation.z = Math.sin(elapsed * 14) * wobble * 0.18;
+  rig.group.position.y = bounce + greetHop;
+  rig.group.rotation.z =
+    Math.sin(elapsed * 14) * wobble * 0.18 + Math.sin(elapsed * 8.4) * greet * 0.26;
   rig.group.rotation.x = Math.cos(elapsed * 11) * wobble * 0.1;
 
   const blink = mood.blink > 0.55 && mood.blink < 0.72 ? 0.12 : 1;

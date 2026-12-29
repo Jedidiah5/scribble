@@ -1,7 +1,6 @@
-type Variant = "hero" | "blob" | "muscle";
+type Variant = "blob" | "muscle";
 
 const LABEL: Record<Variant, string> = {
-  hero: "Scribble sculpture",
   blob: "Scribble blob",
   muscle: "Muscle map",
 };
@@ -19,36 +18,9 @@ export function CanvasFallback({
       role="img"
       aria-label={LABEL[variant]}
     >
-      {variant === "hero" ? <HeroMark /> : null}
       {variant === "blob" ? <BlobMark /> : null}
       {variant === "muscle" ? <MuscleMark /> : null}
     </div>
-  );
-}
-
-function HeroMark() {
-  return (
-    <svg viewBox="0 0 160 120" className="h-full w-full max-h-40" aria-hidden>
-      <ellipse cx="80" cy="62" rx="46" ry="28" fill="none" stroke="#D2D2D7" strokeWidth="1.5" />
-      <ellipse
-        cx="80"
-        cy="62"
-        rx="34"
-        ry="20"
-        fill="none"
-        stroke="#6E6E73"
-        strokeWidth="1.25"
-        transform="rotate(-18 80 62)"
-      />
-      <path
-        d="M46 64c8-22 60-22 68 0-8 18-60 18-68 0Z"
-        fill="#1D1D1F"
-      />
-      <path
-        d="M58 62c6-12 38-12 44 0-6 10-38 10-44 0Z"
-        fill="#F5F5F7"
-      />
-    </svg>
   );
 }
 
