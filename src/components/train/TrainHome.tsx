@@ -1,9 +1,13 @@
 "use client";
 
 import { useDeferredValue, useEffect, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 
 import type { ActiveWorkout } from "@/lib/db/dexie";
 import { listExercises } from "@/lib/train/exercises";
+import { figureSex, type FigureSex } from "@/lib/train/figure-sex";
+import { listWorkoutHistory, type WorkoutHistoryItem } from "@/lib/train/history";
+import { loadFigureSex } from "@/lib/train/load-figure-sex";
 import { installStarterPpl, listRoutines } from "@/lib/train/routines";
 import {
   getActiveWorkout,
@@ -19,6 +23,7 @@ import type { MuscleMapGroup as FinishMuscle } from "@/lib/train/muscle-week";
 import { CustomExerciseForm } from "./CustomExerciseForm";
 import { ExerciseCharts } from "./ExerciseCharts";
 import { ExerciseDetail } from "./ExerciseDetail";
+import { ExercisePickerRow } from "./ExercisePickerRow";
 import { TrainMuscleMap } from "./TrainMuscleMap";
 import { WorkoutFinishCelebration } from "./WorkoutFinishCelebration";
 import { WorkoutHistory } from "./WorkoutHistory";
@@ -37,13 +42,16 @@ type Mode =
 export function TrainHome({
   userId,
   autoStart = false,
+  initialSex = "male",
 }: {
   userId: string;
   autoStart?: boolean;
+  initialSex?: FigureSex;
 }) {
   const [mode, setMode] = useState<Mode>("home");
   const [session, setSession] = useState<ActiveWorkout | null>(null);
   const [routines, setRoutines] = useState<RoutineSummary[]>([]);
+  const [recent, setRecent] = useState<WorkoutHistoryItem[]>([]);
   const [exercises, setExercises] = useState<ExerciseSummary[]>([]);
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
@@ -53,6 +61,7 @@ export function TrainHome({
   const [summary, setSummary] = useState<string | null>(null);
   const [detail, setDetail] = useState<ExerciseSummary | null>(null);
   const [detailBack, setDetailBack] = useState<Mode>("library");
+  const [sex, setSex] = useState<FigureSex>(figureSex(initialSex));
   const [celebration, setCelebration] = useState<{
     muscle: FinishMuscle;
     isPr: boolean;
@@ -70,6 +79,20 @@ export function TrainHome({
 
   useEffect(() => {
     let alive = true;
+    loadFigureSex(initialSex)
+      .then((next) => {
+        if (alive) setSex(next);
+      })
+      .catch(() => {
+        if (alive) setSex(figureSex(initialSex));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [initialSex]);
+
+  useEffect(() => {
+    let alive = true;
     listRoutines()
       .then((rows) => {
         if (alive) setRoutines(rows);
@@ -80,6 +103,13 @@ export function TrainHome({
             err instanceof Error ? err.message : "Could not load routines",
           );
         }
+      });
+    listWorkoutHistory(5)
+      .then((rows) => {
+        if (alive) setRecent(rows);
+      })
+      .catch(() => {
+        if (alive) setRecent([]);
       });
     getActiveWorkout(userId)
       .then(async (active) => {
@@ -104,7 +134,9 @@ export function TrainHome({
   }, [userId, autoStart]);
 
   useEffect(() => {
-    if (mode !== "library") return;
+    if (mode !== "library" && !(mode === "detail" && detailBack === "library")) {
+      return;
+    }
     let alive = true;
     const t = setTimeout(() => {
       listExercises(
@@ -126,7 +158,7 @@ export function TrainHome({
       alive = false;
       clearTimeout(t);
     };
-  }, [mode, deferred, muscleFilter]);
+  }, [mode, deferred, muscleFilter, detailBack]);
 
   const addPpl = () => {
     startTransition(async () => {
@@ -167,33 +199,61 @@ export function TrainHome({
     });
   };
 
-  if (mode === "session" && session) {
+  const openDetail = (exercise: ExerciseSummary, back: Mode) => {
+    setDetail(exercise);
+    setDetailBack(back);
+    setMode("detail");
+  };
+
+  const detailSheet =
+    detail != null && typeof document !== "undefined"
+      ? createPortal(
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/45 px-4 pb-36 pt-4">
+            <div className="mx-auto w-full max-w-lg">
+              <ExerciseDetail
+                exercise={detail}
+                sex={sex}
+                onBack={() => {
+                  setDetail(null);
+                  setMode(
+                    detailBack === "session" && session ? "session" : detailBack,
+                  );
+                }}
+              />
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
+  if ((mode === "session" || (mode === "detail" && detailBack === "session")) && session) {
     return (
-      <WorkoutLogger
-        key={session.id}
-        initial={session}
-        onExit={() => {
-          void getActiveWorkout(userId).then((active) => {
-            setSession(active);
-            setMode("home");
-          });
-        }}
-        muscleFilter={muscleFilter}
-        onOpenExercise={(exercise) => {
-          setDetail(exercise);
-          setDetailBack("session");
-          setMode("detail");
-        }}
-        onFinished={({ volumeKg, estKcal, durationHours, muscle, isPr }) => {
-          setSession(null);
-          setMapRefresh((n) => n + 1);
-          const text = `Finished · ${volumeKg} kg volume · ~${estKcal} kcal · ${Math.round(durationHours * 60)} min`;
-          setSummary(text);
-          setCelebration({ muscle, isPr, summary: text });
-          setMode("celebrate");
-          void reloadRoutines();
-        }}
-      />
+      <>
+        <WorkoutLogger
+          key={session.id}
+          initial={session}
+          sex={sex}
+          onExit={() => {
+            void getActiveWorkout(userId).then((active) => {
+              setSession(active);
+              setMode("home");
+            });
+          }}
+          onOpenExercise={(exercise) => openDetail(exercise, "session")}
+          onFinished={({ volumeKg, estKcal, durationHours, muscle, isPr }) => {
+            setSession(null);
+            setDetail(null);
+            setMapRefresh((n) => n + 1);
+            const text = `Finished · ${volumeKg} kg volume · ~${estKcal} kcal · ${Math.round(durationHours * 60)} min`;
+            setSummary(text);
+            setCelebration({ muscle, isPr, summary: text });
+            setMode("celebrate");
+            void reloadRoutines();
+            void listWorkoutHistory(5).then(setRecent).catch(() => setRecent([]));
+          }}
+        />
+        {detailSheet}
+      </>
     );
   }
 
@@ -206,18 +266,6 @@ export function TrainHome({
         onDone={() => {
           setCelebration(null);
           setMode("home");
-        }}
-      />
-    );
-  }
-
-  if (mode === "detail" && detail) {
-    return (
-      <ExerciseDetail
-        exercise={detail}
-        onBack={() => {
-          setDetail(null);
-          setMode(detailBack === "session" && session ? "session" : "library");
         }}
       />
     );
@@ -257,19 +305,39 @@ export function TrainHome({
     );
   }
 
-  if (mode === "library") {
+  const tabs = (
+    <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Train">
+      {(
+        [
+          ["home", "Workouts"],
+          ["history", "History"],
+          ["library", "Library"],
+        ] as const
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={mode === id}
+          onClick={() => setMode(id)}
+          className={`min-h-11 rounded-full px-3 font-sans text-sm font-semibold ${
+            mode === id ? "bg-ink text-card" : "glass-pill text-ink"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (mode === "library" || (mode === "detail" && detailBack === "library")) {
     return (
-      <section className="flex flex-1 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMode("home")}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-          >
-            Back
-          </button>
-          <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">Exercises</h1>
-        </div>
+      <>
+      <section className="scribble-enter flex flex-1 flex-col gap-4">
+        {tabs}
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">
+          Exercises
+        </h1>
 
         <label className="block" htmlFor="ex-search">
           <span className="sr-only">Search exercises</span>
@@ -284,7 +352,7 @@ export function TrainHome({
         </label>
 
         {muscleFilter ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2">
+          <div className="scribble-filter-in flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2">
             <p className="font-sans text-sm font-semibold text-ink">
               Showing {muscleFilter.replace("_", " ")} exercises
             </p>
@@ -308,26 +376,14 @@ export function TrainHome({
 
         {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
-        <ul className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto">
+        <ul className="scribble-filter-in flex flex-col gap-2">
           {exercises.map((ex) => (
             <li key={ex.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setDetail(ex);
-                  setDetailBack("library");
-                  setMode("detail");
-                }}
-                className="min-h-11 w-full glass-inset rounded-2xl px-3 py-2 text-left"
-              >
-                <p className="font-sans text-sm font-semibold text-ink">{ex.name}</p>
-                <p className="font-sans text-xs text-muted">
-                  {[ex.muscle_group, ex.equipment, ex.type]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  {ex.owner_id ? " · yours" : ""}
-                </p>
-              </button>
+              <ExercisePickerRow
+                exercise={ex}
+                sex={sex}
+                onOpen={() => openDetail(ex, "library")}
+              />
             </li>
           ))}
           {exercises.length === 0 ? (
@@ -339,35 +395,23 @@ export function TrainHome({
           ) : null}
         </ul>
       </section>
+      {detailSheet}
+      </>
     );
   }
 
   return (
-    <section className="flex flex-1 flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
-            Train
-          </p>
-          <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">Workouts</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setMode("history")}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-          >
-            History
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("library")}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-          >
-            Library
-          </button>
-        </div>
+    <section className="flex flex-1 flex-col gap-4 pb-28">
+      <header>
+        <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
+          Train
+        </p>
+        <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">
+          Workouts
+        </h1>
       </header>
+
+      {tabs}
 
       {summary ? (
         <p className="glass rounded-2xl px-3 py-2 font-sans text-sm font-semibold">
@@ -376,21 +420,12 @@ export function TrainHome({
       ) : null}
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
-      <TrainMuscleMap
-        selected={muscleFilter}
-        refreshKey={mapRefresh}
-        onSelect={(group) => {
-          setMuscleFilter(group);
-          if (group) setMode("library");
-        }}
-      />
-
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           disabled={pending}
           onClick={beginEmpty}
-          className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
+          className="min-h-12 flex-1 rounded-full bg-ink px-4 font-sans text-sm font-semibold text-card disabled:opacity-40"
         >
           Start empty workout
         </button>
@@ -408,70 +443,105 @@ export function TrainHome({
                 }
               });
             }}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold text-ink"
+            className="glass-pill min-h-12 rounded-full px-4 font-sans text-sm font-semibold text-ink"
           >
-            Resume session
+            Resume workout
           </button>
         ) : null}
       </div>
 
-      <div className="glass rounded-2xl p-4">
-        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Routines</h2>
-        <p className="mt-1 font-sans text-sm text-muted">
-          Install starter PPL, then start a day from the list.
-        </p>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={addPpl}
-          className="mt-3 glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-40"
-        >
-          {pending ? "Working…" : "Install starter PPL"}
-        </button>
-      </div>
-
-      {routines.length === 0 ? (
-        <p className="font-sans text-sm text-muted">
-          No routines yet. Install starter PPL or start empty.
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {routines.map((routine) => (
-            <li
-              key={routine.id}
-              className="glass rounded-2xl p-4"
+      <div>
+        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
+          Your workouts
+        </h2>
+        {routines.length === 0 ? (
+          <div className="glass mt-3 rounded-2xl p-4">
+            <p className="font-sans text-sm text-ink">
+              No saved workouts yet. Install the starter Push / Pull / Legs
+              templates, or start an empty session.
+            </p>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={addPpl}
+              className="mt-3 glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-40"
             >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="font-sans text-2xl font-semibold tracking-tight text-ink">
-                  {routine.name}
-                </h3>
+              {pending ? "Working…" : "Install starter PPL"}
+            </button>
+          </div>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3">
+            {routines.map((routine) => (
+              <li key={routine.id}>
                 <button
                   type="button"
                   disabled={pending}
                   onClick={() => beginRoutine(routine)}
-                  className="min-h-11 rounded-full bg-ink px-3 font-sans text-xs font-semibold text-card disabled:opacity-40"
+                  className="glass pressable w-full rounded-2xl p-4 text-left disabled:opacity-40"
                 >
-                  Start
+                  <span className="block font-sans text-xl font-semibold tracking-tight text-ink">
+                    {routine.name}
+                  </span>
+                  <span className="mt-1 block font-sans text-sm text-muted">
+                    {routine.lines.length} exercise
+                    {routine.lines.length === 1 ? "" : "s"} · tap to start
+                  </span>
                 </button>
-              </div>
-              <ol className="mt-2 flex flex-col gap-1">
-                {routine.lines.map((line) => (
-                  <li key={line.id} className="font-sans text-sm text-ink">
-                    <span className="font-semibold">
-                      {line.exercises?.name ?? "Exercise"}
-                    </span>
-                    <span className="text-muted">
-                      {" "}
-                      · {line.target_sets ?? "?"}×{line.target_reps ?? "?"}
-                      {line.rest_s != null ? ` · ${line.rest_s}s rest` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </li>
-          ))}
-        </ul>
-      )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
+            Recent sessions
+          </h2>
+          <button
+            type="button"
+            onClick={() => setMode("history")}
+            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+          >
+            See all
+          </button>
+        </div>
+        {recent.length === 0 ? (
+          <p className="mt-2 font-sans text-sm text-muted">
+            Finished workouts will show up here.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2">
+            {recent.map((row) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  onClick={() => setMode("history")}
+                  className="glass-inset flex min-h-11 w-full flex-col items-start rounded-2xl px-3 py-2 text-left"
+                >
+                  <span className="font-sans text-sm font-semibold text-ink">
+                    {row.routineName ?? "Empty workout"}
+                  </span>
+                  <span className="font-sans text-xs text-muted">
+                    {new Date(row.endedAt).toLocaleDateString()} · {row.setCount}{" "}
+                    sets · {row.volumeKg} kg
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <TrainMuscleMap
+        selected={muscleFilter}
+        sex={sex}
+        refreshKey={mapRefresh}
+        onSelect={(group) => {
+          setMuscleFilter(group);
+        }}
+        onShowExercises={() => setMode("library")}
+      />
     </section>
   );
 }
