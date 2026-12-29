@@ -15,7 +15,6 @@ import {
   CATALOG_FOODS,
   CATALOG_PORTIONS,
   CATALOG_RECIPE_INGREDIENTS,
-  STARTER_FOOD_REFS,
 } from "./catalog-data";
 import { rankLocalFoods } from "./search-rank";
 
@@ -92,6 +91,8 @@ export async function ensureLocalFoods(): Promise<void> {
     fibre_per_100g: food.fibre_per_100g,
     is_recipe: food.is_recipe,
     cooked_yield_g: food.cooked_yield_g,
+    barcode: null,
+    source_ref: food.source_ref,
   }));
 
   const ingredientRows: LocalRecipeIngredientRow[] =
@@ -179,7 +180,12 @@ export async function ensureLocalExercises(): Promise<void> {
 }
 
 export async function saveLocalFood(
-  food: FoodSummary & { ownerId: string | null; cooked_yield_g?: number | null },
+  food: FoodSummary & {
+    ownerId: string | null;
+    cooked_yield_g?: number | null;
+    barcode?: string | null;
+    source_ref?: string | null;
+  },
 ): Promise<void> {
   await ensureLocalFoods();
   await getDb().localFoods.put({
@@ -198,7 +204,60 @@ export async function saveLocalFood(
     fibre_per_100g: food.fibre_per_100g,
     is_recipe: food.is_recipe,
     cooked_yield_g: food.cooked_yield_g ?? null,
+    barcode: food.barcode ?? null,
+    source_ref: food.source_ref ?? null,
   });
+}
+
+export async function getLocalFoodByBarcode(
+  barcode: string,
+): Promise<FoodSummary | null> {
+  const code = barcode.replace(/\D/g, "");
+  if (!code) return null;
+  await ensureLocalFoods();
+  const row = await getDb().localFoods.where("barcode").equals(code).first();
+  if (row) return foodFromRow(row);
+  const byRef = await getDb()
+    .localFoods.where("source_ref")
+    .equals(`off:${code}`)
+    .first();
+  return byRef ? foodFromRow(byRef) : null;
+}
+
+export async function getLocalFoodBySourceRef(
+  sourceRef: string,
+): Promise<FoodSummary | null> {
+  const ref = sourceRef.trim();
+  if (!ref) return null;
+  await ensureLocalFoods();
+  const row = await getDb().localFoods.where("source_ref").equals(ref).first();
+  return row ? foodFromRow(row) : null;
+}
+
+export async function listRecentLocalFoods(
+  userId: string,
+  limit = 20,
+): Promise<FoodSummary[]> {
+  await ensureLocalFoods();
+  const logs = await getDb().foodLogs.where("userId").equals(userId).toArray();
+  const live = logs
+    .filter((row) => row.deletedAt == null && row.food_id)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const log of live) {
+    const id = log.food_id;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+    if (ids.length >= limit) break;
+  }
+
+  const rows = await getDb().localFoods.bulkGet(ids);
+  return rows
+    .filter((row): row is LocalFoodRow => !!row)
+    .map(foodFromRow);
 }
 
 export async function getLocalFood(id: string): Promise<FoodSummary | null> {
@@ -222,16 +281,6 @@ export async function searchLocalFoods(
   const q = query.trim();
   if (!q) return [];
   return rankLocalFoods(rows, q).slice(0, limit).map(foodFromRow);
-}
-
-export async function listStarterLocalFoods(): Promise<FoodSummary[]> {
-  await ensureLocalFoods();
-  const byRef = new Map(CATALOG_FOODS.map((food) => [food.source_ref, food.id]));
-  const ids = STARTER_FOOD_REFS.map((ref) => byRef.get(ref)).filter(
-    (id): id is string => !!id,
-  );
-  const rows = await getDb().localFoods.bulkGet(ids);
-  return rows.filter((row): row is LocalFoodRow => !!row).map(foodFromRow);
 }
 
 export async function listLocalRecipeIngredients(
