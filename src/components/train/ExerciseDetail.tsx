@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { estimateOneRm } from "@/lib/nutrition/onerm";
 import { demoForExercise } from "@/lib/train/exercise-demos";
+import type { FigureSex } from "@/lib/train/figure-sex";
 import {
   fetchExerciseHistory,
   type ExerciseHistorySession,
@@ -15,9 +16,11 @@ type Tab = "summary" | "history" | "howto";
 
 export function ExerciseDetail({
   exercise,
+  sex,
   onBack,
 }: {
   exercise: ExerciseSummary;
+  sex: FigureSex;
   onBack: () => void;
 }) {
   const demo = demoForExercise(exercise.name);
@@ -54,7 +57,7 @@ export function ExerciseDetail({
       .join(", ") || "—";
 
   return (
-    <section className="flex flex-1 flex-col gap-4">
+    <section className="glass-strong glass-dialog scribble-sheet flex flex-1 flex-col gap-4 rounded-3xl p-4">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -69,7 +72,7 @@ export function ExerciseDetail({
       </div>
 
       {demo ? (
-        <ExerciseDemo clipId={demo.clipId} shares={shares} />
+        <ExerciseDemo clipId={demo.clipId} shares={shares} sex={sex} />
       ) : (
         <div className="flex h-40 items-center justify-center rounded-2xl bg-fill px-4 text-center font-sans text-sm text-muted">
           No 3D demo for this lift yet. Use the How to tab for the movement.
