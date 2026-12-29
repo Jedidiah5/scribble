@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Eat. Lift. Scribble.",
     start_url: "/",
     display: "standalone",
-    background_color: "#C5C5CB",
-    theme_color: "#C5C5CB",
+    background_color: "#F5F5F7",
+    theme_color: "#F5F5F7",
     icons: [
       {
         src: "/icons/icon-192.png",

@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { BlobMascot } from "@/components/three/BlobMascot";
+import { CountUp } from "@/components/ui/CountUp";
 import { APPLE_HEALTH_SOURCE } from "@/lib/body/steps-import";
 import {
   blobProgressMood,
@@ -12,6 +12,9 @@ import {
 } from "@/lib/today/blob-progress";
 
 export function TodayBlobHero({
+  kcalLeft,
+  kcalAllowance,
+  caption,
   kcalEaten,
   kcalTarget,
   proteinEaten,
@@ -20,6 +23,9 @@ export function TodayBlobHero({
   stepsSource,
   stepsUpdatedAt,
 }: {
+  kcalLeft: number;
+  kcalAllowance: number;
+  caption: string;
   kcalEaten: number;
   kcalTarget: number;
   proteinEaten: number;
@@ -49,93 +55,104 @@ export function TodayBlobHero({
     prevHits.current = mood.goalsHit;
   }, [mood.goalsHit]);
 
+  const over = kcalLeft < 0;
+  const progress =
+    kcalAllowance > 0 ? Math.min(1, Math.max(0, kcalEaten / kcalAllowance)) : 0;
+
   return (
-    <div className="glass rounded-2xl p-4 sm:p-5">
-      <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
-        Daily blob
-      </p>
-      <div className="mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
+    <div className="surface px-5 pb-2 pt-7">
+      <div className="relative mx-auto size-52">
+        <svg
+          viewBox="0 0 208 208"
+          className="pointer-events-none absolute inset-0 -rotate-90"
+          aria-hidden="true"
+        >
+          <circle
+            cx="104"
+            cy="104"
+            r={RING_RADIUS}
+            fill="none"
+            stroke="var(--fill)"
+            strokeWidth="13"
+          />
+          <circle
+            className="ring-fill"
+            cx="104"
+            cy="104"
+            r={RING_RADIUS}
+            fill="none"
+            stroke={over ? "var(--tomato)" : "var(--ink)"}
+            strokeWidth="13"
+            strokeLinecap="round"
+            strokeDasharray={RING_LENGTH}
+            strokeDashoffset={RING_LENGTH * (1 - progress)}
+            opacity={progress > 0 ? 1 : 0}
+          />
+        </svg>
         <BlobMascot
           happiness={mood.happiness}
           fullness={mood.fullness}
           celebrate={celebrate}
           mode="today"
-          className="relative h-32 w-full sm:h-52"
+          className="absolute inset-6"
         />
-        <dl className="grid grid-cols-3 gap-2 sm:grid-cols-1">
-          <Stat
-            label="Calories"
-            value={Math.round(kcalEaten)}
-            target={Math.round(kcalTarget)}
-            unit="kcal"
-          />
-          <Stat
-            label="Protein"
-            value={Math.round(proteinEaten)}
-            target={Math.round(proteinTarget)}
-            unit="g"
-          />
-          <div>
-            <Stat
-              label="Steps"
-              value={Math.round(steps)}
-              target={DEFAULT_STEPS_GOAL}
-              unit=""
-            />
-            {stepsSource === APPLE_HEALTH_SOURCE && stepsUpdatedAt ? (
-              <p className="mt-1 font-sans text-xs text-muted">
-                Last synced from Apple Health{" "}
-                {new Date(stepsUpdatedAt).toLocaleString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  day: "numeric",
-                  month: "short",
-                })}
-              </p>
-            ) : null}
-            <Link
-              href="/me#apple-health"
-              className="mt-1 inline-flex min-h-11 items-center font-sans text-xs font-semibold text-ink underline"
-            >
-              Sync steps from Apple Health
-            </Link>
-          </div>
-        </dl>
       </div>
-      <p className="mt-2 font-sans text-xs text-muted">
-        Poke the blob to squish it. Drag sideways to wobble.
-      </p>
+
+      <div className="mt-5 text-center">
+        <p className="text-6xl font-bold leading-none tracking-[-0.05em] tabular-nums text-ink">
+          <CountUp value={Math.abs(kcalLeft)} />
+        </p>
+        <p
+          className={`mt-2 text-[17px] font-semibold ${over ? "text-tomato" : "text-ink"}`}
+        >
+          {over ? "kcal over" : "kcal left"}
+        </p>
+        <p className="mt-0.5 text-sm text-muted">{caption}</p>
+      </div>
+
+      <dl className="mt-6 grid grid-cols-3 divide-x divide-line border-t border-line py-4 text-center">
+        <Stat label="Eaten" value={kcalEaten} target={`of ${fmt(kcalAllowance)}`} />
+        <Stat label="Protein" value={proteinEaten} target={`of ${fmt(proteinTarget)} g`} />
+        <Stat label="Steps" value={steps} target={`of ${fmt(DEFAULT_STEPS_GOAL)}`} />
+      </dl>
+
+      {stepsSource === APPLE_HEALTH_SOURCE && stepsUpdatedAt ? (
+        <p className="pb-3 text-center text-xs text-muted">
+          Steps synced from Apple Health{" "}
+          {new Date(stepsUpdatedAt).toLocaleString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: "numeric",
+            month: "short",
+          })}
+        </p>
+      ) : null}
     </div>
   );
 }
+
+const RING_RADIUS = 96;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+const fmt = (value: number) => Math.round(value).toLocaleString("en-GB");
 
 function Stat({
   label,
   value,
   target,
-  unit,
 }: {
   label: string;
   value: number;
-  target: number;
-  unit: string;
+  target: string;
 }) {
   return (
-    <div>
-      <dt className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
-        {label}
-      </dt>
-      <dd className="mt-0.5 whitespace-nowrap font-sans text-lg font-semibold tracking-tight tabular-nums text-ink sm:text-xl">
-        {value}
-        {target > 0 ? (
-          <span className="text-xs font-medium text-muted sm:text-sm">
-            {" "}
-            / {target}
-            {unit ? ` ${unit}` : ""}
-          </span>
-        ) : unit ? (
-          <span className="text-xs font-medium text-muted sm:text-sm"> {unit}</span>
-        ) : null}
+    <div className="flex flex-col px-1">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="mt-0.5 text-xl font-bold tracking-tight tabular-nums text-ink">
+        <CountUp value={value} />
+        <span className="block text-xs font-normal tracking-normal text-muted">
+          {target}
+        </span>
       </dd>
     </div>
   );

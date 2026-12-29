@@ -211,7 +211,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           <button
             type="button"
             onClick={listening ? stopListening : startListening}
-            className={`min-h-11 rounded-2xl border border-black/[0.08] px-4 font-sans text-sm font-semibold ${
+            className={`min-h-11 rounded-2xl px-4 font-sans text-sm font-semibold ${
               listening ? "bg-fill text-ink" : "bg-ink text-card"
             }`}
             aria-pressed={listening}
@@ -223,7 +223,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           type="button"
           onClick={parseAndResolve}
           disabled={pending || !transcript.trim()}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-60"
+          className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-60"
         >
           Parse
         </button>
@@ -235,7 +235,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
           rows={3}
-          className="glass-field rounded-2xl px-3 py-2 font-sans text-ink"
+          className="field rounded-2xl px-3 py-2 font-sans text-ink"
           placeholder="Speak or type here"
         />
       </label>
@@ -245,7 +245,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           {candidates.map((c, i) => (
             <li
               key={`${c.segment.raw}-${i}`}
-              className="glass-inset rounded-2xl p-3"
+              className="surface-inset rounded-2xl p-3"
             >
               <p className="font-sans text-sm text-muted">“{c.segment.raw}”</p>
               {c.food ? (
@@ -268,7 +268,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
                       key={s.id}
                       type="button"
                       onClick={() => pickSuggestion(i, s)}
-                      className={`min-h-11 rounded-2xl border px-2 font-sans text-xs font-semibold ${
+                      className={`min-h-11 rounded-2xl px-2 font-sans text-xs font-semibold ${
                         c.food?.id === s.id
                           ? "border-ink bg-ink text-card"
                           : "border-ink bg-fill text-ink"
@@ -289,7 +289,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
                   step="any"
                   value={c.grams ?? ""}
                   onChange={(e) => updateGrams(i, Number(e.target.value))}
-                  className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
+                  className="field min-h-11 rounded-2xl px-3 font-sans text-ink"
                 />
               </label>
               {c.portionLabel ? (
@@ -318,7 +318,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
       <button
         type="button"
         onClick={onBack}
-        className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+        className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
       >
         Back
       </button>

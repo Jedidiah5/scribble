@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { AppShell } from "@/components/shell/AppShell";
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 import { isProfileOnboarded } from "@/lib/onboarding/profile-complete";
 
@@ -32,8 +33,8 @@ export default function AppLayout({
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-full flex-1 items-center justify-center p-4 font-sans text-sm text-muted">
-          Loading…
+        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-16">
+          <PageSkeleton label="Loading Scribble" />
         </div>
       }
     >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { appleHealthImportUrl } from "@/lib/body/steps-import";
 
@@ -11,6 +11,15 @@ export function AppleHealthSteps() {
     () => "",
   );
   const [copied, setCopied] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
+
+  // Links to #apple-health should land on the open instructions.
+  useEffect(() => {
+    if (window.location.hash === "#apple-health" && details.current) {
+      details.current.open = true;
+      details.current.scrollIntoView({ block: "center" });
+    }
+  }, []);
 
   const template = origin
     ? appleHealthImportUrl(origin)
@@ -27,13 +36,13 @@ export function AppleHealthSteps() {
   };
 
   return (
-    <section
-      id="apple-health"
-      className="glass rounded-2xl p-4"
-    >
-      <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
-        Sync steps from Apple Health
-      </h2>
+    <details ref={details} id="apple-health" className="disclosure surface px-5">
+      <summary className="flex min-h-16 cursor-pointer items-center justify-between text-xl font-bold tracking-tight text-ink">
+        Apple Health steps
+        <svg viewBox="0 0 14 8" width="14" height="8" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+          <path d="m1.5 1.5 5.5 5 5.5-5" />
+        </svg>
+      </summary>
       <p className="mt-1 font-sans text-sm text-muted">
         Scribble cannot read Health on its own. An iPhone Shortcut can send
         today&apos;s step total here.
@@ -57,10 +66,10 @@ export function AppleHealthSteps() {
       <button
         type="button"
         onClick={() => void copy()}
-        className="mt-3 min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card"
+        className="mt-3 mb-5 min-h-12 w-full rounded-full bg-ink px-3 text-[15px] font-semibold text-card"
       >
         {copied ? "Copied" : "Copy import link"}
       </button>
-    </section>
+    </details>
   );
 }

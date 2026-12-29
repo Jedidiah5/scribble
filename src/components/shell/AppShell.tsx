@@ -1,18 +1,18 @@
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { SyncBootstrap } from "@/components/pwa/SyncBootstrap";
 import { AppHeader } from "./AppHeader";
-import { BottomNav } from "./BottomNav";
+import { TabBar } from "./TabBar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="flex min-h-full flex-1 flex-col overflow-x-clip">
       <SyncBootstrap />
       <AppHeader />
-      <div className="scribble-enter mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-36 pt-4">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-36 pt-1">
         {children}
       </div>
       <InstallPrompt />
-      <BottomNav />
+      <TabBar />
     </div>
   );
 }

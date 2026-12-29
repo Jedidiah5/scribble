@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import { estimateStepsKcal } from "@/lib/nutrition/burn";
@@ -113,30 +114,36 @@ export function StepsLog({
     });
   }
 
-  return (
-    <section className="flex flex-col gap-3">
-      <header>
-        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Steps</h2>
-        <p className="mt-1 font-sans text-sm text-muted">
-          Manual entry. Burn is an estimate (~0.5 × kg × km).
-        </p>
-      </header>
+  const burnText =
+    burnEst != null
+      ? `About ${burnEst} kcal burned`
+      : weightKg != null && heightCm != null
+        ? "Add today’s count from your phone"
+        : "Add your weight and height to see the burn";
 
-      <div className="glass rounded-2xl p-4">
+  return (
+    <section className="surface p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight text-ink">Steps</h2>
+          <p className="text-sm text-muted">{burnText}</p>
+        </div>
         {!dateProp ? (
-          <label className="mb-3 flex flex-col gap-1 font-sans text-sm text-muted">
-            Date
+          <label>
+            <span className="sr-only">Date</span>
             <input
               type="date"
               value={pickedDate}
               onChange={(e) => setPickedDate(e.target.value)}
-              className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
+              className="field min-h-11 rounded-full px-3 !text-sm"
             />
           </label>
         ) : null}
+      </div>
 
-        <label className="flex flex-col gap-1 font-sans text-sm text-muted">
-          Steps
+      <div className="mt-4 flex gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">Steps</span>
           <input
             type="number"
             inputMode="numeric"
@@ -144,36 +151,30 @@ export function StepsLog({
             step={1}
             value={steps}
             onChange={(e) => setSteps(e.target.value)}
-            className="glass-field min-h-11 rounded-2xl px-3 font-sans text-ink"
-            placeholder="e.g. 8000"
+            className="field min-h-12 w-full rounded-full px-5 tabular-nums"
+            placeholder="8000"
           />
         </label>
-
-        {burnEst != null ? (
-          <p className="mt-3 font-sans text-sm text-muted">
-            Est. burn ·{" "}
-            <span className="font-semibold text-ink">{burnEst} kcal</span>
-            {savedSteps != null ? " (saved)" : ""}
-          </p>
-        ) : (
-          <p className="mt-3 font-sans text-sm text-muted">
-            {weightKg != null && heightCm != null
-              ? "Enter steps to see a burn estimate."
-              : "Log weight and height to see a step burn estimate."}
-          </p>
-        )}
-
         <button
           type="button"
           onClick={onSave}
           disabled={pending}
-          className="mt-4 min-h-11 w-full rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-60"
+          className="min-h-12 rounded-full bg-ink px-6 text-[15px] font-semibold text-card disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Save steps"}
+          {pending ? "Saving…" : savedSteps != null ? "Update" : "Save"}
         </button>
       </div>
 
-      {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+      {dateProp ? (
+        <Link
+          href="/me#apple-health"
+          className="mt-1 -mb-2 inline-flex min-h-11 items-center text-sm font-medium text-muted"
+        >
+          Sync from Apple Health
+        </Link>
+      ) : null}
+
+      {error ? <p className="mt-3 text-sm text-tomato">{error}</p> : null}
     </section>
   );
 }

@@ -162,32 +162,45 @@ export function ProfileEditor({
   };
 
   return (
-    <section className="glass rounded-2xl p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">Profile & targets</h2>
+    <section className="surface p-5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-sans text-xl font-bold tracking-tight text-ink">Daily targets</h2>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+          className="btn-quiet min-h-11 rounded-full px-5 text-sm font-semibold"
         >
-          {open ? "Close" : "Edit Profile & Daily Targets"}
+          {open ? "Close" : "Edit"}
         </button>
       </div>
 
       {!open ? (
-        <p className="mt-2 font-sans text-sm text-muted">
-          {kcalTarget ?? "—"} kcal · P {proteinG ?? "—"} · C {carbsG ?? "—"} · F{" "}
-          {fatG ?? "—"} · {units === "imperial" ? "lb" : "kg"}
-        </p>
+        <dl className="mt-4 grid grid-cols-4 divide-x divide-line text-center">
+          {(
+            [
+              ["kcal", kcalTarget],
+              ["Protein", proteinG],
+              ["Carbs", carbsG],
+              ["Fat", fatG],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="text-[13px] text-muted">{label}</dt>
+              <dd className="text-xl font-bold tracking-tight tabular-nums text-ink">
+                {value != null ? value.toLocaleString("en-GB") : "–"}
+              </dd>
+            </div>
+          ))}
+        </dl>
       ) : (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="rise mt-4 flex flex-col gap-4">
           <label className="block" htmlFor="me-name">
             <span className="font-sans text-sm font-semibold">Display name</span>
             <input
               id="me-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="glass-field mt-1 min-h-11 w-full rounded-2xl px-3"
+              className="field mt-1 min-h-11 w-full rounded-2xl px-3"
             />
           </label>
 
@@ -200,10 +213,10 @@ export function ProfileEditor({
                   type="button"
                   aria-pressed={nextGoal === item.id}
                   onClick={() => setNextGoal(item.id)}
-                  className={`min-h-11 rounded-2xl border px-2 font-sans text-xs font-semibold ${
+                  className={`min-h-11 rounded-2xl px-2 font-sans text-xs font-semibold ${
                     nextGoal === item.id
-                      ? "border-ink bg-fill"
-                      : "glass-pill"
+                      ? "bg-ink text-card"
+                      : "btn-quiet"
                   }`}
                 >
                   {item.label}
@@ -219,10 +232,10 @@ export function ProfileEditor({
                 type="button"
                 aria-pressed={nextUnits === "metric"}
                 onClick={() => setNextUnits("metric")}
-                className={`min-h-11 rounded-2xl border px-2 font-sans text-sm font-semibold ${
+                className={`min-h-11 rounded-2xl px-2 font-sans text-sm font-semibold ${
                   nextUnits === "metric"
-                    ? "border-ink bg-fill"
-                    : "glass-pill"
+                    ? "bg-ink text-card"
+                    : "btn-quiet"
                 }`}
               >
                 kg
@@ -231,10 +244,10 @@ export function ProfileEditor({
                 type="button"
                 aria-pressed={nextUnits === "imperial"}
                 onClick={() => setNextUnits("imperial")}
-                className={`min-h-11 rounded-2xl border px-2 font-sans text-sm font-semibold ${
+                className={`min-h-11 rounded-2xl px-2 font-sans text-sm font-semibold ${
                   nextUnits === "imperial"
-                    ? "border-ink bg-fill"
-                    : "glass-pill"
+                    ? "bg-ink text-card"
+                    : "btn-quiet"
                 }`}
               >
                 lb
@@ -251,7 +264,7 @@ export function ProfileEditor({
                 onChange={(e) =>
                   setNextSex(e.target.value === "female" ? "female" : "male")
                 }
-                className="glass-field mt-1 min-h-11 w-full rounded-2xl px-3"
+                className="field mt-1 min-h-11 w-full rounded-2xl px-3"
               >
                 <option value="male">Male</option>
                 <option value="female">Female</option>
@@ -264,7 +277,7 @@ export function ProfileEditor({
                 type="date"
                 value={nextBirth}
                 onChange={(e) => setNextBirth(e.target.value)}
-                className="glass-field mt-1 min-h-11 w-full rounded-2xl px-3"
+                className="field mt-1 min-h-11 w-full rounded-2xl px-3"
               />
             </label>
             <NumberField id="me-height" label="Height cm" value={nextHeight} onChange={setNextHeight} />
@@ -277,7 +290,7 @@ export function ProfileEditor({
               id="me-activity"
               value={nextActivity}
               onChange={(e) => setNextActivity(e.target.value as ActivityLevel)}
-              className="glass-field mt-1 min-h-11 w-full rounded-2xl px-3"
+              className="field mt-1 min-h-11 w-full rounded-2xl px-3"
             >
               <option value="sedentary">Mostly sitting</option>
               <option value="light">Light</option>
@@ -299,7 +312,7 @@ export function ProfileEditor({
           <button
             type="button"
             onClick={recalc}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Recalculate targets
           </button>
@@ -355,7 +368,7 @@ function NumberField({
         inputMode="numeric"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="glass-field mt-1 min-h-11 w-full rounded-2xl px-3"
+        className="field mt-1 min-h-11 w-full rounded-2xl px-3"
       />
     </label>
   );

@@ -43,7 +43,7 @@ export function ManualFoodForm({ onSaved, onCancel }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="font-sans text-3xl font-semibold tracking-tight text-ink">Custom food</h2>
+      <h2 className="font-sans text-3xl font-bold tracking-tight text-ink">Custom food</h2>
       <p className="font-sans text-sm text-muted">
         Private to you. Values are per 100 g.
       </p>
@@ -87,7 +87,7 @@ export function ManualFoodForm({ onSaved, onCancel }: Props) {
         <button
           type="button"
           onClick={onCancel}
-          className="glass-pill min-h-11 flex-1 rounded-full px-3 font-sans text-sm font-semibold"
+          className="btn-quiet min-h-11 flex-1 rounded-full px-3 font-sans text-sm font-semibold"
         >
           Cancel
         </button>
@@ -127,7 +127,7 @@ function Field({
         step={number ? "0.1" : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 glass-field min-h-11 w-full rounded-2xl px-3"
+        className="mt-1 field min-h-11 w-full rounded-2xl px-3"
       />
     </label>
   );

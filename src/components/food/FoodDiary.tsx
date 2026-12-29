@@ -31,7 +31,11 @@ import { FoodSearch } from "./FoodSearch";
 import { ManualFoodForm } from "./ManualFoodForm";
 import { RecipeBuilder } from "./RecipeBuilder";
 import { speechSupported, VoiceLog } from "./VoiceLog";
+import { BackButton } from "@/components/ui/BackButton";
+import { CountUp } from "@/components/ui/CountUp";
+import { PageTitle } from "@/components/ui/PageTitle";
 import { PaperDialog } from "@/components/ui/PaperDialog";
+import { MacroBars } from "@/components/today/MacroBars";
 
 type Mode =
   | { kind: "diary" }
@@ -86,6 +90,8 @@ export function FoodDiary({
   const [comboMeal, setComboMeal] = useState<Meal | null>(null);
   const [comboName, setComboName] = useState("");
   const [pendingDelete, setPendingDelete] = useState<FoodLogRow | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [comboOpen, setComboOpen] = useState(false);
   const micOk = useSyncExternalStore(
     () => () => {},
     () => speechSupported(),
@@ -139,6 +145,11 @@ export function FoodDiary({
       alive = false;
     };
   }, []);
+
+  // Each screen in this flow starts at its own top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [mode.kind]);
 
   const dayTotals = useMemo(() => sumMacros(logs), [logs]);
 
@@ -255,6 +266,7 @@ export function FoodDiary({
     const label = MEALS.find((m) => m.id === meal)?.label ?? meal;
     setComboMeal(meal);
     setComboName(`${label} usual`);
+    setComboOpen(true);
   };
 
   const saveMealAsCombo = () => {
@@ -270,7 +282,7 @@ export function FoodDiary({
         setError(result.error);
         return;
       }
-      setComboMeal(null);
+      setComboOpen(false);
       await reloadCombos();
     });
   };
@@ -289,14 +301,14 @@ export function FoodDiary({
           <button
             type="button"
             onClick={() => setMode({ kind: "recipe", meal: mode.meal })}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
+            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
           >
             Recipe builder
           </button>
           <button
             type="button"
             onClick={() => setMode({ kind: "combos", meal: mode.meal })}
-            className="glass-pill min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
+            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
           >
             Combos
           </button>
@@ -304,7 +316,7 @@ export function FoodDiary({
             <button
               type="button"
               onClick={() => setMode({ kind: "voice", meal: mode.meal })}
-              className="glass-pill min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
+              className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
             >
               Voice
             </button>
@@ -414,7 +426,7 @@ export function FoodDiary({
                       await reload();
                     });
                   }}
-                  className="flex min-h-11 w-full flex-col items-start glass-inset rounded-2xl px-3 py-2 text-left"
+                  className="flex min-h-11 w-full flex-col items-start surface-inset rounded-2xl px-3 py-2 text-left"
                 >
                   <span className="font-sans text-sm font-semibold">
                     {combo.name}
@@ -461,190 +473,206 @@ export function FoodDiary({
     );
   }
 
+  const kcalPct =
+    targets.kcal != null && targets.kcal > 0
+      ? Math.min(100, (dayTotals.kcal / targets.kcal) * 100)
+      : 0;
+
   return (
-    <section className="flex flex-1 flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-sans text-sm font-semibold uppercase tracking-widest text-muted">
-            Food
+    <section className="stagger flex flex-1 flex-col gap-4">
+      <PageTitle
+        aside={
+          <label htmlFor="diary-date">
+            <span className="sr-only">Date</span>
+            <input
+              id="diary-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="field min-h-11 rounded-full px-4 !text-sm font-medium"
+            />
+          </label>
+        }
+      >
+        Food
+      </PageTitle>
+
+      <div className="surface p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-4xl font-bold tracking-[-0.04em] tabular-nums text-ink">
+            <CountUp value={dayTotals.kcal} />
           </p>
-          <h1 className="mt-1 font-sans text-4xl font-semibold tracking-tight text-ink">Diary</h1>
+          <p className="text-[15px] tabular-nums text-muted">
+            {targets.kcal != null
+              ? `of ${targets.kcal.toLocaleString("en-GB")} kcal`
+              : "kcal"}
+          </p>
         </div>
-        <label className="block" htmlFor="diary-date">
-          <span className="sr-only">Date</span>
-          <input
-            id="diary-date"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="glass-field min-h-11 rounded-2xl px-3"
+        <div className="mt-3 mb-5 h-2.5 overflow-hidden rounded-full bg-fill">
+          <div
+            className="meter-fill"
+            style={{
+              width: `${kcalPct}%`,
+              backgroundColor:
+                targets.kcal != null && dayTotals.kcal > targets.kcal
+                  ? "var(--tomato)"
+                  : "var(--ink)",
+            }}
           />
-        </label>
-      </header>
-
-      <div className="glass rounded-2xl p-4">
-        <p className="font-sans text-2xl font-semibold tracking-tight text-ink">
-          {Math.round(dayTotals.kcal)}
-          {targets.kcal != null ? (
-            <span className="font-sans text-sm text-muted">
-              {" "}
-              / {targets.kcal} kcal
-            </span>
-          ) : null}
-        </p>
-        <p className="mt-1 font-sans text-sm text-muted">
-          P {dayTotals.protein}
-          {targets.protein != null ? ` / ${targets.protein}` : ""} · C{" "}
-          {dayTotals.carbs}
-          {targets.carbs != null ? ` / ${targets.carbs}` : ""} · F{" "}
-          {dayTotals.fat}
-          {targets.fat != null ? ` / ${targets.fat}` : ""}
-        </p>
+        </div>
+        <MacroBars
+          eaten={dayTotals}
+          targets={{
+            protein: targets.protein ?? 0,
+            carbs: targets.carbs ?? 0,
+            fat: targets.fat ?? 0,
+          }}
+        />
       </div>
 
-      {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+      {error ? <p className="text-sm text-tomato">{error}</p> : null}
 
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
+      <div className="grid grid-cols-3 gap-3">
+        <QuickAction
+          label="Scan"
           onClick={() => setMode({ kind: "scan", meal: activeMealNow() })}
-          className="min-h-12 rounded-full bg-ink px-2 font-sans text-xs font-semibold text-card"
         >
-          Barcode Scan
-        </button>
-        <button
-          type="button"
+          <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8.5 8.5v7M12 8.5v7M15.5 8.5v7" />
+        </QuickAction>
+        <QuickAction
+          label={micOk ? "Voice" : "Quick type"}
           onClick={() => setMode({ kind: "voice", meal: activeMealNow() })}
-          className="glass-pill min-h-12 rounded-full px-2 font-sans text-xs font-semibold"
         >
-          Voice Log
-        </button>
-        <button
-          type="button"
+          <path d="M12 3.5a2.7 2.7 0 0 1 2.7 2.7v5a2.7 2.7 0 0 1-5.4 0v-5A2.7 2.7 0 0 1 12 3.5ZM6 11.5a6 6 0 0 0 12 0M12 17.5v3" />
+        </QuickAction>
+        <QuickAction
+          label="Recipe"
           onClick={() => setMode({ kind: "recipe", meal: activeMealNow() })}
-          className="glass-pill min-h-12 rounded-full px-2 font-sans text-xs font-semibold"
         >
-          Recipes
-        </button>
+          <path d="M6 4h10.5A1.5 1.5 0 0 1 18 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5V4ZM9.5 8.5h5M9.5 12h5" />
+        </QuickAction>
       </div>
-      {!micOk ? (
-        <p className="font-sans text-xs text-muted">
-          Voice log needs a browser that supports speech recognition. You can
-          still type a meal on the confirm screen.
-        </p>
-      ) : null}
 
       {MEALS.map((meal) => {
         const rows = byMeal[meal.id];
         const mealTotal = sumMacros(rows);
         return (
-          <div
-            key={meal.id}
-            className="glass rounded-2xl p-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-sans text-2xl font-semibold tracking-tight text-ink">
+          <div key={meal.id} className="surface px-5 py-3">
+            <div className="flex min-h-12 items-center justify-between gap-3">
+              <h2 className="text-xl font-bold tracking-tight text-ink">
                 {meal.label}
               </h2>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex items-center gap-3">
+                {rows.length > 0 ? (
+                  <p className="text-[15px] tabular-nums text-muted">
+                    {Math.round(mealTotal.kcal)} kcal
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => copyYesterday(meal.id)}
+                    className="min-h-11 px-1 text-sm font-medium text-muted"
+                  >
+                    Same as yesterday
+                  </button>
+                )}
                 <button
                   type="button"
-                  disabled={pending}
-                  onClick={() => copyYesterday(meal.id)}
-                  className="glass-pill min-h-11 rounded-full px-2 font-sans text-xs font-semibold"
-                >
-                  Same as yesterday
-                </button>
-                <button
-                  type="button"
+                  aria-label={`Add to ${meal.label}`}
                   onClick={() => setMode({ kind: "search", meal: meal.id })}
-                  className="min-h-11 rounded-full bg-ink px-3 font-sans text-xs font-semibold text-card"
+                  className="grid size-11 place-items-center rounded-full bg-ink text-card"
                 >
-                  Add
+                  <svg
+                    viewBox="0 0 18 18"
+                    width="18"
+                    height="18"
+                    aria-hidden="true"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  >
+                    <path d="M9 3v12M3 9h12" />
+                  </svg>
                 </button>
               </div>
             </div>
-            {rows.length === 0 ? (
-              <p className="mt-2 font-sans text-sm text-muted">Nothing logged.</p>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-3">
-                {rows.map((log) => (
-                  <li
-                    key={log.id}
-                    className="glass-inset rounded-2xl p-3"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 font-sans text-sm font-semibold">
-                          {log.foods?.name ?? "Unknown food"}
-                          {log.foods ? (
-                            <ConfidenceBadge confidence={log.foods.confidence} />
-                          ) : null}
-                        </p>
-                        <p className="mt-1 font-sans text-xs text-muted">
-                          {log.grams} g
-                          {log.portion_label && log.portion_label !== "grams"
-                            ? ` · ${log.portion_label}`
-                            : ""}
-                        </p>
-                      </div>
-                      <p className="shrink-0 font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">
-                        {Math.round(log.kcal)}
-                        <span className="ml-1 font-sans text-xs text-muted">
-                          kcal
-                        </span>
-                      </p>
-                    </div>
-                    <p className="mt-2 font-sans text-xs text-muted">
-                      P {log.protein} · C {log.carbs} · F {log.fat}
-                    </p>
-                    <div className="mt-2 flex gap-2">
+
+            {rows.length > 0 ? (
+              <>
+                <ul className="mt-1 divide-y divide-line border-t border-line">
+                  {rows.map((log) => (
+                    <li key={log.id} className="rise flex items-center">
                       <button
                         type="button"
+                        aria-label={`Edit ${log.foods?.name ?? "entry"}`}
                         onClick={() => void startEdit(log)}
-                        className="glass-pill min-h-11 flex-1 rounded-full px-2 font-sans text-xs font-semibold"
+                        className="press-row -ml-2 flex min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl px-2 py-3 text-left"
                       >
-                        Edit
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink">
+                            {log.foods?.name ?? "Unknown food"}
+                            {log.foods ? (
+                              <ConfidenceBadge confidence={log.foods.confidence} />
+                            ) : null}
+                          </span>
+                          <span className="mt-0.5 block text-[13px] tabular-nums text-muted">
+                            {log.portion_label && log.portion_label !== "grams"
+                              ? `${log.portion_label}, `
+                              : ""}
+                            {log.grams} g · P {log.protein} C {log.carbs} F{" "}
+                            {log.fat}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[17px] font-semibold tabular-nums text-ink">
+                          {Math.round(log.kcal)}
+                        </span>
                       </button>
                       <button
                         type="button"
                         disabled={pending}
-                        onClick={() => setPendingDelete(log)}
-                        className="glass-pill min-h-11 flex-1 rounded-full px-2 font-sans text-xs font-semibold text-tomato"
+                        aria-label={`Remove ${log.foods?.name ?? "entry"}`}
+                        onClick={() => {
+                          setPendingDelete(log);
+                          setDeleteOpen(true);
+                        }}
+                        className="-mr-3 grid size-11 shrink-0 place-items-center text-muted"
                       >
-                        Remove
+                        <svg
+                          viewBox="0 0 14 14"
+                          width="13"
+                          height="13"
+                          aria-hidden="true"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        >
+                          <path d="m2 2 10 10M12 2 2 12" />
+                        </svg>
                       </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {rows.length > 0 ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="font-sans text-xs font-semibold text-muted">
-                  Meal · {mealTotal.kcal} kcal · P {mealTotal.protein} · C{" "}
-                  {mealTotal.carbs} · F {mealTotal.fat}
-                </p>
+                    </li>
+                  ))}
+                </ul>
                 <button
                   type="button"
                   disabled={pending}
                   onClick={() => openComboNamer(meal.id)}
-                  className="glass-pill min-h-11 rounded-full px-2 font-sans text-xs font-semibold"
+                  className="min-h-11 text-sm font-medium text-muted"
                 >
                   Save as combo
                 </button>
-              </div>
+              </>
             ) : null}
           </div>
         );
       })}
 
       <PaperDialog
-        open={comboMeal != null}
+        open={comboOpen}
         title="Name this combo"
         confirmLabel="Save combo"
         pending={pending}
-        onCancel={() => setComboMeal(null)}
+        onCancel={() => setComboOpen(false)}
         onConfirm={saveMealAsCombo}
       >
         <label className="block" htmlFor="combo-name">
@@ -653,23 +681,22 @@ export function FoodDiary({
             id="combo-name"
             value={comboName}
             onChange={(e) => setComboName(e.target.value)}
-            className="glass-field mt-1 min-h-11 w-full rounded-2xl px-3"
+            className="field mt-1 min-h-11 w-full rounded-2xl px-3"
           />
         </label>
       </PaperDialog>
 
       <PaperDialog
-        open={pendingDelete != null}
+        open={deleteOpen}
         title="Remove this food?"
         confirmLabel="Remove"
         tone="danger"
         pending={pending}
-        onCancel={() => setPendingDelete(null)}
+        onCancel={() => setDeleteOpen(false)}
         onConfirm={() => {
           if (!pendingDelete) return;
-          const id = pendingDelete.id;
-          setPendingDelete(null);
-          remove(id);
+          setDeleteOpen(false);
+          remove(pendingDelete.id);
         }}
       >
         <p>
@@ -678,6 +705,39 @@ export function FoodDiary({
         </p>
       </PaperDialog>
     </section>
+  );
+}
+
+function QuickAction({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="btn-quiet flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-[1.5rem] text-sm font-semibold"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {children}
+      </svg>
+      {label}
+    </button>
   );
 }
 
@@ -691,16 +751,12 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-1 flex-col gap-4">
+    <section key={title} className="push-in flex flex-1 flex-col gap-4">
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="glass-pill min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-        >
-          Back
-        </button>
-        <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+        <BackButton onClick={onBack} />
+        <h1 className="text-[28px] font-bold tracking-[-0.03em] text-ink">
+          {title}
+        </h1>
       </div>
       {children}
     </section>
