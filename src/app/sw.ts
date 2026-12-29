@@ -26,8 +26,20 @@ const serwist = new Serwist({
         cacheName: "talktofit-demos",
         plugins: [
           new ExpirationPlugin({
-            maxEntries: 80,
+            maxEntries: 400,
             maxAgeSeconds: 60 * 60 * 24 * 30,
+          }),
+        ],
+      }),
+    },
+    {
+      matcher: ({ url }) => url.pathname.startsWith("/exercise-demos/"),
+      handler: new CacheFirst({
+        cacheName: "exercise-demo-posters",
+        plugins: [
+          new ExpirationPlugin({
+            maxEntries: 200,
+            maxAgeSeconds: 60 * 60 * 24 * 365,
           }),
         ],
       }),

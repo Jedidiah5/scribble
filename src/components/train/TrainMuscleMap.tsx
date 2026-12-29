@@ -29,7 +29,7 @@ export function TrainMuscleMap({
     emptyMuscleWeekSummary,
   );
   const [facing, setFacing] = useState<"front" | "back">("front");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const mapOpen = open || selected != null;
   const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(
     null,
@@ -52,7 +52,9 @@ export function TrainMuscleMap({
   const selectedStat = selected ? summary[selected] : null;
 
   return (
-    <div className="glass rounded-2xl p-4">
+    <div className="relative rounded-2xl p-4">
+      <div className="glass absolute inset-0 rounded-2xl" aria-hidden="true" />
+      <div className="relative">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-sans text-xs font-semibold uppercase tracking-widest text-muted">
@@ -158,6 +160,7 @@ export function TrainMuscleMap({
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

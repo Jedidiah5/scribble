@@ -90,7 +90,7 @@ export class ExercisePlayer {
     private readonly options: PlayerOptions,
   ) {
     this.library = new Library(options.data.replace(/\/$/, ''))
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     this.setColors(options.accent ?? 0x1d1d1f, options.background ?? null)
     this.canvas.style.touchAction = 'none'
