@@ -1,8 +1,9 @@
 "use client";
 
 import { BackButton } from "@/components/ui/BackButton";
+import { CountUp } from "@/components/ui/CountUp";
 import { Segmented } from "@/components/ui/Segmented";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 
 import type { ActiveWorkout } from "@/lib/db/dexie";
 import { listExercises } from "@/lib/train/exercises";
@@ -18,15 +19,23 @@ import {
   addSetToExercise,
   clearRestTimer,
   completeSet,
+  hydratePreviousSets,
+  moveExerciseInSession,
+  removeExerciseFromSession,
+  replaceExerciseInSession,
   saveActiveWorkout,
+  setExerciseRestSeconds,
+  setRestSeconds,
+  updateExerciseNotes,
   updateSet,
 } from "@/lib/train/session";
 import type { MuscleMapGroup } from "@/lib/train/muscle-week";
 import type { ExerciseSummary } from "@/lib/train/types";
-import { sessionVolumeKg } from "@/lib/train/volume";
+import { completedSetCount, sessionVolumeKg } from "@/lib/train/volume";
+import { formatRestLabel, formatWorkoutDuration, REST_PRESETS_S } from "@/lib/train/logger-format";
+import { workedMusclesForExercises } from "@/lib/train/worked-muscles";
 import {
   displayWeight,
-  storeWeightKg,
   type WeightUnit,
 } from "@/lib/nutrition/units";
 import {
@@ -36,8 +45,11 @@ import {
 import { clearActiveWorkout } from "@/lib/train/session";
 import { PaperDialog } from "@/components/ui/PaperDialog";
 import type { FigureSex } from "@/lib/train/figure-sex";
+import { tapHaptic } from "@/lib/ui/haptics";
 import { ExercisePickerRow } from "./ExercisePickerRow";
 import { RestTimer } from "./RestTimer";
+import { WorkoutBodyThumb } from "./WorkoutBodyThumb";
+import { WorkoutExerciseBlock } from "./WorkoutExerciseBlock";
 
 type Props = {
   initial: ActiveWorkout;
@@ -69,10 +81,17 @@ export function WorkoutLogger({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [replaceId, setReplaceId] = useState<string | null>(null);
   const [pickerQuery, setPickerQuery] = useState("");
   const [pickerRows, setPickerRows] = useState<ExerciseSummary[]>([]);
   const [unit, setUnit] = useState<WeightUnit>("kg");
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [menuExerciseId, setMenuExerciseId] = useState<string | null>(null);
+  const [removeExerciseId, setRemoveExerciseId] = useState<string | null>(null);
+  const [restExerciseId, setRestExerciseId] = useState<string | null>(null);
+  const [noteExerciseId, setNoteExerciseId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [now, setNow] = useState(() => Date.now());
 
   const skipRest = useCallback(() => {
     startTransition(async () => {
@@ -80,6 +99,18 @@ export function WorkoutLogger({
       setWorkout(next);
     });
   }, [workout]);
+
+  useEffect(() => {
+    document.body.dataset.workoutLogger = "true";
+    return () => {
+      delete document.body.dataset.workoutLogger;
+    };
+  }, []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -94,6 +125,20 @@ export function WorkoutLogger({
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    hydratePreviousSets(initial)
+      .then((next) => {
+        if (alive) setWorkout(next);
+      })
+      .catch(() => {
+        /* keep the in-memory session */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [initial]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -112,6 +157,21 @@ export function WorkoutLogger({
 
   const volumeKg = sessionVolumeKg(workout);
   const volume = Math.round(displayWeight(volumeKg, unit));
+  const setsDone = completedSetCount(workout);
+  const duration = formatWorkoutDuration(
+    now - new Date(workout.startedAt).getTime(),
+  );
+  const worked = useMemo(
+    () =>
+      workedMusclesForExercises(
+        workout.exercises.map((exercise) => ({ name: exercise.name })),
+      ),
+    [workout.exercises],
+  );
+  const menuExercise =
+    workout.exercises.find((ex) => ex.exerciseId === menuExerciseId) ?? null;
+  const restExercise =
+    workout.exercises.find((ex) => ex.exerciseId === restExerciseId) ?? null;
 
   const toggleUnit = (next: WeightUnit) => {
     setUnit(next);
@@ -152,9 +212,12 @@ export function WorkoutLogger({
     startTransition(async () => {
       setError(null);
       try {
-        const next = await addExerciseToSession(workout, exerciseId);
+        const next = replaceId
+          ? await replaceExerciseInSession(workout, replaceId, exerciseId)
+          : await addExerciseToSession(workout, exerciseId);
         setWorkout(next);
         setPickerOpen(false);
+        setReplaceId(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not add exercise");
       }
@@ -192,12 +255,32 @@ export function WorkoutLogger({
     });
   };
 
+  const startHeaderRest = () => {
+    tapHaptic(10);
+    if (workout.restEndsAt) {
+      skipRest();
+      return;
+    }
+    const seconds =
+      workout.exercises.find((ex) => ex.restS && ex.restS > 0)?.restS ?? 120;
+    startTransition(async () => {
+      setWorkout(await setRestSeconds(workout, seconds));
+    });
+  };
+
   if (pickerOpen) {
     return (
       <section className="flex flex-1 flex-col gap-4 pb-24">
         <div className="flex items-center gap-2">
-          <BackButton onClick={() => setPickerOpen(false)} />
-          <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">Add exercise</h1>
+          <BackButton
+            onClick={() => {
+              setPickerOpen(false);
+              setReplaceId(null);
+            }}
+          />
+          <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink">
+            {replaceId ? "Replace exercise" : "Add exercise"}
+          </h1>
         </div>
         <input
           value={pickerQuery}
@@ -218,6 +301,7 @@ export function WorkoutLogger({
               <ExercisePickerRow
                 exercise={ex}
                 sex={sex}
+                addLabel={replaceId ? "Replace" : "Add"}
                 onOpen={() => onOpenExercise?.(ex)}
                 onAdd={() => addExercise(ex.id)}
               />
@@ -229,245 +313,168 @@ export function WorkoutLogger({
   }
 
   return (
-    <section className="flex flex-1 flex-col gap-4 pb-28">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold text-muted">
-            In progress
-          </p>
-          <h1 className="mt-1 font-sans text-3xl font-bold tracking-tight tabular-nums text-ink">
-            {workout.routineName ?? "Empty workout"}
-          </h1>
-          <p className="mt-1 font-sans text-sm text-muted">
-            Volume {volume} {unit} · started{" "}
-            {new Date(workout.startedAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </p>
-        </div>
-        <div className="flex w-full items-center justify-between gap-2">
-          <Segmented
-            label="Weight unit"
-            options={UNITS}
-            value={unit}
-            onChange={toggleUnit}
-            className="w-32"
-          />
+    <section className="-mx-4 flex flex-1 flex-col pb-28">
+      <header className="sticky top-0 z-20 bg-paper/95 px-3 pb-2 pt-[max(0.25rem,env(safe-area-inset-top))] backdrop-blur-md">
+        <div className="flex items-center gap-1">
           <button
             type="button"
+            aria-label="Minimise workout"
             onClick={onExit}
-            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-ink"
           >
-            Minimize
+            <svg
+              viewBox="0 0 20 12"
+              width="18"
+              height="11"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M2.5 2.5 10 9.5l7.5-7" />
+            </svg>
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight text-ink">
+            Log Workout
+          </h1>
+          <button
+            type="button"
+            aria-label={workout.restEndsAt ? "Skip rest timer" : "Start rest timer"}
+            onClick={startHeaderRest}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-ink"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <circle cx="12" cy="13" r="7.2" />
+              <path d="M12 9.5V13l2.4 1.5" strokeLinecap="round" />
+              <path d="M9 3.8h6" strokeLinecap="round" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              tapHaptic(14);
+              finish();
+            }}
+            className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-card disabled:opacity-40"
+          >
+            {pending ? "Saving…" : "Finish"}
           </button>
         </div>
       </header>
 
-      {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
+      <div className="flex items-end justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="grid flex-1 grid-cols-3 gap-2">
+          <div>
+            <p className="text-[11px] font-semibold text-muted">Duration</p>
+            <p className="text-[17px] font-semibold tabular-nums text-ink">
+              {duration}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-muted">Volume</p>
+            <p className="text-[17px] font-semibold tabular-nums text-ink">
+              <CountUp value={volume} /> {unit}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-muted">Sets</p>
+            <p className="text-[17px] font-semibold tabular-nums text-ink">
+              <CountUp value={setsDone} />
+            </p>
+          </div>
+        </div>
+        <WorkoutBodyThumb sex={sex} worked={worked} />
+      </div>
+
+      <div className="flex items-center justify-between gap-2 px-4 py-2">
+        <Segmented
+          label="Weight unit"
+          options={UNITS}
+          value={unit}
+          onChange={toggleUnit}
+          className="w-32"
+        />
+        {workout.routineName ? (
+          <p className="truncate text-sm text-muted">{workout.routineName}</p>
+        ) : null}
+      </div>
+
+      {error ? (
+        <p className="px-4 font-sans text-sm text-tomato">{error}</p>
+      ) : null}
 
       {workout.exercises.length === 0 ? (
-        <p className="font-sans text-sm text-muted">
+        <p className="px-4 py-6 font-sans text-sm text-muted">
           No exercises yet. Add one to start logging sets.
         </p>
       ) : null}
 
       {workout.exercises.map((ex) => (
-        <div
+        <WorkoutExerciseBlock
           key={ex.exerciseId}
-          className="surface rise p-4"
-        >
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenExercise?.({
-                    id: ex.exerciseId,
-                    name: ex.name,
-                    muscle_group: null,
-                    equipment: null,
-                    type: ex.type,
-                    owner_id: null,
-                  })
-                }
-                className="min-h-11 text-left font-sans text-xl font-bold tracking-tight text-ink underline-offset-2 hover:underline"
-              >
-                {ex.name}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenExercise?.({
-                    id: ex.exerciseId,
-                    name: ex.name,
-                    muscle_group: null,
-                    equipment: null,
-                    type: ex.type,
-                    owner_id: null,
-                  })
-                }
-                className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
-              >
-                Demo
-              </button>
-            </div>
-            {(ex.lastWeightKg != null || ex.lastReps != null) && (
-              <p className="font-sans text-xs text-muted">
-                Last{" "}
-                {ex.lastWeightKg != null
-                  ? `${displayWeight(ex.lastWeightKg, unit)} ${unit}`
-                  : "—"}{" "}
-                ×{" "}
-                {ex.lastReps ?? "—"}
-              </p>
-            )}
-          </div>
-
-          {/* Set table — never rotate (CONTEXT) */}
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[20rem] border-collapse text-left">
-              <thead>
-                <tr className="font-sans text-[13px] text-muted">
-                  <th className="px-1 py-2">Set</th>
-                  <th className="px-1 py-2">{unit}</th>
-                  <th className="px-1 py-2">Reps</th>
-                  <th className="px-1 py-2"> </th>
-                </tr>
-              </thead>
-              <tbody>
-                {ex.sets.map((set) => {
-                  const done = !!set.completedAt;
-                  return (
-                    <tr
-                      key={set.id}
-                      className={done ? "set-done" : undefined}
-                    >
-                      <td className="px-1 py-1 font-sans text-sm tabular-nums">
-                        {set.isWarmup ? "W" : set.setIndex + 1}
-                      </td>
-                      <td className="px-1 py-1">
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="0.5"
-                          disabled={done || pending}
-                          aria-label={`${ex.name} set ${set.setIndex + 1} weight`}
-                          value={
-                            set.weightKg == null
-                              ? ""
-                              : String(displayWeight(set.weightKg, unit))
-                          }
-                          onChange={(e) =>
-                            patchSet(ex.exerciseId, set.id, {
-                              weightKg:
-                                e.target.value === ""
-                                  ? null
-                                  : storeWeightKg(Number(e.target.value), unit),
-                            })
-                          }
-                          className="field min-h-11 w-20 rounded-2xl px-2"
-                          placeholder={
-                            ex.lastWeightKg != null
-                              ? String(displayWeight(ex.lastWeightKg, unit))
-                              : unit
-                          }
-                        />
-                      </td>
-                      <td className="px-1 py-1">
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          disabled={done || pending}
-                          aria-label={`${ex.name} set ${set.setIndex + 1} reps`}
-                          value={set.reps ?? ""}
-                          onChange={(e) =>
-                            patchSet(ex.exerciseId, set.id, {
-                              reps:
-                                e.target.value === ""
-                                  ? null
-                                  : Number(e.target.value),
-                            })
-                          }
-                          className="field min-h-11 w-16 rounded-2xl px-2"
-                          placeholder={
-                            ex.lastReps != null ? String(ex.lastReps) : "reps"
-                          }
-                        />
-                      </td>
-                      <td className="px-1 py-1">
-                        {done ? (
-                          <span className="pop grid size-11 place-items-center text-sm font-semibold text-ink">
-                            Done
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={pending}
-                            aria-label={`Finish set ${set.setIndex + 1}`}
-                            onClick={() => markDone(ex.exerciseId, set.id)}
-                            className="size-11 rounded-full bg-ink text-card disabled:opacity-40"
-                          >
-                            <svg
-                              viewBox="0 0 16 16"
-                              width="16"
-                              height="16"
-                              aria-hidden="true"
-                              className="mx-auto"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.4"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="m3 8.5 3.2 3.2L13 5" />
-                            </svg>
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => addSet(ex.exerciseId)}
-            className="mt-2 btn-quiet min-h-11 w-full rounded-full px-3 text-sm font-semibold"
-          >
-            Add set
-          </button>
-        </div>
+          exercise={ex}
+          sex={sex}
+          unit={unit}
+          pending={pending}
+          onOpen={(exercise) => onOpenExercise?.(exercise)}
+          onRest={() => setRestExerciseId(ex.exerciseId)}
+          onNote={() => {
+            setNoteDraft(ex.notes ?? "");
+            setNoteExerciseId(ex.exerciseId);
+          }}
+          onMenu={() => setMenuExerciseId(ex.exerciseId)}
+          onPatchSet={(setId, patch) => patchSet(ex.exerciseId, setId, patch)}
+          onComplete={(setId) => markDone(ex.exerciseId, setId)}
+          onAddSet={() => addSet(ex.exerciseId)}
+        />
       ))}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 px-4 py-4">
         <button
           type="button"
-          onClick={() => setPickerOpen(true)}
-          className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+          onClick={() => {
+            setReplaceId(null);
+            setPickerOpen(true);
+          }}
+          className="btn-quiet min-h-11 w-full rounded-full px-3 font-sans text-sm font-semibold"
         >
           Add exercise
         </button>
         <button
           type="button"
           disabled={pending}
-          onClick={finish}
-          className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card disabled:opacity-40"
-        >
-          {pending ? "Saving…" : "Finish workout"}
-        </button>
-        <button
-          type="button"
-          disabled={pending}
           onClick={() => setDiscardOpen(true)}
-          className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold text-tomato"
+          className="btn-quiet min-h-11 w-full rounded-full px-3 font-sans text-sm font-semibold text-tomato"
         >
           Discard workout
         </button>
       </div>
+
+      <label className="block px-4 pb-4" htmlFor="wo-notes">
+        <span className="font-sans text-sm font-semibold">Workout notes</span>
+        <textarea
+          id="wo-notes"
+          rows={2}
+          value={workout.notes}
+          onChange={(e) => {
+            const notes = e.target.value;
+            setWorkout((w) => ({ ...w, notes }));
+            void saveActiveWorkout({ ...workout, notes });
+          }}
+          className="field mt-1 w-full rounded-2xl px-3 py-2"
+        />
+      </label>
 
       <PaperDialog
         open={discardOpen}
@@ -488,20 +495,169 @@ export function WorkoutLogger({
         <p>This session will be deleted and will not appear in history.</p>
       </PaperDialog>
 
-      <label className="block" htmlFor="wo-notes">
-        <span className="font-sans text-sm font-semibold">Notes</span>
+      <PaperDialog
+        open={menuExercise != null}
+        title={menuExercise?.name ?? "Exercise"}
+        cancelLabel="Close"
+        onCancel={() => setMenuExerciseId(null)}
+      >
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={
+              !menuExercise ||
+              workout.exercises[0]?.exerciseId === menuExercise.exerciseId
+            }
+            onClick={() => {
+              if (!menuExercise) return;
+              startTransition(async () => {
+                setWorkout(
+                  await moveExerciseInSession(
+                    workout,
+                    menuExercise.exerciseId,
+                    -1,
+                  ),
+                );
+                setMenuExerciseId(null);
+              });
+            }}
+            className="btn-quiet min-h-11 rounded-full px-3 text-sm font-semibold disabled:opacity-40"
+          >
+            Move up
+          </button>
+          <button
+            type="button"
+            disabled={
+              !menuExercise ||
+              workout.exercises[workout.exercises.length - 1]?.exerciseId ===
+                menuExercise.exerciseId
+            }
+            onClick={() => {
+              if (!menuExercise) return;
+              startTransition(async () => {
+                setWorkout(
+                  await moveExerciseInSession(
+                    workout,
+                    menuExercise.exerciseId,
+                    1,
+                  ),
+                );
+                setMenuExerciseId(null);
+              });
+            }}
+            className="btn-quiet min-h-11 rounded-full px-3 text-sm font-semibold disabled:opacity-40"
+          >
+            Move down
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!menuExercise) return;
+              setReplaceId(menuExercise.exerciseId);
+              setMenuExerciseId(null);
+              setPickerQuery("");
+              setPickerOpen(true);
+            }}
+            className="btn-quiet min-h-11 rounded-full px-3 text-sm font-semibold"
+          >
+            Replace exercise
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!menuExercise) return;
+              setRemoveExerciseId(menuExercise.exerciseId);
+              setMenuExerciseId(null);
+            }}
+            className="btn-quiet min-h-11 rounded-full px-3 text-sm font-semibold text-tomato"
+          >
+            Remove exercise
+          </button>
+        </div>
+      </PaperDialog>
+
+      <PaperDialog
+        open={removeExerciseId != null}
+        title="Remove this exercise?"
+        confirmLabel="Remove"
+        cancelLabel="Keep"
+        tone="danger"
+        pending={pending}
+        onCancel={() => setRemoveExerciseId(null)}
+        onConfirm={() => {
+          if (!removeExerciseId) return;
+          startTransition(async () => {
+            setWorkout(
+              await removeExerciseFromSession(workout, removeExerciseId),
+            );
+            setRemoveExerciseId(null);
+          });
+        }}
+      >
+        <p>Logged sets for this exercise will be dropped from the session.</p>
+      </PaperDialog>
+
+      <PaperDialog
+        open={restExercise != null}
+        title={restExercise ? formatRestLabel(restExercise.restS) : "Rest"}
+        cancelLabel="Done"
+        onCancel={() => setRestExerciseId(null)}
+      >
+        <div className="grid grid-cols-3 gap-2">
+          {REST_PRESETS_S.map((seconds) => (
+            <button
+              key={seconds}
+              type="button"
+              onClick={() => {
+                if (!restExercise) return;
+                startTransition(async () => {
+                  setWorkout(
+                    await setExerciseRestSeconds(
+                      workout,
+                      restExercise.exerciseId,
+                      seconds,
+                    ),
+                  );
+                });
+              }}
+              className={`min-h-11 rounded-full px-2 text-sm font-semibold ${
+                (restExercise?.restS ?? 0) === seconds
+                  ? "bg-ink text-card"
+                  : "btn-quiet"
+              }`}
+            >
+              {seconds === 0 ? "OFF" : formatRestLabel(seconds).replace("Rest: ", "")}
+            </button>
+          ))}
+        </div>
+      </PaperDialog>
+
+      <PaperDialog
+        open={noteExerciseId != null}
+        title="Exercise note"
+        confirmLabel="Save"
+        cancelLabel="Cancel"
+        pending={pending}
+        onCancel={() => setNoteExerciseId(null)}
+        onConfirm={() => {
+          if (!noteExerciseId) return;
+          startTransition(async () => {
+            setWorkout(
+              await updateExerciseNotes(workout, noteExerciseId, noteDraft),
+            );
+            setNoteExerciseId(null);
+          });
+        }}
+      >
         <textarea
-          id="wo-notes"
-          rows={2}
-          value={workout.notes}
-          onChange={(e) => {
-            const notes = e.target.value;
-            setWorkout((w) => ({ ...w, notes }));
-            void saveActiveWorkout({ ...workout, notes });
-          }}
-          className="field mt-1 w-full rounded-2xl px-3 py-2"
+          value={noteDraft}
+          onChange={(e) => setNoteDraft(e.target.value)}
+          rows={3}
+          aria-label="Exercise note"
+          placeholder="How did this lift feel?"
+          className="mt-1 w-full rounded-2xl border border-line bg-card px-3 py-2 text-base text-ink"
         />
-      </label>
+      </PaperDialog>
 
       <RestTimer restEndsAt={workout.restEndsAt} onClear={skipRest} />
     </section>

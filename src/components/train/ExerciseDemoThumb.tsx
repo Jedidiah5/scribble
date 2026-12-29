@@ -10,23 +10,32 @@ export function ExerciseDemoThumb({
   clipId,
   shares,
   sex,
+  shape = "rounded",
+  size = 56,
 }: {
   clipId: string;
   shares: number[];
   sex: FigureSex;
+  shape?: "rounded" | "circle";
+  size?: number;
 }) {
   const staticSrc = demoPosterUrl(clipId, sex);
   const [fallbackSrc, setFallbackSrc] = useState<string | null>(null);
 
   return (
-    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-fill">
+    <div
+      className={`shrink-0 overflow-hidden bg-fill ${
+        shape === "circle" ? "rounded-full" : "rounded-2xl"
+      }`}
+      style={{ width: size, height: size }}
+    >
       {/* Poster stills are local JPEGs, with a shared renderer fallback. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={fallbackSrc ?? staticSrc}
         alt=""
-        width={56}
-        height={56}
+        width={size}
+        height={size}
         className="h-full w-full object-cover"
         onError={() => {
           if (fallbackSrc) return;
