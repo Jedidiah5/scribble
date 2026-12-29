@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  blobProgressMood,
   clampProgressRatio,
-  dailyRingRatios,
+  dailyProgressRatios,
   DEFAULT_STEPS_GOAL,
-  ringArcRadians,
-} from "./progress-rings";
+} from "./blob-progress";
 
 describe("clampProgressRatio", () => {
   it("returns 0 for empty or invalid inputs", () => {
@@ -29,19 +29,9 @@ describe("clampProgressRatio", () => {
   });
 });
 
-describe("ringArcRadians", () => {
-  it("maps a clamped ratio onto a full turn", () => {
-    assert.equal(ringArcRadians(0), 0);
-    assert.equal(ringArcRadians(0.5), Math.PI);
-    assert.equal(ringArcRadians(1), Math.PI * 2);
-    assert.equal(ringArcRadians(1.4), Math.PI * 2);
-    assert.equal(ringArcRadians(-0.2), 0);
-  });
-});
-
-describe("dailyRingRatios", () => {
+describe("dailyProgressRatios", () => {
   it("clamps calories, protein, and steps independently", () => {
-    const ratios = dailyRingRatios({
+    const ratios = dailyProgressRatios({
       kcalEaten: 1000,
       kcalTarget: 2000,
       proteinEaten: 200,
@@ -54,7 +44,7 @@ describe("dailyRingRatios", () => {
   });
 
   it("uses the default steps goal when none is given", () => {
-    const ratios = dailyRingRatios({
+    const ratios = dailyProgressRatios({
       kcalEaten: 0,
       kcalTarget: 2000,
       proteinEaten: 0,
@@ -62,5 +52,24 @@ describe("dailyRingRatios", () => {
       steps: DEFAULT_STEPS_GOAL,
     });
     assert.equal(ratios.steps, 1);
+  });
+});
+
+describe("blobProgressMood", () => {
+  it("averages the three goals for happiness and fullness", () => {
+    const mood = blobProgressMood({
+      calories: 0.5,
+      protein: 1,
+      steps: 0.25,
+    });
+    assert.ok(Math.abs(mood.happiness - 1.75 / 3) < 1e-9);
+    assert.equal(mood.fullness, mood.happiness);
+    assert.equal(mood.goalsHit, 1);
+  });
+
+  it("counts every closed goal", () => {
+    const mood = blobProgressMood({ calories: 1, protein: 1, steps: 1 });
+    assert.equal(mood.happiness, 1);
+    assert.equal(mood.goalsHit, 3);
   });
 });

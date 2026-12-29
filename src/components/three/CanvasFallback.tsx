@@ -1,8 +1,8 @@
-type Variant = "hero" | "rings" | "muscle";
+type Variant = "hero" | "blob" | "muscle";
 
 const LABEL: Record<Variant, string> = {
   hero: "Scribble sculpture",
-  rings: "Daily progress rings",
+  blob: "Scribble blob",
   muscle: "Muscle map",
 };
 
@@ -20,7 +20,7 @@ export function CanvasFallback({
       aria-label={LABEL[variant]}
     >
       {variant === "hero" ? <HeroMark /> : null}
-      {variant === "rings" ? <RingsMark /> : null}
+      {variant === "blob" ? <BlobMark /> : null}
       {variant === "muscle" ? <MuscleMark /> : null}
     </div>
   );
@@ -52,46 +52,14 @@ function HeroMark() {
   );
 }
 
-function RingsMark() {
+function BlobMark() {
   return (
     <svg viewBox="0 0 120 120" className="h-full w-full max-h-40" aria-hidden>
-      <circle cx="60" cy="60" r="46" fill="none" stroke="#E5E5EA" strokeWidth="8" />
-      <circle
-        cx="60"
-        cy="60"
-        r="46"
-        fill="none"
-        stroke="#1D1D1F"
-        strokeWidth="8"
-        strokeDasharray="180 289"
-        strokeLinecap="round"
-        transform="rotate(-90 60 60)"
-      />
-      <circle cx="60" cy="60" r="32" fill="none" stroke="#E5E5EA" strokeWidth="7" />
-      <circle
-        cx="60"
-        cy="60"
-        r="32"
-        fill="none"
-        stroke="#000000"
-        strokeWidth="7"
-        strokeDasharray="90 201"
-        strokeLinecap="round"
-        transform="rotate(-90 60 60)"
-      />
-      <circle cx="60" cy="60" r="19" fill="none" stroke="#E5E5EA" strokeWidth="6" />
-      <circle
-        cx="60"
-        cy="60"
-        r="19"
-        fill="none"
-        stroke="#6E6E73"
-        strokeWidth="6"
-        strokeDasharray="50 119"
-        strokeLinecap="round"
-        transform="rotate(-90 60 60)"
-      />
-      <circle cx="60" cy="60" r="10" fill="#F5F5F7" stroke="#D2D2D7" />
+      <ellipse cx="60" cy="64" rx="34" ry="32" fill="#1D1D1F" />
+      <circle cx="48" cy="58" r="7" fill="#FFFFFF" />
+      <circle cx="72" cy="58" r="7" fill="#FFFFFF" />
+      <circle cx="49" cy="59" r="3" fill="#000000" />
+      <circle cx="73" cy="59" r="3" fill="#000000" />
     </svg>
   );
 }
