@@ -9,7 +9,6 @@ export type DailyProgressRatios = {
 
 export type BlobProgressMood = {
   happiness: number;
-  fullness: number;
   goalsHit: number;
 };
 
@@ -41,7 +40,7 @@ export function dailyProgressRatios(input: {
   };
 }
 
-/** Average of the three daily goals, used for blob mood and size. */
+/** Average of the three daily goals, used for the mascot's mood. */
 export function blobProgressMood(
   ratios: DailyProgressRatios,
 ): BlobProgressMood {
@@ -49,5 +48,5 @@ export function blobProgressMood(
   const goalsHit = [ratios.calories, ratios.protein, ratios.steps].filter(
     (value) => value >= 1,
   ).length;
-  return { happiness, fullness: happiness, goalsHit };
+  return { happiness, goalsHit };
 }

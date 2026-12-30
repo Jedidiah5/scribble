@@ -56,14 +56,13 @@ describe("dailyProgressRatios", () => {
 });
 
 describe("blobProgressMood", () => {
-  it("averages the three goals for happiness and fullness", () => {
+  it("averages the three goals for happiness", () => {
     const mood = blobProgressMood({
       calories: 0.5,
       protein: 1,
       steps: 0.25,
     });
     assert.ok(Math.abs(mood.happiness - 1.75 / 3) < 1e-9);
-    assert.equal(mood.fullness, mood.happiness);
     assert.equal(mood.goalsHit, 1);
   });
 
