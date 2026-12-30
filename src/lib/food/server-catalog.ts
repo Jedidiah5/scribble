@@ -1,0 +1,118 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { CatalogFood } from "@/lib/local/catalog-data";
+import { rankLocalFoods } from "@/lib/local/search-rank";
+import type { Database } from "@/types/database";
+import type { FoodPortion, FoodSummary } from "./types";
+
+type Client = SupabaseClient<Database>;
+type ServerRow = FoodSummary & { source_ref?: string | null };
+
+const refKey = (food: { source: string; source_ref?: string | null }) =>
+  `${food.source}|${food.source_ref ?? ""}`;
+
+/** Over a megabyte, so it is fetched on the first search, not with the page. */
+const loadShipped = () => import("@/lib/local/catalog-data");
+
+/** True when the server's row already says what the app ships. */
+export function matchesCatalog(
+  row: { name: string; kcal_per_100g: number | string },
+  food: Pick<CatalogFood, "name" | "kcal_per_100g">,
+): boolean {
+  return row.name === food.name && Math.abs(Number(row.kcal_per_100g) - food.kcal_per_100g) < 0.05;
+}
+
+function summary(food: CatalogFood, id = food.id): FoodSummary {
+  return {
+    id,
+    name: food.name,
+    brand: food.brand,
+    aliases: food.aliases,
+    region: food.region,
+    source: food.source,
+    confidence: food.confidence,
+    kcal_per_100g: food.kcal_per_100g,
+    protein_per_100g: food.protein_per_100g,
+    carbs_per_100g: food.carbs_per_100g,
+    fat_per_100g: food.fat_per_100g,
+    fibre_per_100g: food.fibre_per_100g,
+    is_recipe: food.is_recipe,
+  };
+}
+
+/**
+ * Put the foods the app ships together with what the server found (the user's
+ * own foods, scanned products). A shipped food uses the server's id when the
+ * server has it unchanged, otherwise its own id, which `ensureServerFood`
+ * swaps for a real one before it is logged.
+ */
+export function mergeWithCatalog(
+  query: string,
+  hits: CatalogFood[],
+  found: ServerRow[],
+  onServer: { id: string; source: string; source_ref: string | null; name: string; kcal_per_100g: number | string }[],
+  limit: number,
+): FoodSummary[] {
+  const shared = new Map(onServer.map((row) => [refKey(row), row]));
+  const shippedRefs = new Set(hits.map(refKey));
+  const shipped = hits.map((food) => {
+    const row = shared.get(refKey(food));
+    return summary(food, row && matchesCatalog(row, food) ? row.id : food.id);
+  });
+  const others = found.filter((food) => !shippedRefs.has(refKey(food)));
+  const ranked = rankLocalFoods([...shipped, ...others], query);
+  const seen = new Set(ranked.map((food) => food.id));
+  // The server also forgives spelling, so keep its looser matches at the end.
+  return [...ranked, ...others.filter((food) => !seen.has(food.id))].slice(0, limit);
+}
+
+export async function shippedHits(query: string, limit: number): Promise<CatalogFood[]> {
+  const { CATALOG_FOODS } = await loadShipped();
+  return rankLocalFoods(CATALOG_FOODS, query).slice(0, limit);
+}
+
+/** Which of these shipped foods the server has, by where they came from. */
+export async function findOnServer(supabase: Client, foods: CatalogFood[]) {
+  if (foods.length === 0) return [];
+  const { data, error } = await supabase
+    .from("foods")
+    .select("id, source, source_ref, name, kcal_per_100g")
+    .in("source_ref", foods.map((food) => food.source_ref))
+    .is("owner_id", null)
+    .is("deleted_at", null);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/**
+ * The id to log this food under. Diary rows must point at a food the server
+ * has, so a shipped food that is missing there is added first.
+ */
+export async function ensureServerFood(supabase: Client, id: string): Promise<string> {
+  const { CATALOG_FOODS } = await loadShipped();
+  const food = CATALOG_FOODS.find((row) => row.id === id);
+  if (!food) return id;
+  const row = (await findOnServer(supabase, [food])).find((r) => refKey(r) === refKey(food));
+  if (row && matchesCatalog(row, food)) return row.id;
+
+  const res = await fetch("/api/foods/catalog", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  const json: unknown = await res.json().catch(() => null);
+  if (res.ok && json && typeof json === "object" && "id" in json && typeof json.id === "string") {
+    return json.id;
+  }
+  // An older copy on the server is still better than not logging at all.
+  if (row) return row.id;
+  throw new Error("Couldn't save that food on the server. Try again.");
+}
+
+/** Usual sizes for a shipped food the server does not have yet. */
+export async function catalogPortions(foodId: string): Promise<FoodPortion[]> {
+  const { CATALOG_PORTIONS } = await loadShipped();
+  return CATALOG_PORTIONS.filter((portion) => portion.foodId === foodId).map(
+    ({ id, unit_name, grams, calibrated }) => ({ id, unit_name, grams, calibrated }),
+  );
+}

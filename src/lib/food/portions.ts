@@ -6,6 +6,7 @@ import { listLocalPortions, saveLocalPortion } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { z } from "zod";
 
+import { catalogPortions } from "./server-catalog";
 import type { FoodPortion } from "./types";
 
 const calibrateSchema = z.object({
@@ -61,6 +62,7 @@ export async function fetchPortionsForUser(
     }
   }
 
+  if (byUnit.size === 0) return catalogPortions(foodId);
   return [...byUnit.values()].map(({ owner_id: _o, ...rest }) => rest);
 }
 
