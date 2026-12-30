@@ -3,8 +3,13 @@ import { isAuthEntryPath, isProtectedPath } from "@/lib/auth/routes";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
-  const { user, supabaseResponse } = await updateSession(request);
+  const { user, checked, supabaseResponse } = await updateSession(request);
   const { pathname } = request.nextUrl;
+
+  // A slow answer is not "signed out". The app preloads each tab and remembers
+  // where it leads, so one wrong redirect here leaves that tab stuck. Every
+  // protected page checks again before it shows anything personal.
+  if (!checked) return supabaseResponse;
 
   if (isProtectedPath(pathname) && !user) {
     const loginUrl = request.nextUrl.clone();

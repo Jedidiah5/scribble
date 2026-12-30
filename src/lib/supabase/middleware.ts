@@ -5,15 +5,16 @@ import {
   LOCAL_SESSION_COOKIE,
   parseLocalUserId,
 } from "@/lib/auth/local-session";
+import { checkSession } from "@/lib/auth/session-check";
 import {
   fetchWithTimeout,
   getSupabasePublicConfig,
-  isSupabaseReachable,
 } from "@/lib/supabase/config";
 import type { Database } from "@/types/database";
 
 export type SessionUser = { id: string; mode: "local" | "remote" };
 
+/** `checked` is false when the auth server did not answer in time. */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -25,17 +26,14 @@ export async function updateSession(request: NextRequest) {
   if (localId) {
     return {
       user: { id: localId, mode: "local" } satisfies SessionUser,
+      checked: true,
       supabaseResponse,
     };
   }
 
   const config = getSupabasePublicConfig();
   if (!config) {
-    return { user: null, supabaseResponse };
-  }
-
-  if (!(await isSupabaseReachable(config))) {
-    return { user: null, supabaseResponse };
+    return { user: null, checked: true, supabaseResponse };
   }
 
   try {
@@ -59,15 +57,17 @@ export async function updateSession(request: NextRequest) {
       },
     });
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const session = await checkSession(supabase);
 
     return {
-      user: user ? ({ id: user.id, mode: "remote" } satisfies SessionUser) : null,
+      user:
+        session.status === "in"
+          ? ({ id: session.userId, mode: "remote" } satisfies SessionUser)
+          : null,
+      checked: session.status !== "unknown",
       supabaseResponse,
     };
   } catch {
-    return { user: null, supabaseResponse };
+    return { user: null, checked: false, supabaseResponse };
   }
 }
