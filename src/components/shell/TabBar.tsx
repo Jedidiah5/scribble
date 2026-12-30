@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useTransition } from "react";
 
 import { Refraction } from "@/components/ui/Refraction";
 import { createDroplet, DROPLET_BLEED, type Droplet } from "@/lib/ui/droplet";
 import { tapHaptic } from "@/lib/ui/haptics";
+import { announceTabHome } from "@/lib/ui/tab-home";
 
 const TABS = [
   { href: "/today", label: "Today", Icon: TodayIcon },
@@ -16,6 +17,8 @@ const TABS = [
 ] as const;
 
 const DRAG_START_PX = 6;
+/** How long a tab may take to open before the page is loaded afresh. */
+const STUCK_MS = 6000;
 
 function tabIndex(pathname: string): number {
   const i = TABS.findIndex(
@@ -37,6 +40,41 @@ export function TabBar() {
   const droplet = useRef<Droplet | null>(null);
   const press = useRef<{ x: number; dragging: boolean } | null>(null);
   const swallowClick = useRef(false);
+  const [opening, startOpening] = useTransition();
+  const trip = useRef<{ from: number; to: number } | null>(null);
+
+  const open = useCallback(
+    (next: number) => {
+      droplet.current?.moveTo(next);
+      if (next === active) {
+        trip.current = null;
+        announceTabHome(TABS[next].href);
+        return;
+      }
+      tapHaptic();
+      trip.current = { from: active, to: next };
+      startOpening(() => router.push(TABS[next].href));
+    },
+    [active, router],
+  );
+
+  // The router can remember a wrong answer for a tab, or wait on a request that
+  // never comes back. Either way the tap would do nothing, so load the page.
+  useEffect(() => {
+    const finish = () => {
+      const { from, to } = trip.current ?? {};
+      trip.current = null;
+      if (to == null || active !== from) return;
+      if (navigator.onLine) window.location.assign(TABS[to].href);
+      else droplet.current?.moveTo(active);
+    };
+    if (!opening) {
+      finish();
+      return;
+    }
+    const timer = window.setTimeout(finish, STUCK_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, opening]);
 
   useEffect(() => {
     const el = bar.current;
@@ -77,11 +115,8 @@ export function TabBar() {
     if (!wasDragging || !droplet.current) return;
     const next =
       clientX == null ? active : droplet.current.nearest(localX(clientX));
-    droplet.current.moveTo(next);
-    if (next !== active) {
-      tapHaptic();
-      router.push(TABS[next].href);
-    }
+    if (next === active) droplet.current.moveTo(active);
+    else open(next);
   };
 
   return (
@@ -124,6 +159,7 @@ export function TabBar() {
             <li key={href} className="flex-1">
               <Link
                 href={href}
+                prefetch
                 draggable={false}
                 aria-current={i === active ? "page" : undefined}
                 className="flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-[#48484d] active:!scale-100"
@@ -136,8 +172,8 @@ export function TabBar() {
                   ) {
                     return;
                   }
-                  if (i !== active) tapHaptic();
-                  droplet.current?.moveTo(i);
+                  event.preventDefault();
+                  open(i);
                 }}
               >
                 <Icon />
