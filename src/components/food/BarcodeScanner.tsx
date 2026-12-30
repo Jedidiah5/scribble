@@ -1,148 +1,92 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  BarcodeFormat,
-  BrowserMultiFormatOneDReader,
-} from "@zxing/browser";
+
+import { createFrameReader } from "@/lib/food/read-barcode";
 
 type Props = {
   onDetected: (barcode: string) => void;
   onCancel: () => void;
 };
 
-function supportsBarcodeDetector(): boolean {
-  return typeof window !== "undefined" && typeof window.BarcodeDetector === "function";
-}
+const LOOK_EVERY_MS = 90;
+const HINT_AFTER_MS = 6000;
 
-/** DecodeHintType.POSSIBLE_FORMATS — product 1D only (no QR/MicroQR warn spam). */
-const HINT_POSSIBLE_FORMATS = 2;
-
-function productBarcodeHints(): Map<number, BarcodeFormat[]> {
-  const hints = new Map<number, BarcodeFormat[]>();
-  hints.set(HINT_POSSIBLE_FORMATS, [
-    BarcodeFormat.EAN_13,
-    BarcodeFormat.EAN_8,
-    BarcodeFormat.UPC_A,
-    BarcodeFormat.UPC_E,
-    BarcodeFormat.CODE_128,
-  ]);
-  return hints;
-}
-
-async function playVideoQuietly(video: HTMLVideoElement) {
-  try {
-    await video.play();
-  } catch {
-    // AbortError when React Strict Mode remounts or stream is replaced — ignore.
+function cameraMessage(err: unknown): string {
+  const name = err instanceof Error ? err.name : "";
+  if (name === "NotAllowedError") {
+    return "Scribble needs the camera to scan. Allow it in your browser settings, or type the number below.";
   }
+  return "The camera did not start. Type the number under the barcode instead.";
 }
 
 export function BarcodeScanner({ onDetected, onCancel }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onDetectedRef = useRef(onDetected);
   const [error, setError] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
   const [manual, setManual] = useState("");
-  const stoppedRef = useRef(false);
 
   useEffect(() => {
     onDetectedRef.current = onDetected;
   }, [onDetected]);
 
   useEffect(() => {
-    stoppedRef.current = false;
+    const video = videoRef.current;
+    if (!video) return;
+    let stopped = false;
     let stream: MediaStream | null = null;
-    let raf = 0;
-    let detector: BarcodeDetector | null = null;
-    let zxingControls: { stop: () => void } | null = null;
-    const videoEl = videoRef.current;
+    let timer = 0;
+    const hint = window.setTimeout(() => setSlow(true), HINT_AFTER_MS);
 
-    async function start() {
-      const video = videoRef.current;
-      if (!video) return;
-
+    async function start(video: HTMLVideoElement) {
       try {
-        if (supportsBarcodeDetector()) {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: {
-              facingMode: { ideal: "environment" },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-          });
-          if (stoppedRef.current) {
-            stream.getTracks().forEach((t) => t.stop());
-            return;
-          }
-          video.srcObject = stream;
-          await playVideoQuietly(video);
-
-          detector = new BarcodeDetector({
-            formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
-          });
-
-          const tick = async () => {
-            if (stoppedRef.current || !videoRef.current || !detector) return;
-            try {
-              const codes = await detector.detect(videoRef.current);
-              const value = codes[0]?.rawValue?.replace(/\D/g, "");
-              if (value && value.length >= 8) {
-                stoppedRef.current = true;
-                onDetectedRef.current(value);
-                return;
-              }
-            } catch {
-              // keep scanning
-            }
-            raf = window.requestAnimationFrame(() => {
-              void tick();
-            });
-          };
-          raf = window.requestAnimationFrame(() => {
-            void tick();
-          });
+        const reader = createFrameReader();
+        // Handled by the await below. This stops a warning if the camera fails first.
+        reader.catch(() => {});
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
+        });
+        if (stopped) {
+          stream.getTracks().forEach((track) => track.stop());
           return;
         }
+        video.srcObject = stream;
+        // Rejects when the screen closes while it is starting, which is fine.
+        await video.play().catch(() => {});
+        const read = await reader;
 
-        // iPhone / unsupported: 1D-only ZXing (no QR family → no MicroQR warn spam)
-        const reader = new BrowserMultiFormatOneDReader(productBarcodeHints());
-        zxingControls = await reader.decodeFromConstraints(
-          {
-            audio: false,
-            video: { facingMode: { ideal: "environment" } },
-          },
-          video,
-          (result, err) => {
-            if (stoppedRef.current) return;
-            // Continuous scan: NotFound / Format are normal every frame
-            if (err || !result) return;
-            const value = result.getText().replace(/\D/g, "");
-            if (value.length >= 8) {
-              stoppedRef.current = true;
-              zxingControls?.stop();
-              onDetectedRef.current(value);
-            }
-          },
-        );
+        const look = async () => {
+          if (stopped) return;
+          // One unreadable frame is normal, so keep looking.
+          const code = await read(video).catch(() => null);
+          if (stopped) return;
+          if (code) {
+            stopped = true;
+            onDetectedRef.current(code);
+            return;
+          }
+          timer = window.setTimeout(() => void look(), LOOK_EVERY_MS);
+        };
+        void look();
       } catch (err) {
-        if (stoppedRef.current) return;
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Camera permission denied or unavailable",
-        );
+        if (!stopped) setError(cameraMessage(err));
       }
     }
 
-    void start();
+    void start(video);
 
     return () => {
-      stoppedRef.current = true;
-      window.cancelAnimationFrame(raf);
-      zxingControls?.stop();
-      stream?.getTracks().forEach((t) => t.stop());
-      if (videoEl) videoEl.srcObject = null;
+      stopped = true;
+      window.clearTimeout(timer);
+      window.clearTimeout(hint);
+      stream?.getTracks().forEach((track) => track.stop());
+      video.srcObject = null;
     };
   }, []);
 
@@ -157,8 +101,9 @@ export function BarcodeScanner({ onDetected, onCancel }: Props) {
         />
       </div>
       <p className="font-sans text-sm text-muted">
-        Point at a barcode. Uses BarcodeDetector when available, otherwise ZXing
-        (needed on iPhone).
+        {slow
+          ? "Still looking. Move a little closer and keep the whole barcode in view."
+          : "Point at the barcode. Any angle works."}
       </p>
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 

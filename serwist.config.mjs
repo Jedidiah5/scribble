@@ -7,6 +7,10 @@ export default serwist({
   // makes Serwist throw on duplicate URLs and the service worker never registers.
   additionalPrecacheEntries: [],
   // Cached the first time they are shown (see sw.ts), so installing the app
-  // does not download both sexes of every picture and model.
-  globIgnores: ["public/exercise-demos/**", "public/models/**"],
+  // does not download both sexes of every picture and model, or the scanner.
+  globIgnores: [
+    "public/exercise-demos/**",
+    "public/models/**",
+    ".next/static/media/*.wasm",
+  ],
 });
