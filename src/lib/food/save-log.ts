@@ -201,6 +201,12 @@ export async function deleteFoodLog(
   return { ok: true };
 }
 
+/** What this phone already has for the day, to show while the server answers. */
+export async function fetchSavedDayLogs(date: string): Promise<FoodLogRow[]> {
+  const user = await getAppUser();
+  return user ? fetchDayLogsFromCache(user.id, date) : [];
+}
+
 async function fetchDayLogsFromCache(
   userId: string,
   date: string,

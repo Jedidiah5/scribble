@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { StepsLog } from "@/components/body/StepsLog";
 import {
   loadTodaySnapshot,
+  readLastSnapshot,
   type TodaySnapshot,
 } from "@/lib/today/load-day";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
@@ -47,8 +48,13 @@ export function TodayDashboard() {
 
   useEffect(() => {
     let alive = true;
+    let fresh = false;
+    void readLastSnapshot().then((last) => {
+      if (alive && !fresh && last) setData((shown) => shown ?? last);
+    });
     loadTodaySnapshot().then((result) => {
       if (!alive) return;
+      fresh = true;
       if (!result.ok) {
         setError(result.error);
         return;
