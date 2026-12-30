@@ -10,23 +10,18 @@ import { ProfileEditor } from "@/components/me/ProfileEditor";
 import { SyncStatus } from "@/components/me/SyncStatus";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
-import {
-  getServerAppUser,
-  getServerLatestWeight,
-  getServerProfile,
-} from "@/lib/auth/app-user-server";
+import { loadPageUser, loadPageWeight } from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
 async function MeContent() {
-  const user = await getServerAppUser();
+  const { user, profile } = await loadPageUser();
 
   if (!user) {
     redirect("/login?next=/me");
   }
 
-  const profile = await getServerProfile(user);
-  const weightKg = await getServerLatestWeight(user);
+  const weightKg = await loadPageWeight(user);
   const heightCm =
     profile?.height_cm != null ? Number(profile.height_cm) : null;
 

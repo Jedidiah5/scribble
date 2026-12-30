@@ -19,9 +19,10 @@ export async function getAppUser(): Promise<AppUser | null> {
   try {
     const supabase = tryCreateClient();
     if (!supabase) return null;
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // The saved session is enough to know whose data to ask for. The database
+    // checks the token itself on every read and write.
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
     if (!user) return null;
     return { id: user.id, mode: "remote" };
   } catch {
