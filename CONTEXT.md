@@ -175,7 +175,7 @@ Apple-style monochrome. **Glass is a layer, not a texture:** content sits on pla
 | `muted` | `#66666B` | Secondary text |
 | `line` | `#E4E4E9` | Dividers inside cards |
 | `tomato` | `#D70015` | Destructive actions, errors, over target |
-| `MUSCLE_COLOR` | `#FF5A0A` | Working muscles in exercise pictures and the 3D demo, nothing else |
+| `MUSCLE_COLOR` | `#FF5A0A` | Working muscles in exercise pictures and the 3D demo, and the tapped muscle on the muscle map. Nothing else |
 
 Classes (in `globals.css`):
 
