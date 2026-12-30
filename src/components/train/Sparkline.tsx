@@ -83,7 +83,7 @@ export function Sparkline({
           {min === max ? format(max) : `${format(min)} – ${format(max)}`}
         </span>
         <span className="min-w-0 truncate text-right">
-          {labels?.[labels.length - 1] ?? ""}
+          {labels && labels.length > 1 ? labels[labels.length - 1] : ""}
         </span>
       </div>
     </div>
