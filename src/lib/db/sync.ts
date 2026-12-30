@@ -12,6 +12,7 @@ import {
   type OutboxOp,
   type SyncTable,
 } from "./dexie";
+import { drainOutbox, isRefusal, type PushResult } from "./outbox-rules";
 import { pickNewer } from "./sync-lww";
 
 export { pickNewer } from "./sync-lww";
@@ -55,106 +56,64 @@ export async function enqueue(input: EnqueueInput): Promise<OutboxEntry> {
   return entry;
 }
 
-async function pushEntry(
-  entry: OutboxEntry,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+type WriteError = { message: string; code?: string } | null;
+
+const toResult = (error: WriteError): PushResult =>
+  error
+    ? { ok: false, error: error.message, refused: isRefusal(error.code) }
+    : { ok: true };
+
+const CONFLICT_KEY: Record<SyncTable, string> = {
+  food_logs: "id",
+  body_measurements: "id",
+  daily_steps: "user_id,date",
+  workouts: "id",
+  workout_sets: "id",
+};
+
+const FOREIGN_KEY = "23503";
+const NOT_ALLOWED = "42501";
+
+async function pushEntry(entry: OutboxEntry): Promise<PushResult> {
   const supabase = tryCreateClient();
   if (!supabase || !canUseRemoteBackend()) {
-    return { ok: false, error: "Remote sync unavailable" };
+    return { ok: false, error: "Remote sync unavailable", refused: false };
   }
-  const payload = entry.payload;
 
   if (entry.op === "upsert") {
-    switch (entry.table) {
-      case "food_logs": {
-        const { error } = await supabase
-          .from("food_logs")
-          .upsert(payload as never, { onConflict: "id" });
-        if (error) return { ok: false, error: error.message };
-        return { ok: true };
-      }
-      case "body_measurements": {
-        const { error } = await supabase
-          .from("body_measurements")
-          .upsert(payload as never, { onConflict: "id" });
-        if (error) return { ok: false, error: error.message };
-        return { ok: true };
-      }
-      case "daily_steps": {
-        const { error } = await supabase
-          .from("daily_steps")
-          .upsert(payload as never, { onConflict: "user_id,date" });
-        if (error) return { ok: false, error: error.message };
-        return { ok: true };
-      }
-      case "workouts": {
-        const { error } = await supabase
-          .from("workouts")
-          .upsert(payload as never, { onConflict: "id" });
-        if (error) return { ok: false, error: error.message };
-        return { ok: true };
-      }
-      case "workout_sets": {
-        const { error } = await supabase
-          .from("workout_sets")
-          .upsert(payload as never, { onConflict: "id" });
-        if (error) return { ok: false, error: error.message };
-        return { ok: true };
-      }
-      default:
-        return { ok: false, error: "Unknown sync table" };
+    const send = async (payload: Record<string, unknown>) =>
+      (
+        await supabase
+          .from(entry.table)
+          .upsert(payload as never, { onConflict: CONFLICT_KEY[entry.table] })
+      ).error;
+
+    const error = await send(entry.payload);
+    const foodId = entry.payload.food_id;
+    if (
+      error?.code === FOREIGN_KEY &&
+      entry.table === "food_logs" &&
+      typeof foodId === "string"
+    ) {
+      // The server does not have this food yet. Add it, then try once more.
+      const { ensureServerFood } = await import("@/lib/food/server-catalog");
+      const serverId = await ensureServerFood(supabase, foodId).catch(() => null);
+      if (serverId) return toResult(await send({ ...entry.payload, food_id: serverId }));
     }
+    return toResult(error);
   }
 
-  // Soft delete: payload should include deleted_at + updated_at
-  switch (entry.table) {
-    case "food_logs": {
-      const { error } = await supabase
-        .from("food_logs")
-        .update(payload as never)
-        .eq("id", entry.entityId)
-        .eq("user_id", entry.userId);
-      if (error) return { ok: false, error: error.message };
-      return { ok: true };
-    }
-    case "body_measurements": {
-      const { error } = await supabase
-        .from("body_measurements")
-        .update(payload as never)
-        .eq("id", entry.entityId)
-        .eq("user_id", entry.userId);
-      if (error) return { ok: false, error: error.message };
-      return { ok: true };
-    }
-    case "daily_steps": {
-      const { error } = await supabase
-        .from("daily_steps")
-        .update(payload as never)
-        .eq("id", entry.entityId)
-        .eq("user_id", entry.userId);
-      if (error) return { ok: false, error: error.message };
-      return { ok: true };
-    }
-    case "workouts": {
-      const { error } = await supabase
-        .from("workouts")
-        .update(payload as never)
-        .eq("id", entry.entityId)
-        .eq("user_id", entry.userId);
-      if (error) return { ok: false, error: error.message };
-      return { ok: true };
-    }
-    case "workout_sets": {
-      const { error } = await supabase
-        .from("workout_sets")
-        .update(payload as never)
-        .eq("id", entry.entityId);
-      if (error) return { ok: false, error: error.message };
-      return { ok: true };
-    }
-    default:
-      return { ok: false, error: "Unknown sync table" };
-  }
+  // Soft delete: payload includes deleted_at + updated_at. The server only lets
+  // people see rows that are not deleted, and refuses an update that would hide
+  // the row from its owner. Removing it for real is allowed.
+  const { error } = await supabase
+    .from(entry.table)
+    .update(entry.payload as never)
+    .eq("id", entry.entityId);
+  if (error?.code !== NOT_ALLOWED) return toResult(error);
+  return toResult(
+    (await supabase.from(entry.table).delete().eq("id", entry.entityId)).error,
+  );
 }
 
 /**
@@ -176,24 +135,19 @@ export async function flushOutbox(): Promise<{
 
   const db = getDb();
   const entries = await db.outbox.orderBy("queuedAt").toArray();
-  let flushed = 0;
-  let failed = 0;
-
-  for (const entry of entries) {
-    const result = await pushEntry(entry);
-    if (result.ok) {
-      await db.outbox.delete(entry.id);
-      flushed += 1;
-    } else {
-      failed += 1;
-      await db.outbox.update(entry.id, {
-        attempts: entry.attempts + 1,
-        lastError: result.error,
-      });
-      // Stop on first failure to preserve order for dependent rows
-      break;
-    }
-  }
+  const { flushed, failed } = await drainOutbox(
+    entries,
+    pushEntry,
+    async (entry, result) => {
+      if (result.ok) await db.outbox.delete(entry.id);
+      else {
+        await db.outbox.update(entry.id, {
+          attempts: entry.attempts + 1,
+          lastError: result.error,
+        });
+      }
+    },
+  );
 
   const remaining = await db.outbox.count();
   return { flushed, failed, remaining };
@@ -360,6 +314,17 @@ export async function syncAll(userId: string): Promise<void> {
   await pullTable("food_logs", userId);
   await pullTable("body_measurements", userId);
   await pullTable("daily_steps", userId);
+}
+
+/** Ids in this table with a change the server does not have yet. */
+export async function pendingIds(
+  userId: string,
+  table: SyncTable,
+): Promise<string[]> {
+  const entries = await getDb()
+    .outbox.filter((entry) => entry.table === table && entry.userId === userId)
+    .toArray();
+  return entries.map((entry) => entry.entityId);
 }
 
 export async function outboxPendingCount(): Promise<number> {

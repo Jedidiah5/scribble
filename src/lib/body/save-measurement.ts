@@ -1,7 +1,8 @@
 "use client";
 
 import { getDb } from "@/lib/db/dexie";
-import { cacheBodyMeasurement, enqueueAndFlush } from "@/lib/db/sync";
+import { overlayPending } from "@/lib/db/outbox-rules";
+import { cacheBodyMeasurement, enqueueAndFlush, pendingIds } from "@/lib/db/sync";
 import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import {
   readLocalProfile,
@@ -178,15 +179,26 @@ export async function fetchMeasurements(opts?: {
     });
   }
 
-  return {
-    ok: true,
-    rows: (data ?? []).map((r) => ({
+  const ids = await pendingIds(user.id, "body_measurements");
+  const unsent = (await getDb().bodyMeasurements.bulkGet(ids)).flatMap((r) => {
+    if (!r) return [];
+    const wanted =
+      r.deletedAt == null &&
+      (!opts?.kind || r.kind === opts.kind) &&
+      (!opts?.since || r.date >= opts.since);
+    const { id, date, value } = r;
+    return [{ id, row: wanted ? { id, date, kind: r.kind as MeasurementKind, value } : null }];
+  });
+  const rows = overlayPending(
+    (data ?? []).map((r) => ({
       id: r.id,
       date: r.date,
       kind: r.kind as MeasurementKind,
       value: Number(r.value),
     })),
-  };
+    unsent,
+  );
+  return { ok: true, rows: rows.sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
 /** Latest weight and 7-day average as of a date (default today). */
