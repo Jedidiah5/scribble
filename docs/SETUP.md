@@ -93,8 +93,8 @@ where id = '<your-auth-user-uuid>';
 
 `vercel.json` schedules `GET /api/cron/daily` at 05:00 UTC. Vercel sends
 `Authorization: Bearer <CRON_SECRET>`. Set the same `CRON_SECRET` in Vercel
-(Production + Preview). The route keep-alives Supabase and upserts
-`daily_metrics` for the UTC day (active users, food logs, workouts — totals only).
+(Production + Preview). The route keep-alives Supabase. Admin totals on
+`/admin` are computed live from accounts, food logs and workouts.
 
 ## 9. Weekly Postgres backup (GitHub Actions)
 
