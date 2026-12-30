@@ -337,7 +337,7 @@ export class ExercisePlayer {
       gain.value = 1.2
     } else {
       tint.value.copy(this.accent)
-      most.value = 0.8
+      most.value = 1
       bias.value = 0
       gain.value = 1
     }

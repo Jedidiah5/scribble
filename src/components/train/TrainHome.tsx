@@ -319,7 +319,7 @@ export function TrainHome({
     <Segmented
       label="Train"
       options={TRAIN_TABS}
-      value={mode === "library" || mode === "detail" ? "library" : "home"}
+      value={screen === "library" ? "library" : "home"}
       onChange={setMode}
     />
   );
@@ -393,6 +393,7 @@ export function TrainHome({
   }
 
   return (
+    <>
     <section className="stagger flex flex-1 flex-col gap-4">
       <PageTitle>Train</PageTitle>
       {tabs}
@@ -529,8 +530,10 @@ export function TrainHome({
         onSelect={(group) => {
           setMuscleFilter(group);
         }}
-        onShowExercises={() => setMode("library")}
+        onOpenExercise={(exercise) => openDetail(exercise, "home")}
       />
     </section>
+    {detailSheet}
+    </>
   );
 }

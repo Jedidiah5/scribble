@@ -161,14 +161,15 @@
   }
 }
 
-@keyframes muscle-ripple {
-  from {
-    opacity: 0.55;
-    transform: translate(-50%, -50%) scale(0.3);
+@keyframes muscle-dot-halo {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
   }
-  to {
+  60%,
+  100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(2.4);
+    transform: scale(2.5);
   }
 }
 
@@ -369,19 +370,55 @@ button.press-none:active {
   height: 100%;
 }
 
-.muscle-ripple {
+/* Tap targets on the muscle map. The canvas moves each dot with the body. */
+.muscle-dots {
   pointer-events: none;
   position: absolute;
-  width: 4.5rem;
-  height: 4.5rem;
+  inset: 0;
+  overflow: hidden;
+  transition: opacity 400ms;
+}
+
+.muscle-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+
+.muscle-dot::before,
+.muscle-dot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
   border-radius: 999px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.7) 0%,
-    rgba(29, 29, 31, 0.18) 42%,
-    transparent 70%
-  );
-  animation: muscle-ripple 420ms var(--ease-apple) both;
+}
+
+.muscle-dot::before {
+  background: var(--color-ink);
+  opacity: 0;
+}
+
+.muscle-dot::after {
+  border: 4px solid #fff;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 0.5px rgb(11 11 12 / 0.2), 0 1px 4px rgb(11 11 12 / 0.25);
+  transition: transform 420ms var(--spring), background-color 200ms;
+}
+
+/* Breathe only until the first tap. After that people know. */
+.muscle-dots[data-idle] .muscle-dot::before {
+  animation: muscle-dot-halo 2.6s ease-out infinite;
+}
+
+.muscle-dot[data-on]::before {
+  background: #ff5a0a;
+  animation: muscle-dot-halo 700ms ease-out;
+}
+
+.muscle-dot[data-on]::after {
+  background: #ff5a0a;
+  transform: scale(1.25);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

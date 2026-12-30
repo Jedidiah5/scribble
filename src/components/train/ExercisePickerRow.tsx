@@ -1,6 +1,5 @@
 "use client";
 
-import { demoForExercise } from "@/lib/train/exercise-demos";
 import type { FigureSex } from "@/lib/train/figure-sex";
 import type { ExerciseSummary } from "@/lib/train/types";
 import { ExerciseDemoThumb } from "./ExerciseDemoThumb";
@@ -18,9 +17,6 @@ export function ExercisePickerRow({
   onAdd?: () => void;
   onOpen: () => void;
 }) {
-  const demo = demoForExercise(exercise.name);
-  const shares = demo?.muscles.map((muscle) => muscle.share) ?? [];
-
   return (
     <div className="surface-inset flex min-h-14 items-center gap-2 rounded-2xl px-2 py-2">
       <button
@@ -28,18 +24,7 @@ export function ExercisePickerRow({
         onClick={onOpen}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
       >
-        {demo ? (
-          <ExerciseDemoThumb
-            key={`${sex}:${demo.clipId}`}
-            clipId={demo.clipId}
-            shares={shares}
-            sex={sex}
-          />
-        ) : (
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-fill font-sans text-[10px] text-muted">
-            Lift
-          </span>
-        )}
+        <ExerciseDemoThumb name={exercise.name} sex={sex} />
         <span className="min-w-0">
           <span className="block truncate font-sans text-sm font-semibold text-ink">
             {exercise.name}

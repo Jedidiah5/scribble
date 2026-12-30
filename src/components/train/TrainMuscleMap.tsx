@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Segmented } from "@/components/ui/Segmented";
 import { MuscleMap } from "@/components/three/MuscleMap";
@@ -8,10 +8,12 @@ import type { FigureSex } from "@/lib/train/figure-sex";
 import { loadMuscleWeekSummary } from "@/lib/train/load-muscle-week";
 import {
   emptyMuscleWeekSummary,
-  MUSCLE_MAP_LABELS,
+  MUSCLE_EXERCISE_LABELS,
   type MuscleMapGroup,
   type MuscleWeekSummary,
 } from "@/lib/train/muscle-week";
+import type { ExerciseSummary } from "@/lib/train/types";
+import { MuscleExercises } from "./MuscleExercises";
 
 const SIDES = [
   { id: "front", label: "Front" },
@@ -21,13 +23,13 @@ const SIDES = [
 export function TrainMuscleMap({
   selected,
   onSelect,
-  onShowExercises,
+  onOpenExercise,
   sex,
   refreshKey = 0,
 }: {
   selected: MuscleMapGroup | null;
   onSelect: (group: MuscleMapGroup | null) => void;
-  onShowExercises?: () => void;
+  onOpenExercise: (exercise: ExerciseSummary) => void;
   sex: FigureSex;
   refreshKey?: number;
 }) {
@@ -37,9 +39,6 @@ export function TrainMuscleMap({
   const [facing, setFacing] = useState<"front" | "back">("front");
   const [open, setOpen] = useState(true);
   const mapOpen = open || selected != null;
-  const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(
-    null,
-  );
 
   useEffect(() => {
     let alive = true;
@@ -54,6 +53,20 @@ export function TrainMuscleMap({
       alive = false;
     };
   }, [refreshKey]);
+
+  // After a tap, bring the first exercises up from behind the tab bar.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const lastSelected = useRef(selected);
+  useEffect(() => {
+    if (selected === lastSelected.current) return;
+    lastSelected.current = selected;
+    if (!selected) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultsRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: still ? "auto" : "smooth",
+    });
+  }, [selected]);
 
   const selectedStat = selected ? summary[selected] : null;
 
@@ -101,46 +114,35 @@ export function TrainMuscleMap({
               facing={facing}
               sex={sex}
               onSelect={onSelect}
-              onTapFeedback={(point) =>
-                setRipple({ ...point, id: Date.now() })
-              }
             />
-            {ripple ? (
-              <span
-                key={ripple.id}
-                className="muscle-ripple"
-                style={{ left: ripple.x, top: ripple.y }}
-              />
-            ) : null}
           </div>
 
         </div>
       ) : null}
 
       {selected && selectedStat ? (
-        <div className="rise mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fill px-3 py-2">
-          <p className="font-sans text-sm font-semibold tabular-nums text-ink">
-            {MUSCLE_MAP_LABELS[selected]} · {selectedStat.sets} set
-            {selectedStat.sets === 1 ? "" : "s"} this week
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {onShowExercises ? (
-              <button
-                type="button"
-                onClick={onShowExercises}
-                className="min-h-11 rounded-full bg-ink px-3 font-sans text-sm font-semibold text-card"
-              >
-                Show exercises
-              </button>
-            ) : null}
+        <div className="rise mt-3">
+          <div
+            ref={resultsRef}
+            className="flex scroll-mb-64 items-center justify-between gap-2"
+          >
+            <div>
+              <h3 className="text-[17px] font-semibold tracking-tight text-ink">
+                {MUSCLE_EXERCISE_LABELS[selected]} exercises
+              </h3>
+              <p className="text-sm tabular-nums text-muted">
+                {selectedStat.sets} set{selectedStat.sets === 1 ? "" : "s"} this week
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => onSelect(null)}
-              className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
+              className="btn-quiet min-h-11 rounded-full px-4 text-sm font-semibold"
             >
-              Clear filter
+              Clear
             </button>
           </div>
+          <MuscleExercises group={selected} sex={sex} onOpen={onOpenExercise} />
         </div>
       ) : null}
     </div>
