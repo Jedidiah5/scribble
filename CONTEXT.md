@@ -196,6 +196,8 @@ Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipp
 
 Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame.
 
+Streak (`StreakCard`, `lib/today/streak.ts`): days in a row with at least one food, worked out from the diary, never stored. Today does not break it until the day ends. Logging a missed day brings it straight back.
+
 Muscle map: still until tapped. A tap turns the muscle orange, leans the camera in a little and circles slowly around it. No bounce. Reduced motion keeps the zoom and drops the circling.
 
 Exercise pictures: lists and the logger show a still (`ExerciseDemoThumb`), never a 3D canvas. The 3D demo loads only on the exercise's own screen, over the same still. Redraw the stills with `scripts/render-exercise-stills.mjs`, and bump the `v2` folder in `demoPosterUrl` when they change, because phones keep them for a year.
@@ -206,7 +208,7 @@ Rules:
 - Never use acid green anywhere.
 - Fonts: the system stack (SF Pro on Apple devices). Tabular numerals for calories, macros and weights.
 - Touch targets at least 44 px. Text contrast at least 4.5:1. Inputs at 16 px so iPhone does not zoom.
-- Three.js canvases live on `/login`, `/onboarding`, `/today`, and `/train`. Lazy-load them with `ssr: false`, cap pixel ratio at 2, pause when hidden or off-screen, dispose on unmount, and keep a static SVG fallback when WebGL is missing. Reduced motion turns off auto-rotation and keeps drag/tap.
+- Three.js canvases live on `/train` only. Lazy-load them with `ssr: false`, cap pixel ratio at 2, pause when hidden or off-screen, dispose on unmount, and keep a static SVG fallback when WebGL is missing. Reduced motion turns off auto-rotation and keeps drag/tap.
 
 ## 11. Brand
 
