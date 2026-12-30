@@ -6,4 +6,7 @@ export default serwist({
   // App routes are already in the Next precache manifest. Adding them again
   // makes Serwist throw on duplicate URLs and the service worker never registers.
   additionalPrecacheEntries: [],
+  // Cached the first time they are shown (see sw.ts), so installing the app
+  // does not download both sexes of every picture and model.
+  globIgnores: ["public/exercise-demos/**", "public/models/**"],
 });

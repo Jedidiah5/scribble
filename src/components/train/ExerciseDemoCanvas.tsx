@@ -5,21 +5,25 @@ import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/three/runtime";
 import { TALKTOFIT_DATA_BASE } from "@/lib/train/exercise-demos";
 import type { FigureSex } from "@/lib/train/figure-sex";
+import { MUSCLE_COLOR } from "@/lib/train/muscle-color";
+import { DemoNote } from "./DemoNote";
 
 export function ExerciseDemoCanvas({
   clipId,
   sharesKey,
   sex,
-  compact = false,
+  onReady,
 }: {
   clipId: string;
   sharesKey: string;
   sex: FigureSex;
-  compact?: boolean;
+  onReady: (ready: boolean) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [retry, setRetry] = useState(0);
+
+  useEffect(() => onReady(status === "ready"), [onReady, status]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -48,7 +52,7 @@ export function ExerciseDemoCanvas({
         if (disposed) return;
         const next = new ExercisePlayer(canvas, {
           data: TALKTOFIT_DATA_BASE,
-          accent: 0x1d1d1f,
+          accent: MUSCLE_COLOR,
           background: null,
         });
         player = next;
@@ -80,37 +84,24 @@ export function ExerciseDemoCanvas({
         /* context restore is handled by remounting via retry */
       }
     };
-  }, [clipId, sharesKey, sex, compact, retry]);
-
-  const frame = compact ? "h-14 w-14" : "h-64 sm:h-72";
-
-  if (status === "error") {
-    return (
-      <div
-        className={`flex ${compact ? "h-14 w-14" : "h-64"} items-center justify-center rounded-2xl bg-fill px-1 text-center font-sans text-[10px] text-muted`}
-      >
-        {compact ? "Demo" : "Demo unavailable right now. The steps below still show the movement."}
-      </div>
-    );
-  }
+  }, [clipId, sharesKey, sex, retry]);
 
   return (
-    <div
-      data-scribble-canvas="demo"
-      className={`relative ${frame} overflow-hidden rounded-2xl bg-fill`}
-    >
-      <canvas
-        key={retry}
-        ref={canvasRef}
-        className="block h-full w-full"
-        style={{ touchAction: compact ? "pan-y" : "none" }}
-        aria-label="3D exercise demo. Drag to turn the figure."
-      />
-      {status === "loading" ? (
-        <p className="pointer-events-none absolute inset-0 flex items-center justify-center font-sans text-sm text-muted">
-          {compact ? "" : "Loading demo…"}
-        </p>
-      ) : null}
+    <div data-scribble-canvas="demo" className="absolute inset-0">
+      {status === "error" ? (
+        <DemoNote>3D demo unavailable right now</DemoNote>
+      ) : (
+        <canvas
+          key={retry}
+          ref={canvasRef}
+          className={`relative block h-full w-full transition-opacity duration-300 ${
+            status === "ready" ? "opacity-100" : "opacity-0"
+          }`}
+          style={{ touchAction: "none" }}
+          aria-label="3D exercise demo. Drag to turn the figure."
+        />
+      )}
+      {status === "loading" ? <DemoNote>Loading 3D…</DemoNote> : null}
     </div>
   );
 }

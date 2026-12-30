@@ -37,9 +37,6 @@ export function TrainMuscleMap({
   const [facing, setFacing] = useState<"front" | "back">("front");
   const [open, setOpen] = useState(true);
   const mapOpen = open || selected != null;
-  const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(
-    null,
-  );
 
   useEffect(() => {
     let alive = true;
@@ -101,17 +98,7 @@ export function TrainMuscleMap({
               facing={facing}
               sex={sex}
               onSelect={onSelect}
-              onTapFeedback={(point) =>
-                setRipple({ ...point, id: Date.now() })
-              }
             />
-            {ripple ? (
-              <span
-                key={ripple.id}
-                className="muscle-ripple"
-                style={{ left: ripple.x, top: ripple.y }}
-              />
-            ) : null}
           </div>
 
         </div>

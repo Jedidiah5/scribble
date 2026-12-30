@@ -23,14 +23,12 @@ export function MuscleMap({
   facing,
   sex,
   onSelect,
-  onTapFeedback,
 }: {
   summary: MuscleWeekSummary;
   selected: MuscleMapGroup | null;
   facing: "front" | "back";
   sex: FigureSex;
   onSelect: (group: MuscleMapGroup | null) => void;
-  onTapFeedback?: (point: { x: number; y: number }) => void;
 }) {
   return (
     <div data-scribble-canvas="muscle" className="relative h-[28rem] w-full sm:h-[32rem]">
@@ -40,7 +38,6 @@ export function MuscleMap({
         facing={facing}
         sex={sex}
         onSelect={onSelect}
-        onTapFeedback={onTapFeedback}
       />
     </div>
   );

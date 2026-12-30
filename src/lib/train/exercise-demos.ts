@@ -268,8 +268,15 @@ export function mappedClipIds(): string[] {
   return [...new Set(Object.values(DEMOS).map((demo) => demo.clipId))];
 }
 
+/** One entry per clip, for the still renderer. */
+export function mappedDemos(): ExerciseDemoInfo[] {
+  return [
+    ...new Map(Object.values(DEMOS).map((demo) => [demo.clipId, demo])).values(),
+  ];
+}
+
 export function demoPosterUrl(clipId: string, sex: FigureSex): string {
-  return `/exercise-demos/${sex}/${clipId}.jpg`;
+  return `/exercise-demos/v2/${sex}/${clipId}.jpg`;
 }
 
 export function isNoDemoExercise(name: string): boolean {

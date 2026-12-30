@@ -175,6 +175,7 @@ Apple-style monochrome. **Glass is a layer, not a texture:** content sits on pla
 | `muted` | `#66666B` | Secondary text |
 | `line` | `#E4E4E9` | Dividers inside cards |
 | `tomato` | `#D70015` | Destructive actions, errors, over target |
+| `MUSCLE_COLOR` | `#FF5A0A` | Working muscles in exercise pictures and the 3D demo, and the tapped muscle on the muscle map. Nothing else |
 
 Classes (in `globals.css`):
 
@@ -192,6 +193,8 @@ Motion:
 - Everything must respect `prefers-reduced-motion` and `prefers-reduced-transparency`.
 
 Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipped second copy of the row scaled around its centre, so it works on iPhone. It can be tapped or dragged. True edge refraction (`Refraction.tsx`) is Chromium only, because Safari does not support SVG filters in `backdrop-filter`.
+
+Exercise pictures: lists and the logger show a still (`ExerciseDemoThumb`), never a 3D canvas. The 3D demo loads only on the exercise's own screen, over the same still. Redraw the stills with `scripts/render-exercise-stills.mjs`, and bump the `v2` folder in `demoPosterUrl` when they change, because phones keep them for a year.
 
 Rules:
 

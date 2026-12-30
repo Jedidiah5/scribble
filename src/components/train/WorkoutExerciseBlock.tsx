@@ -1,6 +1,5 @@
 "use client";
 
-import { demoForExercise } from "@/lib/train/exercise-demos";
 import type { ActiveExercise } from "@/lib/db/dexie";
 import type { FigureSex } from "@/lib/train/figure-sex";
 import { formatPreviousSet, formatRestLabel } from "@/lib/train/logger-format";
@@ -45,8 +44,6 @@ export function WorkoutExerciseBlock({
   onComplete,
   onAddSet,
 }: Props) {
-  const demo = demoForExercise(exercise.name);
-  const shares = demo?.muscles.map((muscle) => muscle.share) ?? [];
   const note = exercise.notes?.trim() ?? "";
 
   return (
@@ -66,20 +63,7 @@ export function WorkoutExerciseBlock({
           }
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
         >
-          {demo ? (
-            <ExerciseDemoThumb
-              key={`${sex}:${demo.clipId}`}
-              clipId={demo.clipId}
-              shares={shares}
-              sex={sex}
-              shape="circle"
-              size={44}
-            />
-          ) : (
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-fill text-[10px] font-semibold text-muted">
-              Lift
-            </span>
-          )}
+          <ExerciseDemoThumb name={exercise.name} sex={sex} size={48} />
           <span className="truncate text-[17px] font-semibold tracking-tight text-ink">
             {exercise.name}
           </span>

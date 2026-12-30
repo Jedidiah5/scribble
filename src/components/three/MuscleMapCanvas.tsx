@@ -13,15 +13,20 @@ import {
   prefersReducedMotion,
   startCanvasRuntime,
 } from "@/lib/three/runtime";
+import { findMuscleHotspots } from "@/lib/three/muscle-hotspots";
+import { MUSCLE_COLOR } from "@/lib/train/muscle-color";
 import { muscleMapModelUrl, type FigureSex } from "@/lib/train/figure-sex";
 import {
   MUSCLE_MAP_ATTRIBUTE,
+  MUSCLE_MAP_GROUPS,
   type MuscleMapGroup,
   type MuscleWeekSummary,
 } from "@/lib/train/muscle-week";
 import { tapHaptic } from "@/lib/ui/haptics";
 
 const SKIN = 0xe8e8ed;
+/** A tap this close to a dot counts as a tap on its muscle. */
+const DOT_REACH = 22;
 
 function shadeColor(
   intensity: number,
@@ -29,8 +34,7 @@ function shadeColor(
   pulse: number,
 ): THREE.Color {
   if (selected) {
-    const lift = 0.18 * pulse;
-    return new THREE.Color(lift, lift, lift);
+    return new THREE.Color(MUSCLE_COLOR).lerp(new THREE.Color(0xffffff), 0.35 * pulse);
   }
   if (intensity <= 0) return new THREE.Color(SKIN);
   const t = Math.min(1, intensity);
@@ -105,14 +109,12 @@ export function MuscleMapCanvas({
   facing,
   sex,
   onSelect,
-  onTapFeedback,
 }: {
   summary: MuscleWeekSummary;
   selected: MuscleMapGroup | null;
   facing: "front" | "back";
   sex: FigureSex;
   onSelect: (group: MuscleMapGroup | null) => void;
-  onTapFeedback?: (point: { x: number; y: number }) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -120,10 +122,11 @@ export function MuscleMapCanvas({
   const selectedRef = useRef(selected);
   const facingRef = useRef(facing);
   const onSelectRef = useRef(onSelect);
-  const onTapRef = useRef(onTapFeedback);
+  const dotRefs = useRef(new Map<MuscleMapGroup, HTMLSpanElement>());
   const [webgl] = useState(() => detectWebGL());
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [touched, setTouched] = useState(false);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -131,8 +134,7 @@ export function MuscleMapCanvas({
     selectedRef.current = selected;
     facingRef.current = facing;
     onSelectRef.current = onSelect;
-    onTapRef.current = onTapFeedback;
-  }, [summary, selected, facing, onSelect, onTapFeedback]);
+  }, [summary, selected, facing, onSelect]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -201,30 +203,70 @@ export function MuscleMapCanvas({
         figure.add(mesh);
         paintBody(geometry, muscle, summaryRef.current, selectedRef.current, 0);
 
+        const hotspots = findMuscleHotspots(mesh, muscle).map((spot) => ({
+          ...spot,
+          x: 0,
+          y: 0,
+          visible: false,
+        }));
+        const at = new THREE.Vector3();
+        const facingOut = new THREE.Vector3();
+        const toCamera = new THREE.Vector3();
+        const placeDots = () => {
+          figure.updateMatrixWorld();
+          for (const spot of hotspots) {
+            const dot = dotRefs.current.get(spot.group);
+            if (!dot) continue;
+            at.copy(spot.position).applyMatrix4(figure.matrixWorld);
+            facingOut.copy(spot.normal).transformDirection(figure.matrixWorld);
+            toCamera.copy(camera.position).sub(at).normalize();
+            const turned = facingOut.dot(toCamera);
+            at.project(camera);
+            spot.x = ((at.x + 1) / 2) * canvas.clientWidth;
+            spot.y = ((1 - at.y) / 2) * canvas.clientHeight;
+            spot.visible = turned > 0.45;
+            // Fade as the muscle turns away, so dots never float over the wrong side.
+            dot.style.opacity = String(
+              Math.min(1, Math.max(0, (turned - 0.35) / 0.25)),
+            );
+            dot.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
+          }
+        };
+        let paintedSummary: MuscleWeekSummary | null = null;
+        let paintedSelected: MuscleMapGroup | null = null;
+        let paintedPulse = -1;
+
         unbind = bindOrbitPointer(wrap, orbit, {
           yawOnly: true,
           onTap: (event) => {
             const rect = canvas.getBoundingClientRect();
-            pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-            raycaster.setFromCamera(pointer, camera);
-            const hits = raycaster.intersectObject(mesh, false);
-            const hit = hits[0];
-            const index = geometry.getIndex();
-            const wrapRect = wrap.getBoundingClientRect();
-            onTapRef.current?.({
-              x: event.clientX - wrapRect.left,
-              y: event.clientY - wrapRect.top,
-            });
-            if (!hit || hit.faceIndex == null || !index) {
-              onSelectRef.current(null);
-              return;
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            const nearest = hotspots
+              .filter((spot) => spot.visible)
+              .map((spot) => ({
+                group: spot.group,
+                gap: Math.hypot(spot.x - x, spot.y - y),
+              }))
+              .sort((a, b) => a.gap - b.gap)[0];
+            let group: MuscleMapGroup | null = null;
+            if (nearest && nearest.gap <= DOT_REACH) {
+              group = nearest.group;
+            } else {
+              pointer.x = (x / rect.width) * 2 - 1;
+              pointer.y = -(y / rect.height) * 2 + 1;
+              raycaster.setFromCamera(pointer, camera);
+              const hit = raycaster.intersectObject(mesh, false)[0];
+              const index = geometry.getIndex();
+              if (hit?.faceIndex != null && index) {
+                group = groupForFace(muscle, index, hit.faceIndex);
+              }
             }
-            const group = groupForFace(muscle, index, hit.faceIndex);
             if (!group) {
               onSelectRef.current(null);
               return;
             }
+            setTouched(true);
             tapHaptic(14);
             bounce = reduced ? 0 : 1;
             pulse = reduced ? 0 : 1;
@@ -263,13 +305,17 @@ export function MuscleMapCanvas({
             figure.rotation.x = 0.02;
             figure.scale.setScalar(squash);
             figure.position.y = reduced ? 0 : bounce * 0.04;
-            paintBody(
-              geometry,
-              muscle,
-              summaryRef.current,
-              selectedRef.current,
-              pulse,
-            );
+            placeDots();
+            if (
+              paintedSummary !== summaryRef.current ||
+              paintedSelected !== selectedRef.current ||
+              paintedPulse !== pulse
+            ) {
+              paintedSummary = summaryRef.current;
+              paintedSelected = selectedRef.current;
+              paintedPulse = pulse;
+              paintBody(geometry, muscle, paintedSummary, paintedSelected, pulse);
+            }
           },
         });
 
@@ -320,6 +366,23 @@ export function MuscleMapCanvas({
         style={{ touchAction: "pan-y" }}
         aria-label="Interactive muscle map. Drag sideways to spin, tap a muscle group to filter exercises."
       />
+      <div
+        aria-hidden="true"
+        className={`muscle-dots ${ready ? "opacity-100" : "opacity-0"}`}
+        data-idle={touched || selected ? undefined : ""}
+      >
+        {MUSCLE_MAP_GROUPS.map((group) => (
+          <span
+            key={group}
+            ref={(node) => {
+              if (node) dotRefs.current.set(group, node);
+              else dotRefs.current.delete(group);
+            }}
+            className="muscle-dot"
+            data-on={selected === group ? "" : undefined}
+          />
+        ))}
+      </div>
     </div>
   );
 }
