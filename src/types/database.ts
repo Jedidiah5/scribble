@@ -982,6 +982,19 @@ export type Database = {
           total_workouts: number
         }[]
       }
+      admin_live_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_users_7d: number
+          active_users_today: number
+          food_logs_today: number
+          signups_today: number
+          total_food_logs: number
+          total_signups: number
+          total_workouts: number
+          workouts_today: number
+        }[]
+      }
       foods_aliases_text: { Args: { aliases: string[] }; Returns: string }
       search_foods: {
         Args: { lim?: number; q: string }
