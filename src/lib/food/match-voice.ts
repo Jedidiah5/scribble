@@ -30,7 +30,10 @@ function distance(food: FoodSummary, spoken: string): number {
   const name = food.name.toLowerCase();
   const first = wordKey(name.split(/[,(]/)[0] ?? "");
   let score = 10 + missing * 100;
-  if (first !== want && !want.startsWith(first)) score += 15;
+  if (first !== want && !want.startsWith(first)) {
+    // "beef stew" is not "corned beef stew".
+    score += 15 + first.split(" ").filter((word) => !words.includes(word)).length * 2;
+  }
   if (NOT_READY.test(name) && !NOT_READY.test(spoken)) score += 30;
   if (/\braw\b/.test(name) && !/\braw\b/.test(spoken)) score += 8;
   return score + name.length / 20;

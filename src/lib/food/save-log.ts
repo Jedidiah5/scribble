@@ -11,13 +11,16 @@ import { computeRecipePer100, isOilIngredient } from "./recipe";
 import { fetchRecipeIngredients } from "./save-recipe";
 import { foodLogInputSchema, type FoodLogInput } from "./schemas";
 import type { FoodLogRow, FoodSummary, Meal } from "./types";
+import { ensureServerFood } from "./server-catalog";
 
 export type SaveLogResult =
   | { ok: true; log: FoodLogRow }
   | { ok: false; error: string };
 
+/** The food to log. Its id can differ from the one asked for, see `ensureServerFood`. */
 async function loadFood(
   foodId: string,
+  added = false,
 ): Promise<FoodSummary | { error: string }> {
   if (!canUseRemoteBackend()) {
     const local = await getLocalFood(foodId);
@@ -42,6 +45,14 @@ async function loadFood(
     if (error) {
       const local = await getLocalFood(foodId);
       return local ?? { error: error.message };
+    }
+    if (!data && !added) {
+      // The diary can only point at foods the server has.
+      try {
+        return await loadFood(await ensureServerFood(supabase, foodId), true);
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : "Food not found" };
+      }
     }
     if (!data) {
       const local = await getLocalFood(foodId);
@@ -118,7 +129,7 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
     user_id: user.id,
     date: input.date,
     meal: input.meal,
-    food_id: input.foodId,
+    food_id: food.id,
     grams: input.grams,
     portion_label: portionLabel,
     kcal: macros.kcal,

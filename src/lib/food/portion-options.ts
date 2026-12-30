@@ -54,6 +54,13 @@ export async function ensurePackPortions(
   ]);
 }
 
+/** Measures that say little about how the food is served, so they are offered last. */
+const VAGUE = ["serving spoon", "cooking spoon", "cup", "handful", "tablespoon", "teaspoon", "derica", "serving"];
+
+/** Whole things and plates first: a wrap or a piece is easier to picture than a cup. */
+const clearestFirst = (a: FoodPortion, b: FoodPortion) =>
+  VAGUE.indexOf(a.unit_name.toLowerCase()) - VAGUE.indexOf(b.unit_name.toLowerCase());
+
 function guess(food: FoodSummary): FoodPortion[] {
   const typical = typicalPortion(food.name);
   return typical
@@ -93,9 +100,9 @@ export async function fetchPortionOptions(
       from: "pack",
     }));
   const own = known.filter((portion) => portion.calibrated);
-  const tables = known.filter(
-    (portion) => !portion.calibrated && !portion.id.startsWith(PACK_ID),
-  );
+  const tables = known
+    .filter((portion) => !portion.calibrated && !portion.id.startsWith(PACK_ID))
+    .sort(clearestFirst);
   const onePiece = pack.filter((portion) => portion.unit_name !== "pack");
   const wholePack = pack.filter((portion) => portion.unit_name === "pack");
   // The pack already says how to count it, so there is no need to guess.

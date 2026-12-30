@@ -68,6 +68,11 @@ const CASES: [said: string, expected: [name: RegExp, grams: number][]][] = [
   ["beef stew", [[/^Stew, beef/, 300]]],
   ["twenty five grams of oats with 200 mls of milk", [[/^Oats/, 25], [/^Milk/, 200]]],
   ["um so I ate like a kebab", [[/^Doner kebab/, 330]]],
+  ["rice and stew", [[/^Rice, white.*boiled/, 200], [/^Nigerian stew$/, 100]]],
+  ["a wrap of amala and ewedu", [[/^Amala$/, 250], [/^Ewedu$/, 110]]],
+  ["a pack of indomie and two boiled eggs", [[/^Indomie \(cooked\)$/, 200], [/^Eggs/, 100]]],
+  ["a bowl of pap and three akara", [[/^Pap$/, 500], [/^Akara$/, 120]]],
+  ["fried plantain and fish stew", [[/^Dodo$/, 120], [/^Fish stew$/, 200]]],
   // Phones write speech with no commas.
   ["two eggs a slice of toast and a banana", [[/^Eggs/, 100], [/toasted$/, 31], [/^Bananas/, 100]]],
   ["a cup of jollof rice 150 grams of chicken a can of coke", [[/^Jollof rice$/, 160], [/^Chicken/, 150], [/^Cola$/, 330]]],

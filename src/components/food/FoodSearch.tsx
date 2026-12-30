@@ -20,6 +20,7 @@ import {
 import { searchOffFoods, type OffMappedFood } from "@/lib/food/off";
 import { saveOffFood, saveUsdaFood } from "@/lib/food/save-external";
 import { listRecentFoods, searchFoods } from "@/lib/food/search";
+import { ensureServerFood } from "@/lib/food/server-catalog";
 import type { FoodSummary } from "@/lib/food/types";
 import type { UsdaMappedFood } from "@/lib/food/usda";
 import {
@@ -155,7 +156,16 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
 
   const star = (foodId: string) => {
     startFav(async () => {
-      const result = await toggleFavourite(foodId);
+      const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
+      let result: Awaited<ReturnType<typeof toggleFavourite>>;
+      try {
+        const id = supabase ? await ensureServerFood(supabase, foodId) : foodId;
+        result = await toggleFavourite(id);
+      } catch (err) {
+        console.info("Could not favourite food", err);
+        setError(SAVE_FOOD_FAILED);
+        return;
+      }
       if (!result.ok) {
         setError(result.error);
         return;
@@ -168,13 +178,18 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
   };
 
   const pick = async (food: SearchHit) => {
-    if (!food.pending) {
+    const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
+    if (!food.pending && !supabase) {
       onSelect(food);
       return;
     }
     setPicking(true);
     setError(null);
     try {
+      if (!food.pending) {
+        onSelect({ ...food, id: await ensureServerFood(supabase!, food.id) });
+        return;
+      }
       const saved =
         food.pending.kind === "usda"
           ? await saveUsdaFood(food.pending.item)
@@ -196,7 +211,7 @@ export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
           id="food-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="iyan, egusi, baked beans…"
+          placeholder="stew, egusi, baked beans…"
           className="mt-1 field min-h-11 w-full rounded-2xl px-3"
           autoComplete="off"
         />
@@ -300,7 +315,7 @@ function FoodRow({
             {food.name}
           </span>
           <span className="mt-0.5 block font-sans text-xs text-muted">
-            {Math.round(food.kcal_per_100g)} kcal / 100 g · {food.source}
+            {Math.round(food.kcal_per_100g)} kcal / 100 g · {food.source === "user" ? food.confidence : food.source}
           </span>
         </span>
         <ConfidenceBadge confidence={food.confidence} />

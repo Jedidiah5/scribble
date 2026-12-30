@@ -1,0 +1,163 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import {
+  CATALOG_FOODS,
+  CATALOG_PORTIONS,
+  CATALOG_RECIPE_INGREDIENTS,
+  type CatalogFood,
+} from "@/lib/local/catalog-data";
+import type { Database } from "@/types/database";
+import { matchesCatalog } from "./server-catalog";
+
+type Admin = SupabaseClient<Database>;
+
+const byId = new Map(CATALOG_FOODS.map((food) => [food.id, food]));
+
+export function catalogFood(id: string): CatalogFood | null {
+  return byId.get(id) ?? null;
+}
+
+async function findShared(admin: Admin, food: CatalogFood) {
+  const { data, error } = await admin
+    .from("foods")
+    .select("id, name, aliases, kcal_per_100g")
+    .eq("source", food.source)
+    .eq("source_ref", food.source_ref)
+    .is("owner_id", null)
+    .is("deleted_at", null)
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+const sameList = (a: string[], b: string[]) =>
+  a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
+
+/**
+ * Put one shipped food into the shared `foods` table, with its recipe and
+ * portions, and return its id there. Safe to run any number of times. Rows the
+ * server already has keep their id, so old diary entries still point at them.
+ */
+export async function syncCatalogFood(
+  admin: Admin,
+  food: CatalogFood,
+  done = new Map<string, string>(),
+): Promise<string> {
+  const known = done.get(food.id);
+  if (known) return known;
+
+  const aliases = food.aliases.map((alias) => alias.toLowerCase());
+  const row = {
+    name: food.name,
+    aliases,
+    region: food.region,
+    confidence: food.confidence,
+    kcal_per_100g: food.kcal_per_100g,
+    protein_per_100g: food.protein_per_100g,
+    carbs_per_100g: food.carbs_per_100g,
+    fat_per_100g: food.fat_per_100g,
+    fibre_per_100g: food.fibre_per_100g,
+    is_recipe: food.is_recipe,
+    cooked_yield_g: food.cooked_yield_g,
+  };
+
+  let existing = await findShared(admin, food);
+  let changed = false;
+  if (!existing) {
+    const { error } = await admin.from("foods").insert({
+      id: food.id,
+      ...row,
+      brand: null,
+      barcode: null,
+      source: food.source,
+      source_ref: food.source_ref,
+      owner_id: null,
+    });
+    // 23505: someone else added it a moment ago.
+    if (error && error.code !== "23505") throw new Error(error.message);
+    existing = await findShared(admin, food);
+    if (!existing) throw new Error(`Could not add ${food.name}`);
+    changed = true;
+  } else if (!matchesCatalog(existing, food) || !sameList(existing.aliases ?? [], aliases)) {
+    const { error } = await admin
+      .from("foods")
+      .update({ ...row, updated_at: new Date().toISOString() })
+      .eq("id", existing.id);
+    if (error) throw new Error(error.message);
+    changed = true;
+  }
+  const id = existing.id;
+  done.set(food.id, id);
+
+  if (changed && food.is_recipe) await syncRecipe(admin, food, id, done);
+  await syncPortions(admin, food, id);
+  return id;
+}
+
+async function syncRecipe(
+  admin: Admin,
+  food: CatalogFood,
+  id: string,
+  done: Map<string, string>,
+): Promise<void> {
+  const rows = [];
+  for (const line of CATALOG_RECIPE_INGREDIENTS.filter((l) => l.recipeFoodId === food.id)) {
+    const ingredient = byId.get(line.ingredientFoodId);
+    if (!ingredient) continue;
+    rows.push({
+      id: crypto.randomUUID(),
+      recipe_food_id: id,
+      ingredient_food_id: await syncCatalogFood(admin, ingredient, done),
+      grams: line.grams,
+      role: line.role,
+    });
+  }
+  const old = await admin
+    .from("recipe_ingredients")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("recipe_food_id", id)
+    .is("deleted_at", null);
+  if (old.error) throw new Error(old.error.message);
+  const added = await admin.from("recipe_ingredients").insert(rows);
+  if (added.error) throw new Error(added.error.message);
+}
+
+async function syncPortions(admin: Admin, food: CatalogFood, id: string): Promise<void> {
+  const wanted = CATALOG_PORTIONS.filter((portion) => portion.foodId === food.id);
+  if (wanted.length === 0) return;
+  const { data, error } = await admin
+    .from("food_portions")
+    .select("id, unit_name, grams")
+    .eq("food_id", id)
+    .is("owner_id", null)
+    .is("deleted_at", null);
+  if (error) throw new Error(error.message);
+
+  const have = new Map((data ?? []).map((row) => [row.unit_name.toLowerCase(), row]));
+  for (const portion of wanted) {
+    const row = have.get(portion.unit_name.toLowerCase());
+    have.delete(portion.unit_name.toLowerCase());
+    if (row && Number(row.grams) === portion.grams) continue;
+    const { error: writeError } = row
+      ? await admin.from("food_portions").update({ grams: portion.grams }).eq("id", row.id)
+      : await admin.from("food_portions").insert({
+          id: crypto.randomUUID(),
+          food_id: id,
+          owner_id: null,
+          unit_name: portion.unit_name,
+          grams: portion.grams,
+          calibrated: false,
+        });
+    if (writeError) throw new Error(writeError.message);
+  }
+  // Shared sizes the app no longer ships, such as "wrap" on dry yam flour.
+  for (const row of have.values()) {
+    const { error: dropError } = await admin
+      .from("food_portions")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", row.id);
+    if (dropError) throw new Error(dropError.message);
+  }
+}
