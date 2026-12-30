@@ -9,7 +9,6 @@ import {
 } from "react";
 
 import { addFoodAlias } from "@/lib/food/aliases";
-import { parseVoiceTranscript } from "@/lib/food/parse-voice";
 import {
   resolveCandidateWithFood,
   resolveVoiceTranscript,
@@ -83,12 +82,14 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
     recognition.lang = "en-GB";
     recognition.continuous = false;
     recognition.interimResults = true;
+    let heard = "";
     recognition.onresult = (ev) => {
       const parts: string[] = [];
       for (let i = 0; i < ev.results.length; i++) {
         parts.push(ev.results[i]![0].transcript);
       }
-      setTranscript(parts.join(" ").trim());
+      heard = parts.join(" ").trim();
+      setTranscript(heard);
     };
     recognition.onerror = (ev) => {
       setListening(false);
@@ -96,6 +97,8 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
     };
     recognition.onend = () => {
       setListening(false);
+      // No second tap: look the foods up as soon as they stop talking.
+      if (heard) findFoods(heard);
     };
     recognitionRef.current = recognition;
     setListening(true);
@@ -107,16 +110,14 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
     setListening(false);
   }
 
-  function parseAndResolve() {
-    const text = transcript.trim();
+  function findFoods(said: string) {
+    const text = said.trim();
     if (!text) {
       setError("Say something first, or type the phrase.");
       return;
     }
     startTransition(async () => {
       try {
-        // Ensure parser runs even if Speech API was skipped
-        parseVoiceTranscript(text);
         const resolved = await resolveVoiceTranscript(text, userId);
         setCandidates(resolved);
         setGramDrafts({});
@@ -124,6 +125,15 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not resolve foods");
       }
+    });
+  }
+
+  function removeLine(index: number) {
+    setError(null);
+    setGramDrafts({});
+    setCandidates((prev) => {
+      const next = prev?.filter((_, i) => i !== index) ?? [];
+      return next.length > 0 ? next : null;
     });
   }
 
@@ -142,6 +152,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
               ...c,
               grams,
               portionLabel: grams == null ? c.portionLabel : `${grams} g`,
+              estimated: false,
             }
           : c,
       );
@@ -190,7 +201,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
       (c) => !c.food || c.grams == null || c.grams <= 0,
     );
     if (incomplete) {
-      setError("Fix each line: pick a food and set grams.");
+      setError("One line still needs a food or a weight. Fill it in, or remove it.");
       return;
     }
     startTransition(async () => {
@@ -215,8 +226,8 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
     <div className="flex flex-col gap-4">
       <p className="font-sans text-sm text-muted">
         {supported
-          ? "Try: “200 grams of jollof and a wrap of egusi”. Confirm before saving."
-          : "This browser cannot hear speech, so type the meal instead. Example: “200 grams of jollof and a wrap of egusi”."}
+          ? "Say it like you would to a friend: “two eggs, a slice of toast and a banana”."
+          : "This browser cannot hear speech, so type your meal instead. Example: “two eggs, a slice of toast and a banana”."}
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -234,16 +245,16 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
         ) : null}
         <button
           type="button"
-          onClick={parseAndResolve}
+          onClick={() => findFoods(transcript)}
           disabled={pending || !transcript.trim()}
           className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold disabled:opacity-60"
         >
-          Parse
+          {pending && !candidates ? "Finding…" : "Find foods"}
         </button>
       </div>
 
       <label className="flex flex-col gap-1 font-sans text-sm text-muted">
-        Transcript
+        What you ate
         <textarea
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
@@ -260,7 +271,17 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
               key={`${c.segment.raw}-${i}`}
               className="surface-inset rounded-2xl p-3"
             >
-              <p className="font-sans text-sm text-muted">“{c.segment.raw}”</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 font-sans text-sm text-muted">“{c.segment.raw}”</p>
+                <button
+                  type="button"
+                  onClick={() => removeLine(i)}
+                  aria-label={`Remove ${c.segment.raw}`}
+                  className="-my-2 -mr-1 min-h-11 shrink-0 px-2 text-sm font-medium text-muted"
+                >
+                  Remove
+                </button>
+              </div>
               {c.food ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="font-sans text-sm font-semibold text-ink">
@@ -270,7 +291,9 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
                 </div>
               ) : (
                 <p className="mt-2 font-sans text-sm text-tomato">
-                  No match — pick a suggestion or edit the query.
+                  {c.suggestions.length > 0
+                    ? "No exact match. Pick the closest one, or remove this line."
+                    : "No match. Try other words above, or remove this line."}
                 </p>
               )}
 
@@ -312,7 +335,9 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
               </label>
               {c.portionLabel ? (
                 <p className="mt-1 font-sans text-xs text-muted">
-                  {c.portionLabel}
+                  {c.estimated
+                    ? `${c.portionLabel}, typical weight. Change it if yours was different.`
+                    : c.portionLabel}
                 </p>
               ) : null}
             </li>
