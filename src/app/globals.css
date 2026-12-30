@@ -291,6 +291,7 @@ button.press-none:active {
 .field[type="date"] {
   -webkit-appearance: none;
   appearance: none;
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-width: 0;
@@ -305,8 +306,15 @@ button.press-none:active {
   text-align: left;
 }
 
+/* No calendar icon, same as on iPhone. The whole box opens the calendar. */
 .field[type="date"]::-webkit-calendar-picker-indicator {
-  margin-inline-start: 4px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
 }
 
 .field::placeholder {
