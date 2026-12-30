@@ -1,10 +1,10 @@
+import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
-import {
-  isSupabaseConfigured,
-  isSupabaseReachable,
-} from "@/lib/supabase/config";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { tryCreateClient } from "@/lib/supabase/server";
+import { checkSession } from "./session-check";
 import {
   EMPTY_LOCAL_PROFILE,
   LOCAL_PROFILE_COOKIE,
@@ -51,33 +51,33 @@ export async function getLocalSessionFromCookies(): Promise<{
   return { userId, profile };
 }
 
-export async function getServerAppUser(): Promise<ServerAppUser | null> {
+/** Once per request, however many layouts and pages ask. */
+export const getServerAppUser = cache(async (): Promise<ServerAppUser | null> => {
   const local = await getLocalSessionFromCookies();
   if (local) return { id: local.userId, mode: "local" };
 
   if (!isSupabaseConfigured()) return null;
-  if (!(await isSupabaseReachable())) return null;
 
   try {
     const supabase = await tryCreateClient();
     if (!supabase) return null;
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return null;
-    return { id: user.id, mode: "remote" };
+    const session = await checkSession(supabase);
+    return session.status === "in"
+      ? { id: session.userId, mode: "remote" }
+      : null;
   } catch {
     return null;
   }
-}
+});
 
-export async function getServerProfile(
+/** `loaded` is false when the server did not answer, so callers can tell that from "no profile yet". */
+export const loadServerProfile = cache(async (
   user: ServerAppUser,
-): Promise<ServerProfile | null> {
+): Promise<{ loaded: boolean; profile: ServerProfile | null }> => {
   if (user.mode === "local") {
     const local = await getLocalSessionFromCookies();
     const profile = local?.profile ?? EMPTY_LOCAL_PROFILE;
-    return {
+    return { loaded: true, profile: {
       display_name: profile.display_name,
       units: profile.units,
       height_cm: profile.height_cm,
@@ -94,21 +94,22 @@ export async function getServerProfile(
       activity_level: profile.activity_level,
       pace_kg_week: profile.pace_kg_week,
       is_admin: false,
-    };
+    } };
   }
 
   try {
     const supabase = await tryCreateClient();
-    if (!supabase) return null;
-    const { data } = await supabase
+    if (!supabase) return { loaded: false, profile: null };
+    const { data, error } = await supabase
       .from("profiles")
       .select(
         "display_name, units, height_cm, kcal_target, protein_g, carbs_g, fat_g, use_for, goal, target_mode, eat_back_pct, is_admin, sex, birth_date, activity_level, pace_kg_week",
       )
       .eq("id", user.id)
       .maybeSingle();
-    if (!data) return null;
-    return {
+    if (error) return { loaded: false, profile: null };
+    if (!data) return { loaded: true, profile: null };
+    return { loaded: true, profile: {
       display_name: data.display_name,
       units: data.units,
       height_cm: data.height_cm != null ? Number(data.height_cm) : null,
@@ -125,10 +126,16 @@ export async function getServerProfile(
       activity_level: data.activity_level,
       pace_kg_week: data.pace_kg_week != null ? Number(data.pace_kg_week) : null,
       is_admin: Boolean(data.is_admin),
-    };
+    } };
   } catch {
-    return null;
+    return { loaded: false, profile: null };
   }
+});
+
+export async function getServerProfile(
+  user: ServerAppUser,
+): Promise<ServerProfile | null> {
+  return (await loadServerProfile(user)).profile;
 }
 
 export async function getServerLatestWeight(
@@ -155,4 +162,32 @@ export async function getServerLatestWeight(
   } catch {
     return null;
   }
+}
+
+/** Kept by this browser only, for as long as a preloaded tab stays usable. */
+const PAGE_STALE_SECONDS = 300;
+
+/**
+ * User and profile for a page. "private" keeps the result out of any shared
+ * cache but lets the app preload whole tabs, so a tap opens them at once.
+ */
+export async function loadPageUser(): Promise<{
+  user: ServerAppUser | null;
+  loaded: boolean;
+  profile: ServerProfile | null;
+}> {
+  "use cache: private";
+  const user = await getServerAppUser();
+  const { loaded, profile } = user
+    ? await loadServerProfile(user)
+    : { loaded: false, profile: null };
+  cacheLife({ stale: loaded ? PAGE_STALE_SECONDS : 0 });
+  return { user, loaded, profile };
+}
+
+/** Latest weight for a preloaded page. Short-lived, because people log it there. */
+export async function loadPageWeight(user: ServerAppUser): Promise<number | null> {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+  return getServerLatestWeight(user);
 }

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/database";
+import { findOnServer, mergeWithCatalog, shippedHits } from "./server-catalog";
 import type { FoodSummary } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -19,7 +20,8 @@ function mapFood(row: {
   fat_per_100g: number | string;
   fibre_per_100g: number | string;
   is_recipe: boolean;
-}): FoodSummary {
+  source_ref?: string | null;
+}): FoodSummary & { source_ref?: string | null } {
   return {
     id: row.id,
     name: row.name,
@@ -34,6 +36,7 @@ function mapFood(row: {
     fat_per_100g: Number(row.fat_per_100g),
     fibre_per_100g: Number(row.fibre_per_100g),
     is_recipe: row.is_recipe,
+    source_ref: row.source_ref,
   };
 }
 
@@ -114,7 +117,8 @@ async function fetchFoodsByIds(
 
 /**
  * Search shared + own foods.
- * Rank: favourite hits → recent hits → trigram/ilike. Empty query returns
+ * Rank: favourite hits → recent hits → the foods that ship with the app and the
+ * server's matches, ranked together. Empty query returns
  * favourites then recents (caller may also show them as separate sections).
  */
 export async function searchFoods(
@@ -152,12 +156,15 @@ export async function searchFoods(
   const favouriteHits = favouriteFoods.filter(matches);
   const recentHits = recentFoods.filter(matches);
 
-  const { data: rpcData, error: rpcError } = await supabase.rpc("search_foods", {
-    q,
-    lim: limit,
-  });
+  const [{ data: rpcData, error: rpcError }, { hits, onServer }] = await Promise.all([
+    supabase.rpc("search_foods", { q, lim: limit }),
+    shippedHits(q, limit).then(async (hits) => ({
+      hits,
+      onServer: await findOnServer(supabase, hits),
+    })),
+  ]);
 
-  let ranked: FoodSummary[] = [];
+  let ranked: ReturnType<typeof mapFood>[] = [];
   if (!rpcError && rpcData) {
     ranked = (rpcData as Parameters<typeof mapFood>[0][]).map(mapFood);
   } else {
@@ -165,7 +172,7 @@ export async function searchFoods(
     const { data, error } = await supabase
       .from("foods")
       .select(
-        "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
+        "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe, source_ref",
       )
       .is("deleted_at", null)
       .or(`name.ilike.%${q}%,aliases.cs.{"${q}"}`)
@@ -176,7 +183,7 @@ export async function searchFoods(
 
   const seen = new Set<string>();
   const out: FoodSummary[] = [];
-  for (const food of [...favouriteHits, ...recentHits, ...ranked]) {
+  for (const food of [...favouriteHits, ...recentHits, ...mergeWithCatalog(q, hits, ranked, onServer, limit)]) {
     if (seen.has(food.id)) continue;
     seen.add(food.id);
     out.push(food);

@@ -41,6 +41,35 @@ function todayISO() {
   return `${y}-${m}-${day}`;
 }
 
+const LAST_DAY_KEY = "scribble-last-day";
+
+/** The day as this phone last saw it, so opening the app does not wait for the server. */
+export async function readLastSnapshot(
+  date = todayISO(),
+): Promise<TodaySnapshot | null> {
+  const user = await getAppUser();
+  if (!user) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAST_DAY_KEY) ?? "null") as {
+      userId: string;
+      data: TodaySnapshot;
+    } | null;
+    return saved?.userId === user.id && saved.data.date === date
+      ? saved.data
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberSnapshot(userId: string, data: TodaySnapshot) {
+  try {
+    localStorage.setItem(LAST_DAY_KEY, JSON.stringify({ userId, data }));
+  } catch {
+    // Storage full or blocked: the day still loads from the server.
+  }
+}
+
 export async function loadTodaySnapshot(
   date = todayISO(),
 ): Promise<{ ok: true; data: TodaySnapshot } | { ok: false; error: string }> {
@@ -52,7 +81,9 @@ export async function loadTodaySnapshot(
   }
 
   try {
-    return await loadTodayFromRemote(user.id, date);
+    const result = await loadTodayFromRemote(user.id, date);
+    if (result.ok) rememberSnapshot(user.id, result.data);
+    return result;
   } catch {
     return loadTodayFromLocal(user.id, date);
   }
@@ -65,18 +96,20 @@ async function loadTodayFromRemote(
   const supabase = tryCreateClient();
   if (!supabase) return loadTodayFromLocal(userId, date);
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select(
-      "display_name, use_for, height_cm, target_mode, eat_back_pct, kcal_target, protein_g, carbs_g, fat_g",
-    )
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (profileError) return { ok: false, error: profileError.message };
-
-  const [{ data: logs }, { data: stepsRow }, { data: workouts }, { data: weightRow }] =
-    await Promise.all([
+  const [
+    { data: profile, error: profileError },
+    { data: logs },
+    { data: stepsRow },
+    { data: workouts },
+    { data: weightRow },
+  ] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "display_name, use_for, height_cm, target_mode, eat_back_pct, kcal_target, protein_g, carbs_g, fat_g",
+        )
+        .eq("id", userId)
+        .maybeSingle(),
       supabase
         .from("food_logs")
         .select("kcal, protein, carbs, fat")
@@ -108,6 +141,8 @@ async function loadTodayFromRemote(
         .limit(1)
         .maybeSingle(),
     ]);
+
+  if (profileError) return { ok: false, error: profileError.message };
 
   const eaten = sumMacros(
     (logs ?? []).map((r) => ({

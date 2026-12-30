@@ -8,13 +8,7 @@ export type PortionSpec = {
   grams: number;
 };
 
-/** Applied to every seeded Nigerian food / recipe unless overridden. */
-export const DEFAULT_PORTIONS: PortionSpec[] = [
-  { unitName: "serving", grams: 200 },
-  { unitName: "cup", grams: 150 },
-];
-
-/** Extra / override portions keyed by foods.source_ref (wafct or recipe:…). */
+/** Portions for the first foods and recipes, by foods.source_ref. The rest sit beside their rows. */
 export const PORTIONS_BY_SOURCE_REF: Record<string, PortionSpec[]> = {
   // Garri / eba
   "02_039": [
@@ -29,9 +23,8 @@ export const PORTIONS_BY_SOURCE_REF: Record<string, PortionSpec[]> = {
     { unitName: "serving", grams: 300 },
   ],
 
-  // Amala / yam flour
+  // Yam flour, dry
   "02_036": [
-    { unitName: "wrap", grams: 50 },
     { unitName: "cooking spoon", grams: 20 },
     { unitName: "cup", grams: 100 },
   ],
@@ -43,11 +36,10 @@ export const PORTIONS_BY_SOURCE_REF: Record<string, PortionSpec[]> = {
     { unitName: "serving", grams: 350 },
   ],
 
-  // Fufu
+  // Fufu flour, dry
   "02_040": [
-    { unitName: "wrap", grams: 50 },
-    { unitName: "ball", grams: 120 },
     { unitName: "cooking spoon", grams: 20 },
+    { unitName: "cup", grams: 110 },
   ],
   "02_041": [
     { unitName: "wrap", grams: 250 },
@@ -161,11 +153,3 @@ export const PORTIONS_BY_SOURCE_REF: Record<string, PortionSpec[]> = {
     { unitName: "serving", grams: 120 },
   ],
 };
-
-/** All source_refs that should receive portions (alias seeds + recipes). */
-export function portionSourceRefs(
-  aliasRefs: string[],
-  recipeRefs: string[],
-): string[] {
-  return [...new Set([...aliasRefs, ...recipeRefs])];
-}

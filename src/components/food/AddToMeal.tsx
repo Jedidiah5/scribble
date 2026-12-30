@@ -8,7 +8,9 @@ import {
   isOilIngredient,
   type OilLevel,
 } from "@/lib/food/recipe";
-import { fetchPortions, saveFoodLog } from "@/lib/food/save-log";
+import { countFromLabel, countLabel, plural } from "@/lib/food/count-portions";
+import { fetchPortionOptions, quickPortions } from "@/lib/food/portion-options";
+import { saveFoodLog } from "@/lib/food/save-log";
 import { fetchRecipeIngredients } from "@/lib/food/save-recipe";
 import { saveCalibratedPortion } from "@/lib/food/portions";
 import type { FoodPortion, FoodSummary, Meal } from "@/lib/food/types";
@@ -17,6 +19,7 @@ import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import { getLocalFoodYield } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { ConfidenceBadge } from "./ConfidenceBadge";
+import { CountStepper } from "./CountStepper";
 
 type Props = {
   food: FoodSummary;
@@ -32,8 +35,14 @@ type Props = {
   onCancel: () => void;
 };
 
-const labelFor = (p: FoodPortion) =>
-  p.calibrated ? p.unit_name : `${p.unit_name} (uncalibrated)`;
+const GRAMS = "grams";
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function weightSource(portion: FoodPortion): string {
+  if (portion.calibrated) return "your weight";
+  return portion.from === "pack" ? "from the pack" : "typical size";
+}
 
 export function AddToMeal({
   food,
@@ -45,10 +54,11 @@ export function AddToMeal({
 }: Props) {
   const [meal, setMeal] = useState<Meal>(editing?.meal ?? defaultMeal);
   const [grams, setGrams] = useState(editing ? String(editing.grams) : "100");
-  const [portionLabel, setPortionLabel] = useState(
-    editing?.portionLabel ?? "grams",
-  );
-  const [portions, setPortions] = useState<FoodPortion[]>([]);
+  /** What the person tapped. Until then the best guess for this food is shown. */
+  const [pickedUnit, setPickedUnit] = useState<string | null>(null);
+  const [typedCount, setTypedCount] = useState<string | null>(null);
+  const [reweighed, setReweighed] = useState(false);
+  const [portions, setPortions] = useState<FoodPortion[]>(() => quickPortions(food));
   const [oilLevel, setOilLevel] = useState<OilLevel>("normal");
   const [hasOil, setHasOil] = useState(false);
   const [yieldG, setYieldG] = useState<number | null>(null);
@@ -60,19 +70,37 @@ export function AddToMeal({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const reloadPortions = async () => {
-    const rows = await fetchPortions(food.id);
-    setPortions(rows);
-  };
+  const saved = editing
+    ? portions
+        .map((portion) => ({
+          unit: portion.unit_name,
+          count: countFromLabel(editing.portionLabel, portion.unit_name),
+        }))
+        .find((match) => match.count != null)
+    : undefined;
+  const unit =
+    pickedUnit ??
+    (editing
+      ? (saved?.unit ?? GRAMS)
+      : (portions.find((portion) => portion.unit_name !== "pack")?.unit_name ?? GRAMS));
+  const portion = portions.find((option) => option.unit_name === unit) ?? null;
+  const isSavedUnit = portion != null && saved?.unit === portion.unit_name;
+  const count = typedCount ?? String((isSavedUnit && saved?.count) || 1);
+  const countNum = Number(count);
+  // An entry keeps the weight it was logged with, even if the usual size changed.
+  const each =
+    isSavedUnit && editing && saved?.count && !reweighed
+      ? editing.grams / saved.count
+      : (portion?.grams ?? 0);
 
   useEffect(() => {
     let cancelled = false;
-    fetchPortions(food.id)
+    fetchPortionOptions(food)
       .then((rows) => {
         if (!cancelled) setPortions(rows);
       })
       .catch(() => {
-        if (!cancelled) setPortions([]);
+        // Keep the typical size that is already showing.
       });
 
     if (food.is_recipe) {
@@ -109,7 +137,7 @@ export function AddToMeal({
     return () => {
       cancelled = true;
     };
-  }, [food.id, food.is_recipe]);
+  }, [food]);
 
   const effectiveFood = useMemo(() => {
     if (
@@ -125,15 +153,19 @@ export function AddToMeal({
     return { ...food, ...adjusted };
   }, [food, hasOil, yieldG, recipeLines, oilLevel]);
 
-  const gramsNum = Number(grams);
+  const gramsNum = portion
+    ? Math.round(countNum * each * 10) / 10
+    : Number(grams);
   const preview = useMemo(() => {
     if (!Number.isFinite(gramsNum) || gramsNum <= 0) return null;
     return macrosForGrams(effectiveFood, gramsNum);
   }, [effectiveFood, gramsNum]);
 
-  const pickPortion = (p: FoodPortion) => {
-    setGrams(String(p.grams));
-    setPortionLabel(labelFor(p));
+  const pickUnit = (next: string) => {
+    if (next === GRAMS && preview) setGrams(String(Math.round(gramsNum)));
+    setPickedUnit(next);
+    setTypedCount(null);
+    setCalibrating(null);
   };
 
   const submitCalibrate = () => {
@@ -152,9 +184,9 @@ export function AddToMeal({
       }
       setCalibrating(null);
       setCalibrateGrams("");
-      await reloadPortions();
-      setGrams(String(result.portion.grams));
-      setPortionLabel(result.portion.unit_name);
+      setPortions(await fetchPortionOptions(food));
+      setPickedUnit(result.portion.unit_name);
+      setReweighed(true);
     });
   };
 
@@ -167,7 +199,7 @@ export function AddToMeal({
         meal,
         foodId: food.id,
         grams: gramsNum,
-        portionLabel,
+        portionLabel: portion ? countLabel(countNum, portion.unit_name) : GRAMS,
         oilLevel: food.is_recipe && hasOil ? oilLevel : undefined,
       });
       if (!result.ok) {
@@ -237,51 +269,83 @@ export function AddToMeal({
         </fieldset>
       ) : null}
 
-      {portions.length > 0 ? (
-        <div>
-          <p className="font-sans text-sm font-semibold">Portions</p>
-          <div className="mt-2 flex flex-col gap-2">
-            {portions.map((p) => (
-              <div key={p.id} className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => pickPortion(p)}
-                  aria-pressed={portionLabel === labelFor(p)}
-                  className={`min-h-12 flex-1 rounded-2xl px-4 text-left text-sm font-semibold capitalize ${
-                    portionLabel === labelFor(p)
-                      ? "bg-ink text-card"
-                      : "btn-quiet"
-                  }`}
-                >
-                  {p.unit_name}
-                  {!p.calibrated ? " *" : ""} <span className="font-normal normal-case opacity-70">{p.grams} g</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCalibrating(p);
-                    setCalibrateGrams(String(p.grams));
-                  }}
-                  className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
-                >
-                  Calibrate
-                </button>
-              </div>
+      <fieldset>
+        <legend className="font-sans text-sm font-semibold">
+          {portion ? "How many?" : "How much?"}
+        </legend>
+        {portions.length > 0 ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[...portions.map((option) => option.unit_name), GRAMS].map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={unit === option}
+                onClick={() => pickUnit(option)}
+                className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+                  unit === option ? "bg-ink text-card" : "btn-quiet"
+                }`}
+              >
+                {option === GRAMS
+                  ? "Grams"
+                  : option === "pack"
+                    ? "Whole pack"
+                    : capital(plural(option, 2))}
+              </button>
             ))}
           </div>
-          <p className="mt-1 font-sans text-xs text-muted">
-            * Typical size. Weigh yours once and tap Calibrate.
-          </p>
-        </div>
-      ) : null}
+        ) : null}
+
+        {portion ? (
+          <div className="surface-inset mt-3 rounded-2xl p-3">
+            <CountStepper
+              value={count}
+              unit={plural(portion.unit_name, countNum)}
+              onChange={setTypedCount}
+            />
+            <div className="mt-1 flex items-center justify-between gap-2 pl-1">
+              <p className="font-sans text-xs text-muted">
+                {Math.round(each * 10) / 10} g each,{" "}
+                {isSavedUnit && !reweighed ? "as you logged it" : weightSource(portion)}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setCalibrating(portion);
+                  setCalibrateGrams(String(portion.grams));
+                }}
+                className="min-h-11 px-2 text-xs font-semibold text-ink underline underline-offset-2"
+              >
+                Change weight
+              </button>
+            </div>
+          </div>
+        ) : (
+          <label className="mt-3 block" htmlFor="grams">
+            <span className={portions.length > 0 ? "sr-only" : "font-sans text-xs text-muted"}>
+              Grams
+            </span>
+            <input
+              id="grams"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              value={grams}
+              onChange={(e) => setGrams(e.target.value)}
+              className="field mt-1 min-h-11 w-full rounded-2xl px-3"
+            />
+          </label>
+        )}
+      </fieldset>
 
       {calibrating ? (
         <div className="surface-inset rounded-2xl p-3">
           <p className="font-sans text-sm font-semibold">
-            Calibrate “{calibrating.unit_name}”
+            What does 1 {calibrating.unit_name} weigh?
           </p>
           <label className="mt-2 block" htmlFor="cal-grams">
-            <span className="font-sans text-xs text-muted">Your weighed grams</span>
+            <span className="font-sans text-xs text-muted">
+              Grams. Scribble remembers it for this food.
+            </span>
             <input
               id="cal-grams"
               type="text"
@@ -311,22 +375,6 @@ export function AddToMeal({
           </div>
         </div>
       ) : null}
-
-      <label className="block" htmlFor="grams">
-        <span className="font-sans text-sm font-semibold">Grams</span>
-        <input
-          id="grams"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={grams}
-          onChange={(e) => {
-            setGrams(e.target.value);
-            setPortionLabel("grams");
-          }}
-          className="mt-1 field min-h-11 w-full rounded-2xl px-3"
-        />
-      </label>
 
       {preview ? (
         <p className="font-sans text-xl font-semibold tracking-tight tabular-nums text-ink">

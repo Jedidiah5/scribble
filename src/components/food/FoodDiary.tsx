@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
@@ -18,14 +19,13 @@ import {
 import { activeMealNow } from "@/lib/food/active-meal";
 import { copyMealFromDate, yesterdayOf } from "@/lib/food/copy-meal";
 import { sumMacros } from "@/lib/food/macros";
-import { deleteFoodLog, fetchDayLogs } from "@/lib/food/save-log";
+import { deleteFoodLog, fetchDayLogs, fetchSavedDayLogs } from "@/lib/food/save-log";
 import type { FoodLogRow, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
 import { getLocalFood } from "@/lib/local/catalog";
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { AddToMeal } from "./AddToMeal";
-import { BarcodeScanFlow } from "./BarcodeScanFlow";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { FoodSearch } from "./FoodSearch";
 import { ManualFoodForm } from "./ManualFoodForm";
@@ -36,6 +36,12 @@ import { CountUp } from "@/components/ui/CountUp";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { PaperDialog } from "@/components/ui/PaperDialog";
 import { MacroBars } from "@/components/today/MacroBars";
+import { useTabHome } from "@/lib/ui/tab-home";
+
+const BarcodeScanFlow = dynamic(
+  () => import("./BarcodeScanFlow").then((mod) => mod.BarcodeScanFlow),
+  { ssr: false, loading: () => <div className="skeleton aspect-[3/4] w-full" /> },
+);
 
 type Mode =
   | { kind: "diary" }
@@ -118,8 +124,13 @@ export function FoodDiary({
 
   useEffect(() => {
     let alive = true;
+    let fresh = false;
+    void fetchSavedDayLogs(date).then((saved) => {
+      if (alive && !fresh && saved.length > 0) setLogs(saved);
+    });
     fetchDayLogs(date).then((result) => {
       if (!alive) return;
+      fresh = true;
       if (!result.ok) {
         setError(result.error);
         return;
@@ -145,6 +156,8 @@ export function FoodDiary({
       alive = false;
     };
   }, []);
+
+  useTabHome("/food", () => setMode({ kind: "diary" }));
 
   // Each screen in this flow starts at its own top.
   useEffect(() => {

@@ -6,6 +6,7 @@ import { tryCreateClient } from "@/lib/supabase/client";
 
 import { offMissNeedsManual } from "./external-food";
 import { fetchOffByBarcode } from "./off";
+import { ensurePackPortions, savePackPortions } from "./portion-options";
 import { saveOffFood } from "./save-external";
 import type { FoodSummary } from "./types";
 import {
@@ -115,6 +116,7 @@ export async function resolveBarcode(
 
   const local = await lookupFoodByBarcode(code);
   if (local) {
+    if (local.source === "off") await ensurePackPortions(local.id, code);
     return { status: "local", food: local, calledOff: false };
   }
 
@@ -137,5 +139,6 @@ export async function resolveBarcode(
   }
 
   const food = await saveOffFood(off.food);
+  await savePackPortions(food.id, off.food.portions ?? []);
   return { status: "ingested", food, calledOff: true };
 }
