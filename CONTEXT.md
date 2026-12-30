@@ -37,7 +37,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | 3D | `three` (direct, no React wrapper) for the Train muscle map and exercise demos only. The mascot is a plain canvas (`lib/mascot`) |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |
 | Email | Resend as custom SMTP inside Supabase Auth settings (not app code) |
-| Cron | One daily Vercel cron: keep Supabase awake + roll up metrics |
+| Cron | One daily Vercel cron: keep Supabase awake |
 
 Use the latest stable versions. Do not add other dependencies without saying why in the commit message.
 
@@ -104,7 +104,7 @@ All tables: `id uuid primary key` (generated **on the client** for anything the 
 | `friendships` | user_id, friend_id, status (later) |
 | `app_config` | monetisation_enabled (**false**), pro_features, prices, trial_days |
 | `subscriptions`, `entitlements` | billing (built later, switched off) |
-| `events`, `daily_metrics` | analytics for the admin dashboard |
+| `events`, `daily_metrics` | analytics events; admin totals are computed live from source tables |
 
 Indexes: `food_logs (user_id, date)`, `workout_sets (workout_id)`, unique `foods (barcode)`, trigram (`pg_trgm`) on `foods.name` and `foods.aliases`.
 
