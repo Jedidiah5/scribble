@@ -286,6 +286,37 @@ button.press-none:active {
     border-color 200ms var(--ease-out);
 }
 
+/* iPhones draw date boxes their own way: they ignore our height and refuse to
+   get narrower than the date, so they spill over the field beside them. */
+.field[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+.field[type="date"]::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  margin: 0;
+  line-height: 1.5em;
+  text-align: left;
+}
+
+/* No calendar icon, same as on iPhone. The whole box opens the calendar. */
+.field[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
 .field::placeholder {
   color: #6f6f74;
 }

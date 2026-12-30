@@ -69,7 +69,7 @@ src/
     supabase/ (client.ts, server.ts, admin.ts)
     db/ (dexie.ts, sync.ts)
     nutrition/ (bmr.ts, targets.ts, burn.ts, onerm.ts)
-    food/ (search.ts, off.ts, parse-voice.ts)
+    food/ (search.ts, off.ts, parse-voice.ts, match-voice.ts, everyday-foods.ts)
     flags.ts                    # hasPro(), app_config
   styles/
 supabase/
