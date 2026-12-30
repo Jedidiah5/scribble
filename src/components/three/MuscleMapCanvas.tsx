@@ -28,6 +28,11 @@ const SKIN = 0xe8e8ed;
 /** A tap this close to a dot counts as a tap on its muscle. */
 const DOT_REACH = 22;
 
+/** Where the camera rests, and how it leans in on a tapped muscle. */
+const HOME = { y: 0.9, lookY: 0.88, distance: 3.15 };
+const ZOOM_DISTANCE = 2.3;
+const HOVER = { x: 0.72, y: 0.26, secondsPerTurn: 8 };
+
 function shadeColor(
   intensity: number,
   selected: boolean,
@@ -158,8 +163,8 @@ export function MuscleMapCanvas({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
-    camera.position.set(0, 0.9, 3.15);
-    camera.lookAt(0, 0.88, 0);
+    camera.position.set(0, HOME.y, HOME.distance);
+    camera.lookAt(0, HOME.lookY, 0);
     addStudioLights(scene);
 
     const figure = new THREE.Group();
@@ -169,7 +174,6 @@ export function MuscleMapCanvas({
     const orbit = createOrbitState(0, 0.02);
     let lastFacing = facingRef.current;
     let snapping = false;
-    let bounce = 0;
     let pulse = 0;
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -212,8 +216,45 @@ export function MuscleMapCanvas({
         const at = new THREE.Vector3();
         const facingOut = new THREE.Vector3();
         const toCamera = new THREE.Vector3();
+        // The spot the camera leans in on. A tap on the body sets the exact place.
+        let focus: { group: MuscleMapGroup; position: THREE.Vector3; normal: THREE.Vector3 } | null = null;
+        const aim = new THREE.Vector3(0, HOME.lookY, 0);
+        const aimGoal = new THREE.Vector3();
+        let zoom = 0;
+        let hoverTime = 0;
+        const moveCamera = (dt: number) => {
+          const selectedGroup = selectedRef.current;
+          if (selectedGroup && focus?.group !== selectedGroup) {
+            focus = hotspots.find((spot) => spot.group === selectedGroup) ?? null;
+          }
+          aimGoal.set(0, HOME.lookY, 0);
+          let goal = 0;
+          if (selectedGroup && focus) {
+            facingOut.copy(focus.normal).transformDirection(figure.matrixWorld);
+            // Back out again when the muscle is spun round to the far side.
+            if (facingOut.z > 0) {
+              goal = 1;
+              at.copy(focus.position).applyMatrix4(figure.matrixWorld);
+              // Stay off the very top and bottom, so the frame is not half empty.
+              aimGoal.set(at.x * 0.7, THREE.MathUtils.clamp(at.y, 0.52, 1.26), 0);
+            }
+          }
+          const ease = reduced ? 1 : 1 - Math.exp(-4.2 * dt);
+          zoom += (goal - zoom) * ease;
+          aim.lerp(aimGoal, ease);
+          // Start each hover from the same point, so it eases in with the zoom.
+          hoverTime = zoom < 0.01 ? 0 : hoverTime + dt;
+          const angle = (hoverTime / HOVER.secondsPerTurn) * Math.PI * 2;
+          const sway = reduced ? 0 : zoom;
+          camera.position.set(
+            aim.x + Math.sin(angle) * HOVER.x * sway,
+            aim.y + (HOME.y - HOME.lookY) + Math.cos(angle) * HOVER.y * sway,
+            HOME.distance + (ZOOM_DISTANCE - HOME.distance) * zoom,
+          );
+          camera.lookAt(aim);
+          camera.updateMatrixWorld();
+        };
         const placeDots = () => {
-          figure.updateMatrixWorld();
           for (const spot of hotspots) {
             const dot = dotRefs.current.get(spot.group);
             if (!dot) continue;
@@ -250,6 +291,7 @@ export function MuscleMapCanvas({
               }))
               .sort((a, b) => a.gap - b.gap)[0];
             let group: MuscleMapGroup | null = null;
+            let tapped: typeof focus = null;
             if (nearest && nearest.gap <= DOT_REACH) {
               group = nearest.group;
             } else {
@@ -260,6 +302,13 @@ export function MuscleMapCanvas({
               const index = geometry.getIndex();
               if (hit?.faceIndex != null && index) {
                 group = groupForFace(muscle, index, hit.faceIndex);
+                if (group && hit.face) {
+                  tapped = {
+                    group,
+                    position: figure.worldToLocal(hit.point.clone()),
+                    normal: hit.face.normal.clone().transformDirection(mesh.matrix),
+                  };
+                }
               }
             }
             if (!group) {
@@ -267,8 +316,8 @@ export function MuscleMapCanvas({
               return;
             }
             setTouched(true);
+            focus = tapped;
             tapHaptic(14);
-            bounce = reduced ? 0 : 1;
             pulse = reduced ? 0 : 1;
             onSelectRef.current(selectedRef.current === group ? null : group);
           },
@@ -298,13 +347,11 @@ export function MuscleMapCanvas({
                 orbit.velYaw *= Math.pow(0.08, dt);
               }
             }
-            if (bounce > 0) bounce = Math.max(0, bounce - dt * 4.2);
             if (pulse > 0) pulse = Math.max(0, pulse - dt * 3.4);
-            const squash = reduced ? 1 : 1 + Math.sin(bounce * Math.PI) * 0.045;
             figure.rotation.y = orbit.yaw;
             figure.rotation.x = 0.02;
-            figure.scale.setScalar(squash);
-            figure.position.y = reduced ? 0 : bounce * 0.04;
+            figure.updateMatrixWorld();
+            moveCamera(dt);
             placeDots();
             if (
               paintedSummary !== summaryRef.current ||
@@ -366,6 +413,15 @@ export function MuscleMapCanvas({
         style={{ touchAction: "pan-y" }}
         aria-label="Interactive muscle map. Drag sideways to spin, tap a muscle group to filter exercises."
       />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+          selected ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-card to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card to-transparent" />
+      </div>
       <div
         aria-hidden="true"
         className={`muscle-dots ${ready ? "opacity-100" : "opacity-0"}`}
