@@ -1,3 +1,5 @@
+import { wordKey } from "@/lib/food/everyday-foods";
+
 export type RankableFood = {
   name: string;
   aliases: string[];
@@ -12,6 +14,9 @@ function scoreFood(food: RankableFood, query: string): number {
   if (name.startsWith(query)) return 3;
   if (aliases.some((alias) => alias.includes(query))) return 4;
   if (name.includes(query)) return 5;
+  // "boiled eggs" should find "Eggs, chicken, whole, boiled".
+  const have = new Set(wordKey([name, ...aliases].join(" ")).split(" "));
+  if (wordKey(query).split(" ").every((word) => have.has(word))) return 6;
   return 99;
 }
 
