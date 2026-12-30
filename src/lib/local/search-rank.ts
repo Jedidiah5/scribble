@@ -1,37 +1,122 @@
-import { wordKey } from "@/lib/food/everyday-foods";
+import { everydayFood, wordKey } from "@/lib/food/everyday-foods";
 
 export type RankableFood = {
   name: string;
   aliases: string[];
+  /** Finished dishes come before ingredients that match equally well. */
+  is_recipe?: boolean;
 };
 
-function scoreFood(food: RankableFood, query: string): number {
-  const name = food.name.toLowerCase();
-  const aliases = food.aliases.map((alias) => alias.toLowerCase());
-  if (aliases.some((alias) => alias === query)) return 0;
+type Keys = {
+  name: string;
+  /** The part before the first comma: "Stew" in "Stew, beef, homemade". */
+  head: string;
+  /** The first two parts as words: "stew beef". */
+  start: string[];
+  aliases: string[];
+  words: Set<string>;
+};
+
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[-&/]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const keyCache = new WeakMap<RankableFood, Keys>();
+
+function keysOf(food: RankableFood): Keys {
+  const cached = keyCache.get(food);
+  if (cached) return cached;
+  const name = plain(food.name);
+  const aliases = food.aliases.map(plain);
+  const keys = {
+    name,
+    head: ` ${name.split(/[,(:]/)[0]!.trim()} `,
+    start: wordKey(name.split(/[,(:]/).slice(0, 2).join(" ")).split(" "),
+    aliases,
+    words: new Set(wordKey([name, ...aliases].join(" ")).split(" ")),
+  };
+  keyCache.set(food, keys);
+  return keys;
+}
+
+/** Lower is better, 99 is no match. `usual` is what people normally mean by the query. */
+function scoreFood(
+  food: RankableFood,
+  query: string,
+  queryWords: string[],
+  usual: string | undefined,
+): number {
+  const { name, head, start, aliases, words } = keysOf(food);
+  if (aliases.includes(query)) return 0;
   if (name === query) return 1;
-  if (aliases.some((alias) => alias.startsWith(query))) return 2;
-  if (name.startsWith(query)) return 3;
-  if (aliases.some((alias) => alias.includes(query))) return 4;
-  if (name.includes(query)) return 5;
+  if (food.name === usual) return 1;
+  if (aliases.some((alias) => alias.startsWith(`${query} `))) return 2;
+  if (name.startsWith(query) || aliases.some((alias) => alias.startsWith(query))) return 3;
+  if (head.includes(` ${query} `)) return 4;
+  // "chicken curry" is "Curry, chicken, homemade".
+  if (start.length === queryWords.length && start.every((word) => queryWords.includes(word))) return 5;
+  if (aliases.some((alias) => alias.includes(query))) return 6;
+  if (name.includes(query)) return 7;
   // "boiled eggs" should find "Eggs, chicken, whole, boiled".
-  const have = new Set(wordKey([name, ...aliases].join(" ")).split(" "));
-  if (wordKey(query).split(" ").every((word) => have.has(word))) return 6;
+  if (queryWords.every((word) => words.has(word))) return 8;
   return 99;
 }
 
-/** Rank local foods so alias hits like “iyan” beat long lab names. */
-export function rankLocalFoods<T extends RankableFood>(
-  foods: T[],
-  query: string,
-): T[] {
-  const q = query.trim().toLowerCase();
+/** Letters to change to turn one word into the other, giving up past `max`. */
+function typos(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(
+        row[j]! + 1,
+        next[j - 1]! + 1,
+        row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    if (Math.min(...next) > max) return max + 1;
+    row = next;
+  }
+  return row[b.length]!;
+}
+
+/** Names spelled almost like the query: "ogbonno" finds "Ogbono soup". */
+function misspelled<T extends RankableFood>(foods: T[], query: string): T[] {
+  if (query.length < 5) return [];
+  const max = query.length < 8 ? 1 : 2;
+  return foods
+    .map((food) => {
+      const { name, aliases } = keysOf(food);
+      return {
+        food,
+        gap: Math.min(...[name, ...aliases].map((text) => typos(query, text, max))),
+      };
+    })
+    .filter((row) => row.gap <= max)
+    .sort((a, b) => a.gap - b.gap || compare(a.food, b.food))
+    .map((row) => row.food);
+}
+
+function compare(a: RankableFood, b: RankableFood): number {
+  return Number(b.is_recipe ?? false) - Number(a.is_recipe ?? false) || a.name.localeCompare(b.name);
+}
+
+/** Rank foods so alias hits like “iyan” beat long lab names. */
+export function rankLocalFoods<T extends RankableFood>(foods: T[], query: string): T[] {
+  const q = plain(query);
   if (!q) {
     return [...foods].sort((a, b) => a.name.localeCompare(b.name));
   }
-  return foods
-    .map((food) => ({ food, score: scoreFood(food, q) }))
+  const words = wordKey(q).split(" ");
+  const usual = everydayFood(q)?.food;
+  const hits = foods
+    .map((food) => ({ food, score: scoreFood(food, q, words, usual) }))
     .filter((row) => row.score < 99)
-    .sort((a, b) => a.score - b.score || a.food.name.localeCompare(b.food.name))
+    .sort((a, b) => a.score - b.score || compare(a.food, b.food))
     .map((row) => row.food);
+  return hits.length > 0 ? hits : misspelled(foods, q);
 }

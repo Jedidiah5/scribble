@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { AppShell } from "@/components/shell/AppShell";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
-import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
+import { loadPageUser } from "@/lib/auth/app-user-server";
 import { maybeSendWelcomeEmail } from "@/lib/email/welcome-server";
 import { isProfileOnboarded } from "@/lib/onboarding/profile-complete";
 
@@ -11,19 +12,18 @@ import { isProfileOnboarded } from "@/lib/onboarding/profile-complete";
 export const instant = false;
 
 async function AuthedAppLayout({ children }: { children: React.ReactNode }) {
-  const user = await getServerAppUser();
+  const { user, loaded, profile } = await loadPageUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  const profile = await getServerProfile(user);
-
-  if (!isProfileOnboarded(profile)) {
+  // Only a real "no targets yet" goes to onboarding, never a slow answer.
+  if (loaded && !isProfileOnboarded(profile)) {
     redirect("/onboarding");
   }
 
-  await maybeSendWelcomeEmail(user);
+  after(() => maybeSendWelcomeEmail(user));
 
   return <AppShell>{children}</AppShell>;
 }

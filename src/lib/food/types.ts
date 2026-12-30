@@ -23,6 +23,8 @@ export type FoodPortion = {
   unit_name: string;
   grams: number;
   calibrated: boolean;
+  /** Where the weight came from, when it is not from the food tables. */
+  from?: "pack" | "typical";
 };
 
 export type FoodLogRow = {

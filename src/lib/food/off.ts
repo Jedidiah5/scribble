@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { packPortions, type CountPortion } from "./count-portions";
+
 /**
  * Open Food Facts product lookup — client only, by barcode (never type-ahead).
  * User-Agent: Scribble/0.1 (<NEXT_PUBLIC_OFF_CONTACT>)
@@ -18,6 +20,9 @@ const offNutrimentsSchema = z
   })
   .passthrough();
 
+/** Open Food Facts sends these as a number or as text. */
+const looseNumber = z.coerce.number().nonnegative().nullish().catch(null);
+
 const offProductSchema = z.object({
   code: z.string().optional(),
   product_name: z.string().optional().nullable(),
@@ -27,6 +32,9 @@ const offProductSchema = z.object({
     .optional()
     .nullable(),
   nutriments: offNutrimentsSchema.optional(),
+  serving_size: z.string().nullish().catch(null),
+  serving_quantity: looseNumber,
+  product_quantity: looseNumber,
   countries_tags: z.array(z.string()).optional(),
 });
 
@@ -51,6 +59,8 @@ export type OffMappedFood = {
   fat_per_100g: number;
   fibre_per_100g: number;
   source_ref: string;
+  /** What the pack says one slice, biscuit or can weighs. */
+  portions?: CountPortion[];
 };
 
 function offUserAgent(): string {
@@ -113,6 +123,12 @@ export function mapOffProduct(
     fat_per_100g: fat,
     fibre_per_100g: n.fiber_100g ?? n.fibre_100g ?? 0,
     source_ref: `off:${barcode}`,
+    portions: packPortions({
+      name,
+      servingSize: product.serving_size,
+      servingGrams: product.serving_quantity,
+      packGrams: product.product_quantity,
+    }),
   };
 }
 
@@ -134,6 +150,9 @@ export async function fetchOffByBarcode(
     "product_name_en",
     "brands",
     "nutriments",
+    "serving_size",
+    "serving_quantity",
+    "product_quantity",
     "countries_tags",
   ].join(",");
 

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { TrainHome } from "@/components/train/TrainHome";
-import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
+import { loadPageUser } from "@/lib/auth/app-user-server";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { figureSex } from "@/lib/train/figure-sex";
 
@@ -13,13 +13,12 @@ async function TrainPageContent({
 }: {
   searchParams: Promise<{ start?: string }>;
 }) {
-  const user = await getServerAppUser();
+  const { user, profile } = await loadPageUser();
 
   if (!user) {
     redirect("/login?next=/train");
   }
 
-  const profile = await getServerProfile(user);
   const params = await searchParams;
   return (
     <TrainHome

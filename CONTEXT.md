@@ -32,7 +32,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | Local store | Dexie (IndexedDB): outbox, active workout, food cache |
 | Backend | Supabase: Postgres, Auth (email + password, Google), RLS. Use `@supabase/ssr`. Local Mode works on-device when the server is missing. |
 | Validation | zod for every API input and every external API response |
-| Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
+| Barcode | `BarcodeDetector` where supported, `zxing-wasm` fallback (required on iPhone, reads any angle) |
 | Charts | Recharts |
 | 3D | `three` (direct, no React wrapper) for the Train muscle map and exercise demos only. The mascot is a plain canvas (`lib/mascot`) |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |

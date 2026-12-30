@@ -11,14 +11,11 @@ import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
 import type { FoodPortion, FoodSummary } from "@/lib/food/types";
 import type { RecipeIngredientLine } from "@/lib/food/recipe";
 import type { ExerciseSummary } from "@/lib/train/types";
-import {
-  CATALOG_FOODS,
-  CATALOG_PORTIONS,
-  CATALOG_RECIPE_INGREDIENTS,
-} from "./catalog-data";
+import catalog from "./data/version.json";
 import { rankLocalFoods } from "./search-rank";
 
-const FOOD_SEED_KEY = "localFoodCatalog";
+/** Holds the version, so a phone that already has the foods still gets new ones. */
+const FOOD_SEED_KEY = `localFoodCatalog:${catalog.version}`;
 const EXERCISE_SEED_KEY = "localExerciseCatalog";
 
 function foodFromRow(row: LocalFoodRow): FoodSummary {
@@ -62,20 +59,15 @@ async function isSeeded(key: string): Promise<boolean> {
   return row != null;
 }
 
-/** Seed the on-device Nigerian + UK food library when it is missing. */
-export async function ensureLocalFoods(): Promise<void> {
+async function seedLocalFoods(): Promise<void> {
   const db = getDb();
-  if (await isSeeded(FOOD_SEED_KEY)) {
-    const count = await db.localFoods.count();
-    if (count > 0) return;
-  }
+  if ((await isSeeded(FOOD_SEED_KEY)) && (await db.localFoods.count()) > 0) return;
 
-  const existingIds = new Set(
-    (await db.localFoods.toArray()).map((row) => row.id),
-  );
-  const foodRows: LocalFoodRow[] = CATALOG_FOODS.filter(
-    (food) => !existingIds.has(food.id),
-  ).map((food) => ({
+  // Over a megabyte, so only fetched when this phone does not have it yet.
+  const { CATALOG_FOODS, CATALOG_PORTIONS, CATALOG_RECIPE_INGREDIENTS } =
+    await import("./catalog-data");
+
+  const foodRows: LocalFoodRow[] = CATALOG_FOODS.map((food) => ({
     id: food.id,
     ownerId: null,
     name: food.name,
@@ -120,13 +112,32 @@ export async function ensureLocalFoods(): Promise<void> {
     db.localPortions,
     db.syncMeta,
     async () => {
-      if (foodRows.length > 0) await db.localFoods.bulkPut(foodRows);
+      await db.localFoods.bulkPut(foodRows);
+      // A dish can lose an ingredient or a portion between versions. Foods,
+      // recipes and weights the user made have other ids and stay.
+      await db.localRecipeIngredients
+        .where("recipeFoodId")
+        .anyOf([...new Set(ingredientRows.map((row) => row.recipeFoodId))])
+        .delete();
       await db.localRecipeIngredients.bulkPut(ingredientRows);
-      const existingPortions = await db.localPortions.count();
-      if (existingPortions === 0) await db.localPortions.bulkPut(portionRows);
+      const shipped = new Set(CATALOG_FOODS.map((food) => food.id));
+      await db.localPortions
+        .filter((row) => row.ownerId == null && shipped.has(row.foodId))
+        .delete();
+      await db.localPortions.bulkPut(portionRows);
       await markSeeded(FOOD_SEED_KEY);
     },
   );
+}
+
+let foodSeedLock: Promise<void> | null = null;
+
+/** Store the shipped food library on the device, again whenever it changes. */
+export async function ensureLocalFoods(): Promise<void> {
+  foodSeedLock ??= seedLocalFoods().finally(() => {
+    foodSeedLock = null;
+  });
+  await foodSeedLock;
 }
 
 let exerciseSeedLock: Promise<void> | null = null;

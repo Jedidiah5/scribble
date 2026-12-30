@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { FoodDiary } from "@/components/food/FoodDiary";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
-import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
+import { loadPageUser } from "@/lib/auth/app-user-server";
 
 export const instant = false;
 
@@ -12,13 +12,12 @@ async function FoodPageContent({
 }: {
   searchParams: Promise<{ log?: string }>;
 }) {
-  const user = await getServerAppUser();
+  const { user, profile } = await loadPageUser();
 
   if (!user) {
     redirect("/login?next=/food");
   }
 
-  const profile = await getServerProfile(user);
   const params = await searchParams;
 
   return (
