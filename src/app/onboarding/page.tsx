@@ -6,6 +6,7 @@ import { Wordmark } from "@/components/brand/BrandMark";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { BlobMascot } from "@/components/three/BlobMascot";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
+import { maybeSendWelcomeEmail } from "@/lib/email/welcome-server";
 
 /** Onboarding reads the session — request-time only. */
 export const instant = false;
@@ -24,6 +25,8 @@ async function OnboardingGate() {
   if (profile?.kcal_target != null) {
     redirect("/today");
   }
+
+  await maybeSendWelcomeEmail(user);
 
   return (
     <main className="rise flex min-h-full flex-1 flex-col">

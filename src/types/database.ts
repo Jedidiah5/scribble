@@ -633,6 +633,7 @@ export type Database = {
           units: string
           updated_at: string
           use_for: string | null
+          welcome_email_sent_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -659,6 +660,7 @@ export type Database = {
           units?: string
           updated_at?: string
           use_for?: string | null
+          welcome_email_sent_at?: string | null
         }
         Update: {
           activity_level?: string | null
@@ -684,6 +686,7 @@ export type Database = {
           units?: string
           updated_at?: string
           use_for?: string | null
+          welcome_email_sent_at?: string | null
         }
         Relationships: []
       }
