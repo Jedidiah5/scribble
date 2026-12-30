@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
+import { maybeSendWelcomeEmail } from "@/lib/email/welcome-server";
 import { isProfileOnboarded } from "@/lib/onboarding/profile-complete";
 
 /** Auth + profile gate — allowed to block; no useful static shell. */
@@ -21,6 +22,8 @@ async function AuthedAppLayout({ children }: { children: React.ReactNode }) {
   if (!isProfileOnboarded(profile)) {
     redirect("/onboarding");
   }
+
+  await maybeSendWelcomeEmail(user);
 
   return <AppShell>{children}</AppShell>;
 }
