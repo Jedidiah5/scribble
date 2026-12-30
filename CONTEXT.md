@@ -210,8 +210,8 @@ Rules:
 
 ## 11. Brand
 
-- Name: **Scribble**, set in the system sans wordmark beside the black lady mark.
-- App icon: a solid black standing woman silhouette (hand on hip, ponytail) on pure white `#FFFFFF`. Source: `public/icon.svg`. Generate PNG sizes 192, 512, maskable 512, and the Apple touch icon from it.
+- Name: **Scribble**, set in the system sans wordmark beside the mascot ball.
+- App icon: the mascot as a black scribbled ball with two white eyes, on pure white `#FFFFFF`. `npx tsx scripts/build-icons.ts` draws `public/icon.svg` and every PNG size from the mascot shape.
 
 ## 12. Git workflow (mandatory)
 
