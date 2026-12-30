@@ -91,7 +91,6 @@ export function TodayBlobHero({
         </svg>
         <BlobMascot
           happiness={mood.happiness}
-          fullness={mood.fullness}
           celebrate={celebrate}
           mode="today"
           className="absolute inset-6"

@@ -395,25 +395,3 @@ export function bindOrbitPointer(
     el.removeEventListener("touchcancel", onTouchEnd);
   };
 }
-
-export function stepOrbit(
-  state: OrbitState,
-  dt: number,
-  reducedMotion: boolean,
-  autoYaw = 0.18,
-): void {
-  if (!state.dragging) {
-    const damp = Math.pow(0.08, dt);
-    state.yaw += state.velYaw;
-    state.velYaw *= damp;
-    if (!reducedMotion) {
-      state.pitch += state.velPitch;
-      state.velPitch *= damp;
-    } else {
-      state.velPitch = 0;
-    }
-    if (!reducedMotion && Math.abs(state.velYaw) < 0.0004) {
-      state.yaw += autoYaw * dt;
-    }
-  }
-}

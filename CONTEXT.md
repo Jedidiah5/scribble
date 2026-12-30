@@ -34,7 +34,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | Validation | zod for every API input and every external API response |
 | Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
 | Charts | Recharts |
-| 3D | `three` (direct, no React wrapper) for the login/onboarding blob, Today blob, and Train muscle map |
+| 3D | `three` (direct, no React wrapper) for the Train muscle map and exercise demos only. The mascot is a plain canvas (`lib/mascot`) |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |
 | Email | Resend as custom SMTP inside Supabase Auth settings (not app code) |
 | Cron | One daily Vercel cron: keep Supabase awake + roll up metrics |
@@ -193,6 +193,8 @@ Motion:
 - Everything must respect `prefers-reduced-motion` and `prefers-reduced-transparency`.
 
 Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipped second copy of the row scaled around its centre, so it works on iPhone. It can be tapped or dragged. True edge refraction (`Refraction.tsx`) is Chromium only, because Safari does not support SVG filters in `backdrop-filter`.
+
+Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame.
 
 Muscle map: still until tapped. A tap turns the muscle orange, leans the camera in a little and circles slowly around it. No bounce. Reduced motion keeps the zoom and drops the circling.
 
