@@ -10,7 +10,7 @@ export const instant = false;
 async function FoodPageContent({
   searchParams,
 }: {
-  searchParams: Promise<{ log?: string }>;
+  searchParams: Promise<{ log?: string; date?: string }>;
 }) {
   const { user, profile } = await loadPageUser();
 
@@ -19,10 +19,14 @@ async function FoodPageContent({
   }
 
   const params = await searchParams;
+  const startDate = /^\d{4}-\d{2}-\d{2}$/.test(params.date ?? "") ? params.date : undefined;
 
   return (
     <FoodDiary
+      // A link to another day opens that day, not the one left on screen.
+      key={startDate ?? "today"}
       userId={user.id}
+      startDate={startDate}
       startLog={params.log === "1"}
       targets={{
         kcal: profile?.kcal_target != null ? Number(profile.kcal_target) : null,
@@ -37,7 +41,7 @@ async function FoodPageContent({
 export default function FoodPage({
   searchParams,
 }: {
-  searchParams: Promise<{ log?: string }>;
+  searchParams: Promise<{ log?: string; date?: string }>;
 }) {
   return (
     <Suspense
