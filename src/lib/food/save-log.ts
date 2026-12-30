@@ -11,7 +11,6 @@ import { computeRecipePer100, isOilIngredient } from "./recipe";
 import { fetchRecipeIngredients } from "./save-recipe";
 import { foodLogInputSchema, type FoodLogInput } from "./schemas";
 import type { FoodLogRow, FoodSummary, Meal } from "./types";
-import { fetchPortionsForUser } from "./portions";
 
 export type SaveLogResult =
   | { ok: true; log: FoodLogRow }
@@ -316,10 +315,6 @@ export async function fetchDayLogs(
   });
 
   return { ok: true, logs };
-}
-
-export async function fetchPortions(foodId: string) {
-  return fetchPortionsForUser(foodId);
 }
 
 async function loadCookedYield(foodId: string): Promise<number | null> {
