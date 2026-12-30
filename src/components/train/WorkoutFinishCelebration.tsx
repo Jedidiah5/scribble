@@ -1,7 +1,7 @@
 "use client";
 
 import { BlobMascot } from "@/components/three/BlobMascot";
-import type { MuscleMapGroup } from "@/lib/train/muscle-week";
+import { MUSCLE_EXERCISE_LABELS, type MuscleMapGroup } from "@/lib/train/muscle-week";
 
 export function WorkoutFinishCelebration({
   muscle,
@@ -20,14 +20,13 @@ export function WorkoutFinishCelebration({
         Workout finished
       </p>
       <h1 className="font-sans text-4xl font-bold tracking-tight text-ink">
-        {isPr ? "New personal record" : "Nice session"}
+        {isPr
+          ? "New personal record"
+          : `Nice ${MUSCLE_EXERCISE_LABELS[muscle].toLowerCase()} session`}
       </h1>
       <BlobMascot
         mode="finish"
-        morphMuscle={muscle}
         celebrate={isPr}
-        happiness={isPr ? 1 : 0.8}
-        fullness={0.7}
         className="relative h-56 w-full"
       />
       <p className="font-sans text-sm text-muted">{summary}</p>

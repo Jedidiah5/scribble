@@ -34,7 +34,7 @@ Scale today: about 5 to 20 users. Built so it can grow to thousands without a re
 | Validation | zod for every API input and every external API response |
 | Barcode | `BarcodeDetector` where supported, `@zxing/browser` fallback (required on iPhone) |
 | Charts | Recharts |
-| 3D | `three` (direct, no React wrapper) for the login/onboarding blob, Today blob, and Train muscle map |
+| 3D | `three` (direct, no React wrapper) for the Train muscle map and exercise demos only. The mascot is a plain canvas (`lib/mascot`) |
 | Hosting | Vercel Hobby. `main` = production, `dev` = preview |
 | Email | Resend as custom SMTP inside Supabase Auth settings (not app code) |
 | Cron | One daily Vercel cron: keep Supabase awake + roll up metrics |
@@ -194,6 +194,8 @@ Motion:
 
 Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipped second copy of the row scaled around its centre, so it works on iPhone. It can be tapped or dragged. True edge refraction (`Refraction.tsx`) is Chromium only, because Safari does not support SVG filters in `backdrop-filter`.
 
+Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame.
+
 Muscle map: still until tapped. A tap turns the muscle orange, leans the camera in a little and circles slowly around it. No bounce. Reduced motion keeps the zoom and drops the circling.
 
 Exercise pictures: lists and the logger show a still (`ExerciseDemoThumb`), never a 3D canvas. The 3D demo loads only on the exercise's own screen, over the same still. Redraw the stills with `scripts/render-exercise-stills.mjs`, and bump the `v2` folder in `demoPosterUrl` when they change, because phones keep them for a year.
@@ -208,8 +210,8 @@ Rules:
 
 ## 11. Brand
 
-- Name: **Scribble**, set in the system sans wordmark beside the black lady mark.
-- App icon: a solid black standing woman silhouette (hand on hip, ponytail) on pure white `#FFFFFF`. Source: `public/icon.svg`. Generate PNG sizes 192, 512, maskable 512, and the Apple touch icon from it.
+- Name: **Scribble**, set in the system sans wordmark beside the mascot ball.
+- App icon: the mascot as a black scribbled ball with two white eyes, on pure white `#FFFFFF`. `npx tsx scripts/build-icons.ts` draws `public/icon.svg` and every PNG size from the mascot shape.
 
 ## 12. Git workflow (mandatory)
 
