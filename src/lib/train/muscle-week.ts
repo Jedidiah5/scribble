@@ -28,6 +28,17 @@ export const MUSCLE_MAP_LABELS: Record<MuscleMapGroup, string> = {
   calves: "Calves",
 };
 
+/** For "Quad exercises". Biceps and triceps keep their s. */
+export const MUSCLE_EXERCISE_LABELS: Record<MuscleMapGroup, string> = {
+  ...MUSCLE_MAP_LABELS,
+  shoulders: "Shoulder",
+  forearms: "Forearm",
+  quads: "Quad",
+  hamstrings: "Hamstring",
+  glutes: "Glute",
+  calves: "Calf",
+};
+
 /** GLB `_MUSCLE` attribute: 0 is skin, then groups in MUSCLE_MAP_GROUPS order. */
 export const MUSCLE_MAP_ATTRIBUTE: Record<number, MuscleMapGroup | null> = {
   0: null,

@@ -194,6 +194,8 @@ Motion:
 
 Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipped second copy of the row scaled around its centre, so it works on iPhone. It can be tapped or dragged. True edge refraction (`Refraction.tsx`) is Chromium only, because Safari does not support SVG filters in `backdrop-filter`.
 
+Muscle map: still until tapped. A tap turns the muscle orange, leans the camera in a little and circles slowly around it. No bounce. Reduced motion keeps the zoom and drops the circling.
+
 Exercise pictures: lists and the logger show a still (`ExerciseDemoThumb`), never a 3D canvas. The 3D demo loads only on the exercise's own screen, over the same still. Redraw the stills with `scripts/render-exercise-stills.mjs`, and bump the `v2` folder in `demoPosterUrl` when they change, because phones keep them for a year.
 
 Rules:
