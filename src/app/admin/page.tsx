@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
+import { AdminLiveMetrics } from "@/components/admin/AdminLiveMetrics";
+import { loadAdminLiveTotals } from "@/lib/admin/load-totals";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
-import { tryCreateClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
@@ -20,16 +21,8 @@ async function AdminContent() {
     redirect("/today");
   }
 
-  const supabase = await tryCreateClient();
-  if (!supabase) {
-    redirect("/today");
-  }
-
-  const { data: totals, error } = await supabase.rpc(
-    "admin_daily_metrics_totals",
-  );
-
-  const row = Array.isArray(totals) ? totals[0] : totals;
+  const result = await loadAdminLiveTotals();
+  const initialUpdatedAt = new Date().toISOString();
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col gap-4 px-4 py-6">
@@ -43,28 +36,11 @@ async function AdminContent() {
         </p>
       </header>
 
-      {error ? (
-        <p className="font-sans text-sm text-tomato">{error.message}</p>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Stat
-            label="Days rolled"
-            value={Number(row?.day_count ?? 0)}
-          />
-          <Stat
-            label="Active user-days"
-            value={Number(row?.total_active_users ?? 0)}
-          />
-          <Stat
-            label="Food logs"
-            value={Number(row?.total_food_logs ?? 0)}
-          />
-          <Stat
-            label="Workouts"
-            value={Number(row?.total_workouts ?? 0)}
-          />
-        </div>
-      )}
+      <AdminLiveMetrics
+        initialTotals={result.ok ? result.totals : null}
+        initialError={result.ok ? null : result.error}
+        initialUpdatedAt={initialUpdatedAt}
+      />
 
       <Link
         href="/today"
@@ -73,17 +49,6 @@ async function AdminContent() {
         Back to app
       </Link>
     </main>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="surface p-4">
-      <p className="text-sm font-semibold text-muted">
-        {label}
-      </p>
-      <p className="mt-1 font-sans text-3xl font-bold tracking-tight tabular-nums text-ink">{value}</p>
-    </div>
   );
 }
 
