@@ -9,6 +9,8 @@ import { sumMacros } from "@/lib/food/macros";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { computeDayBurn, type DayBurnResult } from "@/lib/nutrition/day-burn";
 import type { TargetMode } from "@/lib/nutrition/targets";
+import { loadLocalStreak, loadRemoteStreak } from "./load-streak";
+import type { Streak } from "./streak";
 import {
   proteinNudge,
   trainingDayMacros,
@@ -33,6 +35,8 @@ export type TodaySnapshot = {
   workoutCount: number;
   burn: DayBurnResult;
   nudge: string | null;
+  /** Missing when it could not be worked out. */
+  streak?: Streak | null;
 };
 
 function todayISO() {
@@ -125,6 +129,7 @@ async function loadTodayFromRemote(
     { data: stepsRow },
     { data: workouts },
     { data: weightRow },
+    streak,
   ] = await Promise.all([
       supabase
         .from("profiles")
@@ -163,6 +168,8 @@ async function loadTodayFromRemote(
         .order("date", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      // The rest of the day is still worth showing without it.
+      loadRemoteStreak(supabase, userId, date).catch(() => null),
     ]);
 
   if (profileError) return { ok: false, error: profileError.message };
@@ -250,6 +257,7 @@ async function loadTodayFromRemote(
       workoutCount: finished.length,
       burn,
       nudge,
+      streak,
     },
   };
 }
@@ -338,6 +346,7 @@ async function loadTodayFromLocal(
         proteinEaten: eaten.protein,
         proteinTarget: dayTargets.protein,
       }),
+      streak: await loadLocalStreak(userId, date),
     },
   };
 }

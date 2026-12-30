@@ -13,6 +13,7 @@ import {
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { MacroBars } from "./MacroBars";
+import { StreakCard } from "./StreakCard";
 import { TodayBlobHero } from "./TodayBlobHero";
 
 export function TodayDashboard() {
@@ -178,6 +179,8 @@ export function TodayDashboard() {
       {nudge ? (
         <p className="px-1 text-[15px] font-medium text-ink">{nudge}</p>
       ) : null}
+
+      {data.streak && foodFirst ? <StreakCard streak={data.streak} /> : null}
 
       {foodFirst ? [foodBlock, trainBlock] : [trainBlock, foodBlock]}
 

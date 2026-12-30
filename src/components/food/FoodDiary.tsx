@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   useTransition,
@@ -75,9 +76,12 @@ export function FoodDiary({
   userId,
   targets,
   startLog = false,
+  startDate,
 }: {
   userId: string;
   startLog?: boolean;
+  /** Opens the diary on this day instead of today. */
+  startDate?: string;
   targets: {
     kcal: number | null;
     protein: number | null;
@@ -85,7 +89,9 @@ export function FoodDiary({
     fat: number | null;
   };
 }) {
-  const [date, setDate] = useState(todayISO);
+  const [date, setDate] = useState(() => startDate ?? todayISO());
+  /** The day it was when the app was last looked at. */
+  const seenToday = useRef(todayISO());
   const [logs, setLogs] = useState<FoodLogRow[]>([]);
   const [combos, setCombos] = useState<ComboSummary[]>([]);
   const [mode, setMode] = useState<Mode>(() =>
@@ -157,7 +163,23 @@ export function FoodDiary({
     };
   }, []);
 
-  useTabHome("/food", () => setMode({ kind: "diary" }));
+  useTabHome("/food", () => {
+    setDate(todayISO());
+    setMode({ kind: "diary" });
+  });
+
+  // Left open overnight, "today" must not still mean yesterday.
+  useEffect(() => {
+    const onVisible = () => {
+      const now = todayISO();
+      const before = seenToday.current;
+      if (document.visibilityState !== "visible" || now === before) return;
+      seenToday.current = now;
+      setDate((shown) => (shown === before ? now : shown));
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
 
   // Each screen in this flow starts at its own top.
   useEffect(() => {
