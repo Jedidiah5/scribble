@@ -1,8 +1,9 @@
 "use client";
 
 import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
-import { getDb } from "@/lib/db/dexie";
-import { cacheFoodLog, enqueueAndFlush } from "@/lib/db/sync";
+import { getDb, type CachedFoodLog } from "@/lib/db/dexie";
+import { overlayPending } from "@/lib/db/outbox-rules";
+import { cacheFoodLog, enqueueAndFlush, pendingIds } from "@/lib/db/sync";
 import { getLocalFood, getLocalFoodYield } from "@/lib/local/catalog";
 import { randomUUID } from "@/lib/id";
 import { tryCreateClient } from "@/lib/supabase/client";
@@ -217,16 +218,8 @@ export async function fetchSavedDayLogs(date: string): Promise<FoodLogRow[]> {
   return user ? fetchDayLogsFromCache(user.id, date) : [];
 }
 
-async function fetchDayLogsFromCache(
-  userId: string,
-  date: string,
-): Promise<FoodLogRow[]> {
-  const rows = await getDb()
-    .foodLogs.where({ userId, date })
-    .filter((r) => r.deletedAt == null)
-    .toArray();
-  rows.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
-  return rows.map((row) => ({
+function fromCache(row: CachedFoodLog): FoodLogRow {
+  return {
     id: row.id,
     date: row.date,
     meal: row.meal as Meal,
@@ -244,7 +237,30 @@ async function fetchDayLogsFromCache(
             confidence: row.food_confidence as FoodSummary["confidence"],
           }
         : null,
-  }));
+  };
+}
+
+async function fetchDayLogsFromCache(
+  userId: string,
+  date: string,
+): Promise<FoodLogRow[]> {
+  const rows = await getDb()
+    .foodLogs.where({ userId, date })
+    .filter((r) => r.deletedAt == null)
+    .toArray();
+  rows.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+  return rows.map(fromCache);
+}
+
+/** Entries saved or deleted here that the server does not have yet. */
+async function pendingDayLogs(userId: string, date: string) {
+  const ids = await pendingIds(userId, "food_logs");
+  const rows = await getDb().foodLogs.bulkGet(ids);
+  return rows.flatMap((row) =>
+    row
+      ? [{ id: row.id, row: row.deletedAt == null && row.date === date ? fromCache(row) : null }]
+      : [],
+  );
 }
 
 export async function fetchDayLogs(
@@ -325,7 +341,10 @@ export async function fetchDayLogs(
     };
   });
 
-  return { ok: true, logs };
+  return {
+    ok: true,
+    logs: overlayPending(logs, await pendingDayLogs(user.id, date)),
+  };
 }
 
 async function loadCookedYield(foodId: string): Promise<number | null> {

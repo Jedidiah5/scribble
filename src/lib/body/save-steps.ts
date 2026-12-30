@@ -1,7 +1,7 @@
 "use client";
 
 import { getDb } from "@/lib/db/dexie";
-import { cacheDailySteps, enqueueAndFlush } from "@/lib/db/sync";
+import { cacheDailySteps, enqueueAndFlush, pendingIds } from "@/lib/db/sync";
 import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
 import { tryCreateClient } from "@/lib/supabase/client";
@@ -134,6 +134,15 @@ export async function fetchStepsForDate(
         updatedAt: cached.updatedAt,
       },
     };
+  }
+
+  // A count saved here but not sent yet is newer than the server's.
+  const waiting = (
+    await getDb().dailySteps.bulkGet(await pendingIds(user.id, "daily_steps"))
+  ).find((row) => row?.date === date && row.deletedAt == null);
+  if (waiting) {
+    const { id, steps, source, updatedAt } = waiting;
+    return { ok: true, row: { id, date, steps, source, updatedAt } };
   }
 
   const supabase = tryCreateClient();
