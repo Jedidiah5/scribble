@@ -3,6 +3,8 @@
 import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { readLocalProfile } from "@/lib/auth/local-session-client";
 import { getDb } from "@/lib/db/dexie";
+import { overlayPending } from "@/lib/db/outbox-rules";
+import { pendingIds } from "@/lib/db/sync";
 import { sumMacros } from "@/lib/food/macros";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { computeDayBurn, type DayBurnResult } from "@/lib/nutrition/day-burn";
@@ -89,6 +91,27 @@ export async function loadTodaySnapshot(
   }
 }
 
+/** Food and steps saved on this phone that the server does not have yet. */
+async function loadUnsent(userId: string, date: string) {
+  const db = getDb();
+  const [logIds, stepIds] = await Promise.all([
+    pendingIds(userId, "food_logs"),
+    pendingIds(userId, "daily_steps"),
+  ]);
+  const [logs, steps] = await Promise.all([
+    db.foodLogs.bulkGet(logIds),
+    db.dailySteps.bulkGet(stepIds),
+  ]);
+  return {
+    logs: logs.flatMap((row) =>
+      row
+        ? [{ id: row.id, row: row.deletedAt == null && row.date === date ? row : null }]
+        : [],
+    ),
+    steps: steps.find((row) => row?.date === date && row.deletedAt == null) ?? null,
+  };
+}
+
 async function loadTodayFromRemote(
   userId: string,
   date: string,
@@ -112,7 +135,7 @@ async function loadTodayFromRemote(
         .maybeSingle(),
       supabase
         .from("food_logs")
-        .select("kcal, protein, carbs, fat")
+        .select("id, kcal, protein, carbs, fat")
         .eq("user_id", userId)
         .eq("date", date)
         .is("deleted_at", null),
@@ -143,14 +166,19 @@ async function loadTodayFromRemote(
     ]);
 
   if (profileError) return { ok: false, error: profileError.message };
+  const unsent = await loadUnsent(userId, date);
 
   const eaten = sumMacros(
-    (logs ?? []).map((r) => ({
-      kcal: Number(r.kcal),
-      protein: Number(r.protein),
-      carbs: Number(r.carbs),
-      fat: Number(r.fat),
-    })),
+    overlayPending(
+      (logs ?? []).map((r) => ({
+        id: r.id,
+        kcal: Number(r.kcal),
+        protein: Number(r.protein),
+        carbs: Number(r.carbs),
+        fat: Number(r.fat),
+      })),
+      unsent.logs,
+    ),
   );
 
   const finished = (workouts ?? []).filter((w) => {
@@ -180,7 +208,7 @@ async function loadTodayFromRemote(
     weightRow?.value != null ? Number(weightRow.value) : null;
   const heightCm =
     profile?.height_cm != null ? Number(profile.height_cm) : null;
-  const steps = stepsRow?.steps ?? 0;
+  const steps = unsent.steps?.steps ?? stepsRow?.steps ?? 0;
 
   const burn = computeDayBurn({
     targetMode,
@@ -214,9 +242,10 @@ async function loadTodayFromRemote(
       dayTargets,
       eaten,
       steps,
-      stepsSource: stepsRow?.source ?? null,
-      stepsUpdatedAt:
-        stepsRow?.updated_at != null ? String(stepsRow.updated_at) : null,
+      stepsSource: (unsent.steps ?? stepsRow)?.source ?? null,
+      stepsUpdatedAt: unsent.steps
+        ? unsent.steps.updatedAt
+        : stepsRow?.updated_at != null ? String(stepsRow.updated_at) : null,
       workoutKcal,
       workoutCount: finished.length,
       burn,
