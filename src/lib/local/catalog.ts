@@ -11,11 +11,6 @@ import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
 import type { FoodPortion, FoodSummary } from "@/lib/food/types";
 import type { RecipeIngredientLine } from "@/lib/food/recipe";
 import type { ExerciseSummary } from "@/lib/train/types";
-import {
-  CATALOG_FOODS,
-  CATALOG_PORTIONS,
-  CATALOG_RECIPE_INGREDIENTS,
-} from "./catalog-data";
 import { rankLocalFoods } from "./search-rank";
 
 const FOOD_SEED_KEY = "localFoodCatalog";
@@ -69,6 +64,10 @@ export async function ensureLocalFoods(): Promise<void> {
     const count = await db.localFoods.count();
     if (count > 0) return;
   }
+
+  // Over a megabyte, so only fetched when this phone does not have it yet.
+  const { CATALOG_FOODS, CATALOG_PORTIONS, CATALOG_RECIPE_INGREDIENTS } =
+    await import("./catalog-data");
 
   const existingIds = new Set(
     (await db.localFoods.toArray()).map((row) => row.id),
