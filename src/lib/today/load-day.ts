@@ -8,7 +8,8 @@ import { pendingIds } from "@/lib/db/sync";
 import { sumMacros } from "@/lib/food/macros";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { computeDayBurn, type DayBurnResult } from "@/lib/nutrition/day-burn";
-import type { TargetMode } from "@/lib/nutrition/targets";
+import { weeklyWeightChange } from "@/lib/nutrition/gaining";
+import { cappedPaceKgWeek, PACE_KG_WEEK, type TargetMode } from "@/lib/nutrition/targets";
 import { loadLocalStreak, loadRemoteStreak } from "./load-streak";
 import type { Streak } from "./streak";
 import {
@@ -21,6 +22,11 @@ export type TodaySnapshot = {
   date: string;
   name: string;
   useFor: string;
+  goal: string | null;
+  units: string;
+  paceKgWeek: number;
+  /** Null until there is at least a week of weigh-ins. */
+  weeklyChangeKg: number | null;
   targetMode: TargetMode;
   eatBackPct: number;
   heightCm: number | null;
@@ -45,6 +51,14 @@ function todayISO() {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+const RECENT_WEIGH_INS = 30;
+
+/** The pace the calorie target was worked out from. */
+function plannedPace(saved: number | string | null | undefined, weightKg: number | null) {
+  const pace = Number(saved) || PACE_KG_WEEK.steady;
+  return weightKg ? cappedPaceKgWeek(weightKg, pace) : pace;
 }
 
 const LAST_DAY_KEY = "scribble-last-day";
@@ -128,13 +142,13 @@ async function loadTodayFromRemote(
     { data: logs },
     { data: stepsRow },
     { data: workouts },
-    { data: weightRow },
+    { data: weights },
     streak,
   ] = await Promise.all([
       supabase
         .from("profiles")
         .select(
-          "display_name, use_for, height_cm, target_mode, eat_back_pct, kcal_target, protein_g, carbs_g, fat_g",
+          "display_name, use_for, goal, units, pace_kg_week, height_cm, target_mode, eat_back_pct, kcal_target, protein_g, carbs_g, fat_g",
         )
         .eq("id", userId)
         .maybeSingle(),
@@ -161,13 +175,12 @@ async function loadTodayFromRemote(
         .limit(20),
       supabase
         .from("body_measurements")
-        .select("value")
+        .select("date, value")
         .eq("user_id", userId)
         .eq("kind", "weight")
         .is("deleted_at", null)
         .order("date", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .limit(RECENT_WEIGH_INS),
       // The rest of the day is still worth showing without it.
       loadRemoteStreak(supabase, userId, date).catch(() => null),
     ]);
@@ -211,8 +224,8 @@ async function loadTodayFromRemote(
 
   const dayTargets = trainingDayMacros(baseTargets, isTrainingDay);
   const targetMode = (profile?.target_mode ?? "fixed") as TargetMode;
-  const weightKg =
-    weightRow?.value != null ? Number(weightRow.value) : null;
+  const weighIns = (weights ?? []).map((w) => ({ date: w.date, kg: Number(w.value) }));
+  const weightKg = weighIns[0]?.kg ?? null;
   const heightCm =
     profile?.height_cm != null ? Number(profile.height_cm) : null;
   const steps = unsent.steps?.steps ?? stepsRow?.steps ?? 0;
@@ -240,6 +253,10 @@ async function loadTodayFromRemote(
       date,
       name: profile?.display_name?.trim() || "friend",
       useFor: profile?.use_for ?? "both",
+      goal: profile?.goal ?? null,
+      units: profile?.units ?? "metric",
+      paceKgWeek: plannedPace(profile?.pace_kg_week, weightKg),
+      weeklyChangeKg: weeklyWeightChange(weighIns, date),
       targetMode,
       eatBackPct:
         profile?.eat_back_pct != null ? Number(profile.eat_back_pct) : 50,
@@ -328,6 +345,13 @@ async function loadTodayFromLocal(
       date,
       name: profile.display_name?.trim() || "friend",
       useFor: profile.use_for ?? "both",
+      goal: profile.goal,
+      units: profile.units ?? "metric",
+      paceKgWeek: plannedPace(profile.pace_kg_week, weightKg),
+      weeklyChangeKg: weeklyWeightChange(
+        weights.map((w) => ({ date: w.date, kg: w.value })),
+        date,
+      ),
       targetMode: profile.target_mode,
       eatBackPct: profile.eat_back_pct,
       heightCm: profile.height_cm,

@@ -69,6 +69,11 @@ export function defaultProteinGPerKg(goal: Goal): number {
 
 export const MIN_FAT_G_PER_KG = 0.6;
 
+/** More fat when gaining: it is the easiest way to fit in the extra calories. */
+export function defaultFatGPerKg(goal: Goal): number {
+  return goal === "build" ? 1 : MIN_FAT_G_PER_KG;
+}
+
 export type TargetsInput = {
   weightKg: number;
   heightCm: number;
@@ -129,7 +134,7 @@ export function computeTargets(input: TargetsInput): TargetsResult {
   }
 
   const proteinPerKg = input.proteinGPerKg ?? defaultProteinGPerKg(input.goal);
-  const fatPerKg = Math.max(input.fatGPerKg ?? MIN_FAT_G_PER_KG, MIN_FAT_G_PER_KG);
+  const fatPerKg = Math.max(input.fatGPerKg ?? defaultFatGPerKg(input.goal), MIN_FAT_G_PER_KG);
 
   let proteinG = proteinPerKg * input.weightKg;
   let fatG = fatPerKg * input.weightKg;
@@ -172,9 +177,9 @@ export function computeTargets(input: TargetsInput): TargetsResult {
       kcal:
         input.goal === "maintain"
           ? "Matched to your TDEE with no deficit or surplus"
-          : `TDEE adjusted for ${input.goal} at ${input.paceKgWeek.toFixed(2)} kg/week`,
+          : `What you burn, adjusted to ${input.goal === "build" ? "gain" : "lose"} ${input.goal === "recomp" ? "slowly" : `${input.paceKgWeek.toFixed(2)} kg a week`}`,
       protein: `${proteinPerKg.toFixed(1)} g per kg bodyweight`,
-      fat: `At least ${MIN_FAT_G_PER_KG} g per kg (hormone and vitamin floor)`,
+      fat: `At least ${fatPerKg} g per kg of bodyweight`,
       carbs: "Whatever kcal are left after protein and fat",
     },
   };
