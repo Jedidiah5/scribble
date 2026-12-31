@@ -14,6 +14,8 @@ type Props = {
   cancelLabel?: string;
   tone?: "default" | "danger";
   pending?: boolean;
+  /** A card in the middle of the screen, instead of a sheet from the bottom. */
+  centered?: boolean;
   onConfirm?: () => void;
   onCancel: () => void;
 };
@@ -26,6 +28,7 @@ export function PaperDialog({
   cancelLabel = "Cancel",
   tone = "default",
   pending = false,
+  centered = false,
   onConfirm,
   onCancel,
 }: Props) {
@@ -77,7 +80,10 @@ export function PaperDialog({
 
   return createPortal(
     <div
-      className="sheet-root fixed inset-0 z-[80] flex items-end justify-center p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:items-center"
+      className={`sheet-root fixed inset-0 z-[80] flex justify-center p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:items-center ${
+        centered ? "items-center" : "items-end"
+      }`}
+      data-centered={centered || undefined}
       data-closing={!open || undefined}
       inert={!open}
     >
@@ -93,20 +99,24 @@ export function PaperDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="sheet liquid liquid-sheet w-full max-w-md rounded-[2.25rem] px-6 pb-6"
+        className={`sheet liquid liquid-sheet w-full max-w-md rounded-[2.25rem] px-6 pb-6 ${
+          centered ? "max-h-full overflow-y-auto overscroll-contain pt-6" : ""
+        }`}
       >
-        <div
-          className="-mx-6 flex h-8 touch-none cursor-grab items-center justify-center"
-          onPointerDown={(event) => {
-            dragFrom.current = event.clientY;
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerMove={(event) => drag(event.clientY)}
-          onPointerUp={(event) => release(event.clientY)}
-          onPointerCancel={() => release(dragFrom.current ?? 0)}
-        >
-          <span className="h-[5px] w-9 rounded-full bg-black/20" />
-        </div>
+        {centered ? null : (
+          <div
+            className="-mx-6 flex h-8 touch-none cursor-grab items-center justify-center"
+            onPointerDown={(event) => {
+              dragFrom.current = event.clientY;
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => drag(event.clientY)}
+            onPointerUp={(event) => release(event.clientY)}
+            onPointerCancel={() => release(dragFrom.current ?? 0)}
+          >
+            <span className="h-[5px] w-9 rounded-full bg-black/20" />
+          </div>
+        )}
         <h2 id={titleId} className="font-sans text-2xl font-bold tracking-tight text-ink">
           {title}
         </h2>

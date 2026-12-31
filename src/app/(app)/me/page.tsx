@@ -6,6 +6,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BodyMeasurements } from "@/components/body/BodyMeasurements";
 import { AppleHealthSteps } from "@/components/body/AppleHealthSteps";
 import { StepsLog } from "@/components/body/StepsLog";
+import { InstallRow } from "@/components/pwa/InstallRow";
 import { ProfileEditor } from "@/components/me/ProfileEditor";
 import { SyncStatus } from "@/components/me/SyncStatus";
 import { PageTitle } from "@/components/ui/PageTitle";
@@ -54,6 +55,7 @@ async function MeContent() {
       <SyncStatus mode={user.mode} />
 
       <div className="surface flex flex-col divide-y divide-line px-5 py-1">
+        <InstallRow />
         <Link
           href="/about"
           className="inline-flex min-h-13 items-center text-[17px] font-medium"

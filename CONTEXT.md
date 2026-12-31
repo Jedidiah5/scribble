@@ -198,6 +198,8 @@ Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink wit
 
 Use and goal: onboarding asks "Just food" or "Food and gym" (`profiles.use_for`, editable on Me). `showsTraining` hides the Train tab, workouts and recomp for food only. The `build` goal is shown as "Gain weight": the target is a line to reach, so nothing turns red past it, and Today shows `GainCard`.
 
+Home Screen steps (`InstallPrompt`, `lib/pwa/install-guide.ts`): a centred card on Today for phones using the website, with steps per browser. Closing it waits a week, three times at most. Also on Me.
+
 Streak (`StreakCard`, `lib/today/streak.ts`): days in a row with at least one food, worked out from the diary, never stored. Today does not break it until the day ends. Logging a missed day brings it straight back.
 
 Muscle map: still until tapped. A tap turns the muscle orange, leans the camera in a little and circles slowly around it. No bounce. Reduced motion keeps the zoom and drops the circling.
