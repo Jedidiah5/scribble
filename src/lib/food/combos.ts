@@ -137,19 +137,21 @@ export async function logCombo(input: {
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "Combo is empty" };
 
-  let count = 0;
-  for (const item of data) {
-    const result = await saveFoodLog({
-      date: input.date,
-      meal: input.meal,
-      foodId: item.food_id,
-      grams: Number(item.grams),
-      portionLabel: item.portion_label,
-    });
-    if (!result.ok) return { ok: false, error: result.error };
-    count += 1;
-  }
-  return { ok: true, count };
+  // Side by side, so a big combo is no slower than a small one.
+  const results = await Promise.all(
+    data.map((item) =>
+      saveFoodLog({
+        date: input.date,
+        meal: input.meal,
+        foodId: item.food_id,
+        grams: Number(item.grams),
+        portionLabel: item.portion_label,
+      }),
+    ),
+  );
+  const failed = results.find((result) => !result.ok);
+  if (failed && !failed.ok) return { ok: false, error: failed.error };
+  return { ok: true, count: results.length };
 }
 
 export async function saveComboFromMealLogs(input: {

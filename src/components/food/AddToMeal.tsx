@@ -201,7 +201,7 @@ export function AddToMeal({
         grams: gramsNum,
         portionLabel: portion ? countLabel(countNum, portion.unit_name) : GRAMS,
         oilLevel: food.is_recipe && hasOil ? oilLevel : undefined,
-      });
+      }, food);
       if (!result.ok) {
         setError(result.error);
         return;

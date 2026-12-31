@@ -18,9 +18,14 @@ import {
   type ComboSummary,
 } from "@/lib/food/combos";
 import { activeMealNow } from "@/lib/food/active-meal";
-import { copyMealFromDate, yesterdayOf } from "@/lib/food/copy-meal";
+import { copyMeal, yesterdayOf } from "@/lib/food/copy-meal";
 import { sumMacros } from "@/lib/food/macros";
-import { deleteFoodLog, fetchDayLogs, fetchSavedDayLogs } from "@/lib/food/save-log";
+import {
+  deleteFoodLog,
+  fetchDayLogs,
+  fetchSavedDayLogs,
+  withSavedChanges,
+} from "@/lib/food/save-log";
 import type { FoodLogRow, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
 import { getLocalFood } from "@/lib/local/catalog";
@@ -96,9 +101,14 @@ export function FoodDiary({
   };
 }) {
   const [date, setDate] = useState(() => startDate ?? todayISO());
+  const dayBefore = useRef<ReturnType<typeof fetchDayLogs> | null>(null);
   /** The day it was when the app was last looked at. */
   const seenToday = useRef(todayISO());
   const [logs, setLogs] = useState<FoodLogRow[]>([]);
+  const logsRef = useRef<FoodLogRow[]>(logs);
+  useEffect(() => {
+    logsRef.current = logs;
+  }, [logs]);
   const [combos, setCombos] = useState<ComboSummary[]>([]);
   const [mode, setMode] = useState<Mode>(() =>
     startLog ? { kind: "search", meal: activeMealNow() } : { kind: "diary" },
@@ -117,6 +127,9 @@ export function FoodDiary({
   );
 
   const reload = useCallback(async () => {
+    // Show what was just saved, then check with the server.
+    const shown = await withSavedChanges(logsRef.current, date);
+    setLogs(shown);
     const result = await fetchDayLogs(date);
     if (!result.ok) {
       setError(result.error);
@@ -139,6 +152,11 @@ export function FoodDiary({
     let fresh = false;
     void fetchSavedDayLogs(date).then((saved) => {
       if (alive && !fresh && saved.length > 0) setLogs(saved);
+    });
+    // Fetched early so "Same as yesterday" is instant.
+    dayBefore.current = fetchDayLogs(yesterdayOf(date));
+    dayBefore.current.catch(() => {
+      dayBefore.current = null;
     });
     fetchDayLogs(date).then((result) => {
       if (!alive) return;
@@ -290,8 +308,8 @@ export function FoodDiary({
 
   const copyYesterday = (meal: Meal) => {
     startTransition(async () => {
-      const result = await copyMealFromDate({
-        fromDate: yesterdayOf(date),
+      const result = await copyMeal({
+        source: dayBefore.current ?? fetchDayLogs(yesterdayOf(date)),
         toDate: date,
         meal,
       });
@@ -299,7 +317,8 @@ export function FoodDiary({
         setError(result.error);
         return;
       }
-      await reload();
+      // Not waited for, so the next meal can be tapped straight away.
+      void reload();
     });
   };
 

@@ -81,7 +81,11 @@ async function loadFood(
 }
 
 /** Insert or update a food log. Macros are always recomputed and copied at write time. */
-export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
+export async function saveFoodLog(
+  raw: FoodLogInput,
+  /** Skips looking the food up again when the screen already has it. */
+  known?: FoodSummary,
+): Promise<SaveLogResult> {
   const parsed = foodLogInputSchema.safeParse(raw);
   if (!parsed.success) {
     return {
@@ -91,7 +95,7 @@ export async function saveFoodLog(raw: FoodLogInput): Promise<SaveLogResult> {
   }
 
   const input = parsed.data;
-  const food = await loadFood(input.foodId);
+  const food = known?.id === input.foodId ? known : await loadFood(input.foodId);
   if ("error" in food) return { ok: false, error: food.error };
 
   let per100 = food;
@@ -210,6 +214,47 @@ export async function deleteFoodLog(
   });
 
   return { ok: true };
+}
+
+/** Put saves and deletes made on this phone on top of what is on screen. */
+export async function withSavedChanges(
+  logs: FoodLogRow[],
+  date: string,
+): Promise<FoodLogRow[]> {
+  const user = await getAppUser();
+  return user ? overlayPending(logs, await pendingDayLogs(user.id, date)) : logs;
+}
+
+/**
+ * Log the same entries again on another day. The calories come from the entries
+ * themselves, so nothing has to be looked up.
+ */
+export async function repeatFoodLogs(rows: FoodLogRow[], date: string): Promise<void> {
+  const user = await getAppUser();
+  if (!user) throw new Error("Not signed in");
+
+  for (const row of rows) {
+    const id = randomUUID();
+    const updatedAt = new Date().toISOString();
+    const { meal, food_id, grams, portion_label, kcal, protein, carbs, fat } = row;
+    const entry = { id, date, meal, food_id, grams, portion_label, kcal, protein, carbs, fat };
+    await cacheFoodLog({
+      ...entry,
+      userId: user.id,
+      food_name: row.foods?.name ?? null,
+      food_confidence: row.foods?.confidence ?? null,
+      updatedAt,
+      deletedAt: null,
+    });
+    await enqueueAndFlush({
+      userId: user.id,
+      table: "food_logs",
+      entityId: id,
+      op: "upsert",
+      payload: { ...entry, user_id: user.id, updated_at: updatedAt, deleted_at: null },
+      updatedAt,
+    });
+  }
 }
 
 /** What this phone already has for the day, to show while the server answers. */
