@@ -32,6 +32,7 @@ async function MeContent() {
       <ProfileEditor
         displayName={profile?.display_name?.trim() || ""}
         goal={profile?.goal ?? null}
+        useFor={profile?.use_for ?? "both"}
         units={profile?.units ?? "metric"}
         kcalTarget={profile?.kcal_target != null ? Number(profile.kcal_target) : null}
         proteinG={profile?.protein_g != null ? Number(profile.protein_g) : null}

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { FoodDiary } from "@/components/food/FoodDiary";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { isGaining } from "@/lib/nutrition/gaining";
 import { loadPageUser } from "@/lib/auth/app-user-server";
 
 export const instant = false;
@@ -10,7 +11,7 @@ export const instant = false;
 async function FoodPageContent({
   searchParams,
 }: {
-  searchParams: Promise<{ log?: string; date?: string }>;
+  searchParams: Promise<{ log?: string; date?: string; find?: string }>;
 }) {
   const { user, profile } = await loadPageUser();
 
@@ -24,10 +25,12 @@ async function FoodPageContent({
   return (
     <FoodDiary
       // A link to another day opens that day, not the one left on screen.
-      key={startDate ?? "today"}
+      key={`${startDate ?? "today"} ${params.find ?? ""}`}
       userId={user.id}
       startDate={startDate}
       startLog={params.log === "1"}
+      startFind={params.find?.slice(0, 80)}
+      gaining={isGaining(profile?.goal)}
       targets={{
         kcal: profile?.kcal_target != null ? Number(profile.kcal_target) : null,
         protein: profile?.protein_g != null ? Number(profile.protein_g) : null,
@@ -41,7 +44,7 @@ async function FoodPageContent({
 export default function FoodPage({
   searchParams,
 }: {
-  searchParams: Promise<{ log?: string; date?: string }>;
+  searchParams: Promise<{ log?: string; date?: string; find?: string }>;
 }) {
   return (
     <Suspense

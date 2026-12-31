@@ -3,7 +3,13 @@ import { SyncBootstrap } from "@/components/pwa/SyncBootstrap";
 import { AppHeader } from "./AppHeader";
 import { TabBar } from "./TabBar";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  training,
+  children,
+}: {
+  training: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex min-h-full flex-1 flex-col overflow-x-clip">
       <SyncBootstrap />
@@ -12,7 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </div>
       <InstallPrompt />
-      <TabBar />
+      <TabBar training={training} />
     </div>
   );
 }

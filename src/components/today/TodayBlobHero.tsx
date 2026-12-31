@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BlobMascot } from "@/components/three/BlobMascot";
 import { CountUp } from "@/components/ui/CountUp";
 import { APPLE_HEALTH_SOURCE } from "@/lib/body/steps-import";
+import { kcalStatus } from "@/lib/nutrition/gaining";
 import {
   blobProgressMood,
   dailyProgressRatios,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/today/blob-progress";
 
 export function TodayBlobHero({
+  gaining,
   kcalLeft,
   kcalAllowance,
   caption,
@@ -23,6 +25,7 @@ export function TodayBlobHero({
   stepsSource,
   stepsUpdatedAt,
 }: {
+  gaining: boolean;
   kcalLeft: number;
   kcalAllowance: number;
   caption: string;
@@ -55,7 +58,7 @@ export function TodayBlobHero({
     prevHits.current = mood.goalsHit;
   }, [mood.goalsHit]);
 
-  const over = kcalLeft < 0;
+  const status = kcalStatus(kcalLeft, gaining);
   const progress =
     kcalAllowance > 0 ? Math.min(1, Math.max(0, kcalEaten / kcalAllowance)) : 0;
 
@@ -81,7 +84,7 @@ export function TodayBlobHero({
             cy="104"
             r={RING_RADIUS}
             fill="none"
-            stroke={over ? "var(--tomato)" : "var(--ink)"}
+            stroke={status.warn ? "var(--tomato)" : "var(--ink)"}
             strokeWidth="13"
             strokeLinecap="round"
             strokeDasharray={RING_LENGTH}
@@ -102,9 +105,9 @@ export function TodayBlobHero({
           <CountUp value={Math.abs(kcalLeft)} />
         </p>
         <p
-          className={`mt-2 text-[17px] font-semibold ${over ? "text-tomato" : "text-ink"}`}
+          className={`mt-2 text-[17px] font-semibold ${status.warn ? "text-tomato" : "text-ink"}`}
         >
-          {over ? "kcal over" : "kcal left"}
+          {status.label}
         </p>
         <p className="mt-0.5 text-sm text-muted">{caption}</p>
       </div>

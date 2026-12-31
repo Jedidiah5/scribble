@@ -77,11 +77,17 @@ export function FoodDiary({
   targets,
   startLog = false,
   startDate,
+  startFind,
+  gaining,
 }: {
   userId: string;
   startLog?: boolean;
   /** Opens the diary on this day instead of today. */
   startDate?: string;
+  /** Fills the first search, for links to one food. */
+  startFind?: string;
+  /** Eating past the target is fine when the goal is to gain. */
+  gaining: boolean;
   targets: {
     kcal: number | null;
     protein: number | null;
@@ -359,6 +365,7 @@ export function FoodDiary({
         </div>
         <FoodSearch
           userId={userId}
+          startQuery={startFind}
           onCreateManual={() => setMode({ kind: "manual", meal: mode.meal })}
           onSelect={(food) => setMode({ kind: "add", meal: mode.meal, food })}
         />
@@ -549,13 +556,14 @@ export function FoodDiary({
             style={{
               width: `${kcalPct}%`,
               backgroundColor:
-                targets.kcal != null && dayTotals.kcal > targets.kcal
+                !gaining && targets.kcal != null && dayTotals.kcal > targets.kcal
                   ? "var(--tomato)"
                   : "var(--ink)",
             }}
           />
         </div>
         <MacroBars
+          gaining={gaining}
           eaten={dayTotals}
           targets={{
             protein: targets.protein ?? 0,

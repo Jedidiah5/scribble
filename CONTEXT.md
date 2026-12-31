@@ -196,6 +196,8 @@ Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipp
 
 Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame.
 
+Use and goal: onboarding asks "Just food" or "Food and gym" (`profiles.use_for`, editable on Me). `showsTraining` hides the Train tab, workouts and recomp for food only. The `build` goal is shown as "Gain weight": the target is a line to reach, so nothing turns red past it, and Today shows `GainCard`.
+
 Streak (`StreakCard`, `lib/today/streak.ts`): days in a row with at least one food, worked out from the diary, never stored. Today does not break it until the day ends. Logging a missed day brings it straight back.
 
 Muscle map: still until tapped. A tap turns the muscle orange, leans the camera in a little and circles slowly around it. No bounce. Reduced motion keeps the zoom and drops the circling.

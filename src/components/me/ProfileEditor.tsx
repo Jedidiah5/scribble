@@ -7,19 +7,23 @@ import { isLocalModeActive } from "@/lib/auth/local-session-client";
 import { ageFromBirthDate } from "@/lib/nutrition/bmr";
 import type { Sex } from "@/lib/nutrition/bmr";
 import {
+  cappedPaceKgWeek,
   computeTargets,
   explainDailyTarget,
+  PACE_KG_WEEK,
   type ActivityLevel,
+  type Goal,
   type TargetMode,
 } from "@/lib/nutrition/targets";
+import { GOAL_LABELS } from "@/lib/nutrition/gaining";
+import { showsTraining, type UseFor } from "@/lib/profile/use-for";
 import { saveLocalProfileEdits } from "@/lib/onboarding/save-local-profile-edits";
 import { saveRemoteProfileEdits } from "@/lib/onboarding/save-profile-edits";
-
-type Goal = "lose" | "maintain" | "build" | "recomp";
 
 type Props = {
   displayName: string;
   goal: string | null;
+  useFor: string;
   units: string;
   kcalTarget: number | null;
   proteinG: number | null;
@@ -34,12 +38,16 @@ type Props = {
   targetMode: string | null;
 };
 
-const GOALS: { id: Goal; label: string }[] = [
-  { id: "lose", label: "Lose fat" },
-  { id: "maintain", label: "Maintain" },
-  { id: "build", label: "Build muscle" },
-  { id: "recomp", label: "Recomp" },
+const GOALS: Goal[] = ["lose", "maintain", "build", "recomp"];
+
+const USES: { id: UseFor; label: string }[] = [
+  { id: "food", label: "Just food" },
+  { id: "both", label: "Food and gym" },
 ];
+
+function asUse(value: string): UseFor {
+  return value === "food" || value === "gym" ? value : "both";
+}
 
 function asGoal(value: string | null): Goal {
   if (value === "lose" || value === "maintain" || value === "build" || value === "recomp") {
@@ -51,6 +59,7 @@ function asGoal(value: string | null): Goal {
 export function ProfileEditor({
   displayName,
   goal,
+  useFor,
   units,
   kcalTarget,
   proteinG,
@@ -68,6 +77,7 @@ export function ProfileEditor({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(displayName);
   const [nextGoal, setNextGoal] = useState<Goal>(asGoal(goal));
+  const [nextUse, setNextUse] = useState<UseFor>(asUse(useFor));
   const [nextUnits, setNextUnits] = useState<"metric" | "imperial">(
     units === "imperial" ? "imperial" : "metric",
   );
@@ -88,13 +98,13 @@ export function ProfileEditor({
       ? activityLevel
       : "moderate",
   );
-  const [nextPace, setNextPace] = useState(String(paceKgWeek ?? 0.5));
+  const [nextPace, setNextPace] = useState(String(paceKgWeek || PACE_KG_WEEK.steady));
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const recalc = () => {
+  const recalc = (forGoal: Goal) => {
     setError(null);
     if (!nextBirth || !nextHeight || !nextWeight) {
       setError("Add birthday, height and weight to recalculate.");
@@ -105,13 +115,16 @@ export function ProfileEditor({
       new Date(),
     );
     const mode: TargetMode = targetMode === "dynamic" ? "dynamic" : "fixed";
-    const pace = nextGoal === "maintain" ? 0 : Number(nextPace) || 0.5;
+    const pace =
+      forGoal === "maintain"
+        ? 0
+        : cappedPaceKgWeek(Number(nextWeight), Number(nextPace) || PACE_KG_WEEK.steady);
     const computed = computeTargets({
       weightKg: Number(nextWeight),
       heightCm: Number(nextHeight),
       ageYears: age,
       sex: nextSex,
-      goal: nextGoal,
+      goal: forGoal,
       activityLevel: nextActivity,
       targetMode: mode,
       paceKgWeek: pace,
@@ -124,10 +137,16 @@ export function ProfileEditor({
       explainDailyTarget({
         tdeeBaseline: computed.tdeeBaseline,
         kcalTarget: computed.kcalTarget,
-        goal: nextGoal,
+        goal: forGoal,
         paceKgWeek: pace,
       }),
     );
+  };
+
+  // A new goal needs new calories, or gaining would keep a cutting target.
+  const pickGoal = (id: Goal) => {
+    setNextGoal(id);
+    if (id !== nextGoal) recalc(id);
   };
 
   const save = () => {
@@ -136,6 +155,7 @@ export function ProfileEditor({
     const payload = {
       displayName: name,
       goal: nextGoal,
+      useFor: nextUse,
       units: nextUnits,
       kcalTarget: Number(kcal),
       proteinG: Number(protein),
@@ -205,21 +225,43 @@ export function ProfileEditor({
           </label>
 
           <fieldset>
-            <legend className="font-sans text-sm font-semibold">Goal</legend>
+            <legend className="font-sans text-sm font-semibold">What you track</legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              {GOALS.map((item) => (
+              {USES.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  aria-pressed={nextGoal === item.id}
-                  onClick={() => setNextGoal(item.id)}
+                  aria-pressed={nextUse === item.id}
+                  onClick={() => {
+                    setNextUse(item.id);
+                    if (item.id === "food" && nextGoal === "recomp") pickGoal("maintain");
+                  }}
+                  className={`min-h-11 rounded-2xl px-2 font-sans text-sm font-semibold ${
+                    nextUse === item.id ? "bg-ink text-card" : "btn-quiet"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="font-sans text-sm font-semibold">Goal</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {GOALS.filter((id) => id !== "recomp" || showsTraining(nextUse)).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={nextGoal === id}
+                  onClick={() => pickGoal(id)}
                   className={`min-h-11 rounded-2xl px-2 font-sans text-xs font-semibold ${
-                    nextGoal === item.id
+                    nextGoal === id
                       ? "bg-ink text-card"
                       : "btn-quiet"
                   }`}
                 >
-                  {item.label}
+                  {GOAL_LABELS[id]}
                 </button>
               ))}
             </div>
@@ -311,7 +353,7 @@ export function ProfileEditor({
 
           <button
             type="button"
-            onClick={recalc}
+            onClick={() => recalc(nextGoal)}
             className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
           >
             Recalculate targets

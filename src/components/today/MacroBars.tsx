@@ -3,12 +3,13 @@ type BarProps = {
   eaten: number;
   target: number;
   accent: string;
+  gaining: boolean;
 };
 
-function MacroBar({ label, eaten, target, accent }: BarProps) {
+function MacroBar({ label, eaten, target, accent, gaining }: BarProps) {
   const pct =
     target > 0 ? Math.min(100, Math.round((eaten / target) * 100)) : 0;
-  const over = target > 0 && eaten > target;
+  const over = !gaining && target > 0 && eaten > target;
 
   return (
     <div>
@@ -39,9 +40,11 @@ function MacroBar({ label, eaten, target, accent }: BarProps) {
 export function MacroBars({
   eaten,
   targets,
+  gaining,
 }: {
   eaten: { protein: number; carbs: number; fat: number };
   targets: { protein: number; carbs: number; fat: number };
+  gaining: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -50,18 +53,21 @@ export function MacroBars({
         eaten={eaten.protein}
         target={targets.protein}
         accent="#0B0B0C"
+        gaining={gaining}
       />
       <MacroBar
         label="Carbs"
         eaten={eaten.carbs}
         target={targets.carbs}
         accent="#6E6E73"
+        gaining={gaining}
       />
       <MacroBar
         label="Fat"
         eaten={eaten.fat}
         target={targets.fat}
         accent="#A1A1A6"
+        gaining={gaining}
       />
     </div>
   );

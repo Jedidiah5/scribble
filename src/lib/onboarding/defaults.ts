@@ -13,7 +13,6 @@ export const INITIAL_DRAFT: DraftState = {
   experience: "beginner",
   activityLevel: "moderate",
   paceLabel: "steady",
-  useFor: "both",
   birthDate: "1996-01-01",
   heightCm: 170,
   weightKg: 70,
