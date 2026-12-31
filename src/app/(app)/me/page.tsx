@@ -7,6 +7,7 @@ import { BodyMeasurements } from "@/components/body/BodyMeasurements";
 import { AppleHealthSteps } from "@/components/body/AppleHealthSteps";
 import { StepsLog } from "@/components/body/StepsLog";
 import { InstallRow } from "@/components/pwa/InstallRow";
+import { ScribbyTone } from "@/components/me/ScribbyTone";
 import { ProfileEditor } from "@/components/me/ProfileEditor";
 import { SyncStatus } from "@/components/me/SyncStatus";
 import { PageTitle } from "@/components/ui/PageTitle";
@@ -51,6 +52,8 @@ async function MeContent() {
       <BodyMeasurements units={profile?.units ?? "metric"} />
       <StepsLog weightKg={weightKg} heightCm={heightCm} />
       <AppleHealthSteps />
+
+      <ScribbyTone />
 
       <SyncStatus mode={user.mode} />
 
