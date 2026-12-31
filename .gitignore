@@ -50,3 +50,9 @@ public/swe-worker*
 
 .vercel
 .env*
+
+# Android signing key and builds, never in the repo
+*.keystore
+signing-key-info.txt
+*.aab
+*.apk

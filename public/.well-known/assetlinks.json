@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fit.getscribble.app",
+      "sha256_cert_fingerprints": [
+        "A0:86:5D:58:78:8E:F0:E1:E9:03:57:1F:CB:70:C9:FC:54:9D:26:DC:A6:E3:C3:EA:9E:93:94:7E:27:69:73:A9"
+      ]
+    }
+  }
+]
