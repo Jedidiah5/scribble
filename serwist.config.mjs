@@ -11,6 +11,7 @@ export default serwist({
   globIgnores: [
     "public/exercise-demos/**",
     "public/models/**",
+    "public/screenshots/**",
     ".next/static/media/*.wasm",
   ],
 });
