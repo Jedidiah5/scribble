@@ -19,6 +19,7 @@ export async function saveLocalProfileEdits(
     ...current,
     display_name: edits.displayName,
     goal: edits.goal,
+    use_for: edits.useFor ?? current.use_for,
     units: edits.units,
     kcal_target: edits.kcalTarget,
     protein_g: edits.proteinG,

@@ -12,6 +12,9 @@ import {
 } from "@/lib/today/load-day";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { PageTitle } from "@/components/ui/PageTitle";
+import { isGaining } from "@/lib/nutrition/gaining";
+import { showsTraining } from "@/lib/profile/use-for";
+import { GainCard } from "./GainCard";
 import { MacroBars } from "./MacroBars";
 import { StreakCard } from "./StreakCard";
 import { TodayBlobHero } from "./TodayBlobHero";
@@ -89,13 +92,17 @@ export function TodayDashboard() {
 
   const { burn, dayTargets, eaten, nudge } = data;
   const foodFirst = data.useFor !== "gym";
+  const training = showsTraining(data.useFor);
+  const gaining = isGaining(data.goal);
 
   const caption =
     data.targetMode === "dynamic"
       ? burn.earnedKcal > 0
         ? `Includes ${burn.earnedKcal} earned back from activity`
         : `Activity earns back ${data.eatBackPct}%`
-      : "Training is already counted";
+      : training
+        ? "Training is already counted"
+        : "Your activity is already counted";
 
   const foodBlock = (
     <div key="food" className="surface p-5">
@@ -106,23 +113,29 @@ export function TodayDashboard() {
         detail={dayTargets.isTrainingDay ? "Training-day carbs" : undefined}
       />
       <div className="mt-4">
-        <MacroBars eaten={eaten} targets={dayTargets} />
+        <MacroBars eaten={eaten} targets={dayTargets} gaining={gaining} />
       </div>
     </div>
   );
 
   const trainBlock = (
     <div key="train" className="surface p-5">
-      <SectionHead title="Activity" href="/train" link="Train" />
+      {training ? (
+        <SectionHead title="Activity" href="/train" link="Train" />
+      ) : (
+        <h2 className="text-xl font-bold tracking-tight text-ink">Activity</h2>
+      )}
       <dl className="mt-3 divide-y divide-line text-[15px]">
-        <Row
-          label={
-            data.workoutCount > 0
-              ? `${data.workoutCount} workout${data.workoutCount === 1 ? "" : "s"}`
-              : "No workout yet"
-          }
-          kcal={burn.workoutKcalEst}
-        />
+        {training || data.workoutCount > 0 ? (
+          <Row
+            label={
+              data.workoutCount > 0
+                ? `${data.workoutCount} workout${data.workoutCount === 1 ? "" : "s"}`
+                : "No workout yet"
+            }
+            kcal={burn.workoutKcalEst}
+          />
+        ) : null}
         <Row label="Steps" kcal={burn.stepsKcalEst} />
         <Row label="Total burned, estimated" kcal={burn.outKcalEst} strong />
       </dl>
@@ -149,6 +162,7 @@ export function TodayDashboard() {
       ) : null}
 
       <TodayBlobHero
+        gaining={gaining}
         kcalLeft={burn.leftKcal}
         kcalAllowance={burn.allowanceKcal}
         caption={caption}
@@ -161,23 +175,35 @@ export function TodayDashboard() {
         stepsUpdatedAt={data.stepsUpdatedAt}
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${training ? "grid-cols-2" : ""}`}>
         <Link
           href="/food?log=1"
           className="inline-flex min-h-14 items-center justify-center rounded-full bg-ink px-3 text-base font-semibold text-card"
         >
           Log food
         </Link>
-        <Link
-          href="/train?start=1"
-          className="btn-quiet inline-flex min-h-14 items-center justify-center rounded-full px-3 text-base font-semibold"
-        >
-          Start workout
-        </Link>
+        {training ? (
+          <Link
+            href="/train?start=1"
+            className="btn-quiet inline-flex min-h-14 items-center justify-center rounded-full px-3 text-base font-semibold"
+          >
+            Start workout
+          </Link>
+        ) : null}
       </div>
 
       {nudge ? (
         <p className="px-1 text-[15px] font-medium text-ink">{nudge}</p>
+      ) : null}
+
+      {gaining ? (
+        <GainCard
+          kcalLeft={burn.leftKcal}
+          date={data.date}
+          weeklyChangeKg={data.weeklyChangeKg}
+          planKgWeek={data.paceKgWeek}
+          units={data.units}
+        />
       ) : null}
 
       {data.streak && foodFirst ? <StreakCard streak={data.streak} /> : null}

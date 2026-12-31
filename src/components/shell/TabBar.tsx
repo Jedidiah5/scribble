@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useTransition } from "react";
 
 import { Refraction } from "@/components/ui/Refraction";
 import { createDroplet, DROPLET_BLEED, type Droplet } from "@/lib/ui/droplet";
 import { tapHaptic } from "@/lib/ui/haptics";
 import { announceTabHome } from "@/lib/ui/tab-home";
 
-const TABS = [
+const ALL_TABS = [
   { href: "/today", label: "Today", Icon: TodayIcon },
   { href: "/food", label: "Food", Icon: FoodIcon },
   { href: "/train", label: "Train", Icon: TrainIcon },
@@ -20,17 +20,21 @@ const DRAG_START_PX = 6;
 /** How long a tab may take to open before the page is loaded afresh. */
 const STUCK_MS = 6000;
 
-function tabIndex(pathname: string): number {
-  const i = TABS.findIndex(
+function tabIndex(tabs: readonly { href: string }[], pathname: string): number {
+  const i = tabs.findIndex(
     (tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`),
   );
   return Math.max(i, 0);
 }
 
-export function TabBar() {
+export function TabBar({ training }: { training: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const active = tabIndex(pathname);
+  const tabs = useMemo(
+    () => ALL_TABS.filter((tab) => training || tab.href !== "/train"),
+    [training],
+  );
+  const active = tabIndex(tabs, pathname);
 
   const bar = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -48,14 +52,14 @@ export function TabBar() {
       droplet.current?.moveTo(next);
       if (next === active) {
         trip.current = null;
-        announceTabHome(TABS[next].href);
+        announceTabHome(tabs[next].href);
         return;
       }
       tapHaptic();
       trip.current = { from: active, to: next };
-      startOpening(() => router.push(TABS[next].href));
+      startOpening(() => router.push(tabs[next].href));
     },
-    [active, router],
+    [active, router, tabs],
   );
 
   // The router can remember a wrong answer for a tab, or wait on a request that
@@ -65,7 +69,7 @@ export function TabBar() {
       const { from, to } = trip.current ?? {};
       trip.current = null;
       if (to == null || active !== from) return;
-      if (navigator.onLine) window.location.assign(TABS[to].href);
+      if (navigator.onLine) window.location.assign(tabs[to].href);
       else droplet.current?.moveTo(active);
     };
     if (!opening) {
@@ -74,7 +78,7 @@ export function TabBar() {
     }
     const timer = window.setTimeout(finish, STUCK_MS);
     return () => window.clearTimeout(timer);
-  }, [active, opening]);
+  }, [active, opening, tabs]);
 
   useEffect(() => {
     const el = bar.current;
@@ -88,7 +92,7 @@ export function TabBar() {
         row: row.current,
         rim: rim.current,
       },
-      TABS.length,
+      tabs.length,
     );
     droplet.current = next;
     const observer = new ResizeObserver(() =>
@@ -100,11 +104,11 @@ export function TabBar() {
       next.destroy();
       droplet.current = null;
     };
-  }, []);
+  }, [tabs.length]);
 
   useEffect(() => {
     droplet.current?.moveTo(active);
-  }, [active]);
+  }, [active, tabs.length]);
 
   const localX = (clientX: number) =>
     clientX - (bar.current?.getBoundingClientRect().left ?? 0);
@@ -155,7 +159,7 @@ export function TabBar() {
         <Refraction target={bar} radius={32} />
 
         <ul className="absolute inset-0 flex px-[5px]">
-          {TABS.map(({ href, label, Icon }, i) => (
+          {tabs.map(({ href, label, Icon }, i) => (
             <li key={href} className="flex-1">
               <Link
                 href={href}
@@ -197,7 +201,7 @@ export function TabBar() {
               className="absolute flex px-[5px] text-ink"
               style={{ inset: DROPLET_BLEED }}
             >
-              {TABS.map(({ href, label, Icon }) => (
+              {tabs.map(({ href, label, Icon }) => (
                 <div
                   key={href}
                   className="flex flex-1 flex-col items-center justify-center gap-0.5"

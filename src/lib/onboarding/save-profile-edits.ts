@@ -33,6 +33,7 @@ export async function saveRemoteProfileEdits(
     .update({
       display_name: edits.displayName,
       goal: edits.goal,
+      use_for: edits.useFor,
       units: edits.units,
       kcal_target: edits.kcalTarget,
       protein_g: edits.proteinG,

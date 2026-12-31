@@ -31,6 +31,7 @@ import { ConfidenceBadge } from "./ConfidenceBadge";
 
 type Props = {
   userId: string;
+  startQuery?: string;
   onSelect: (food: FoodSummary) => void;
   onCreateManual: () => void;
 };
@@ -56,8 +57,8 @@ async function fetchUsdaHits(query: string): Promise<UsdaMappedFood[]> {
   }
 }
 
-export function FoodSearch({ userId, onSelect, onCreateManual }: Props) {
-  const [query, setQuery] = useState("");
+export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }: Props) {
+  const [query, setQuery] = useState(startQuery);
   const deferred = useDeferredValue(query);
   const [results, setResults] = useState<SearchHit[]>([]);
   const [favouriteIds, setFavouriteIds] = useState<Set<string>>(new Set());

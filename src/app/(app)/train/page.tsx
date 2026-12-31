@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { TrainHome } from "@/components/train/TrainHome";
 import { loadPageUser } from "@/lib/auth/app-user-server";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { showsTraining } from "@/lib/profile/use-for";
 import { figureSex } from "@/lib/train/figure-sex";
 
 export const instant = false;
@@ -18,6 +19,7 @@ async function TrainPageContent({
   if (!user) {
     redirect("/login?next=/train");
   }
+  if (!showsTraining(profile?.use_for)) redirect("/today");
 
   const params = await searchParams;
   return (

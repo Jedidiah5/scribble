@@ -14,6 +14,7 @@ import {
   type PaceLabel,
 } from "@/lib/nutrition/targets";
 import { cmFromIn, kgFromLb, lbFromKg } from "@/lib/nutrition/units";
+import { GOAL_LABELS } from "@/lib/nutrition/gaining";
 import { INITIAL_DRAFT, type DraftState } from "@/lib/onboarding/defaults";
 import { isLocalModeActive } from "@/lib/auth/local-session-client";
 import { saveLocalOnboardingProfile } from "@/lib/onboarding/save-local-profile";
@@ -170,6 +171,10 @@ export function OnboardingWizard() {
             setError("Add a name to continue.");
             return;
           }
+          if (!draft.useFor) {
+            setError("Pick what you want to track.");
+            return;
+          }
           if (!draft.goal) {
             setError("Pick a goal to continue.");
             return;
@@ -205,14 +210,44 @@ export function OnboardingWizard() {
             description="Imperial"
           />
         </div>
+        <p className="mt-2 font-sans text-sm font-semibold">What do you want to track?</p>
         {(
           [
-            ["lose", "Lose fat", "Steady deficit, protein kept high"],
-            ["maintain", "Maintain", "Hold weight, dial in habits"],
-            ["build", "Build muscle", "Surplus with room to train"],
-            ["recomp", "Recomp", "Mild cut, keep lifting hard"],
+            ["food", "Just food", "Calories, meals and weight. No gym screens"],
+            ["both", "Food and gym", "Everything, plus workouts and exercises"],
           ] as const
         ).map(([value, title, description]) => (
+          <ChoiceButton
+            key={value}
+            selected={draft.useFor === value}
+            title={title}
+            description={description}
+            onClick={() =>
+              patch({
+                useFor: value,
+                trainingDays: value === "food" ? 0 : INITIAL_DRAFT.trainingDays,
+                trainingType: value === "food" ? "none" : INITIAL_DRAFT.trainingType,
+                // Recomp only makes sense with lifting.
+                ...(value === "food" && draft.goal === "recomp" ? { goal: undefined } : {}),
+              })
+            }
+          />
+        ))}
+        <p className="mt-2 font-sans text-sm font-semibold">What is your goal?</p>
+        {(
+          [
+            ["lose", GOAL_LABELS.lose, "Eat a bit less than you burn"],
+            ["maintain", GOAL_LABELS.maintain, "Hold your weight and build good habits"],
+            [
+              "build",
+              GOAL_LABELS.build,
+              draft.useFor === "food"
+                ? "Eat a bit more than you burn"
+                : "Eat a bit more than you burn, to add size or muscle",
+            ],
+            ["recomp", GOAL_LABELS.recomp, "Lose fat slowly while you keep lifting"],
+          ] as const
+        ).filter(([value]) => value !== "recomp" || draft.useFor !== "food").map(([value, title, description]) => (
           <ChoiceButton
             key={value}
             selected={draft.goal === value}
