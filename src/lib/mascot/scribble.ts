@@ -80,7 +80,8 @@ export class Scribble {
   private dizzyUntil = 0;
   private heldAt: number | null = null;
   private lastTap = -9;
-  private quickTaps = 0;
+  /** Taps in a row without a pause. Back to zero once dizzy. */
+  quickTaps = 0;
 
   constructor(private still = false) {}
 
