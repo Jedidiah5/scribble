@@ -22,6 +22,8 @@ import { TodayBlobHero } from "./TodayBlobHero";
 export function TodayDashboard() {
   const [data, setData] = useState<TodaySnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** When the server last answered. Scribby waits for it before he comments. */
+  const [loadedAt, setLoadedAt] = useState(0);
   const [, startTransition] = useTransition();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -47,6 +49,7 @@ export function TodayDashboard() {
       }
       setError(null);
       setData(result.data);
+      setLoadedAt(Date.now());
     });
   }, []);
 
@@ -65,6 +68,7 @@ export function TodayDashboard() {
       }
       setError(null);
       setData(result.data);
+      setLoadedAt(Date.now());
     });
     return () => {
       alive = false;
@@ -162,6 +166,15 @@ export function TodayDashboard() {
       ) : null}
 
       <TodayBlobHero
+        date={data.date}
+        loadedAt={loadedAt}
+        facts={{
+          tracksFood: foodFirst,
+          tracksTraining: training,
+          streakDays: data.streak?.current ?? 0,
+          loggedToday: data.streak?.loggedToday ?? eaten.kcal > 0,
+          daysSinceWorkout: data.daysSinceWorkout ?? null,
+        }}
         gaining={gaining}
         kcalLeft={burn.leftKcal}
         kcalAllowance={burn.allowanceKcal}

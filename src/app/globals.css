@@ -657,3 +657,30 @@ button.press-none:active {
 body[data-workout-logger="true"] .app-header {
   display: none;
 }
+
+/* Scribby's speech bubble pops out of his head. */
+.speech {
+  isolation: isolate;
+  opacity: 0;
+  scale: 0.8;
+  transform-origin: 50% 120%;
+  transition:
+    opacity 0.18s,
+    scale 0.18s;
+}
+
+.speech[data-open] {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 0.16s,
+    scale 0.42s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech,
+  .speech[data-open] {
+    scale: 1;
+    transition: opacity 0.2s;
+  }
+}

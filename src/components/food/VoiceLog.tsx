@@ -212,7 +212,7 @@ export function VoiceLog({ userId, date, meal, onDone, onBack }: Props) {
           foodId: c.food!.id,
           grams: c.grams!,
           portionLabel: c.portionLabel,
-        });
+        }, c.food!);
         if (!result.ok) {
           setError(result.error);
           return;

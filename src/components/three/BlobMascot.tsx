@@ -15,11 +15,14 @@ export function BlobMascot({
   happiness = 0.5,
   celebrate = false,
   mode = "today",
+  onTap,
   className = "relative h-44 w-full sm:h-52",
 }: {
   happiness?: number;
   celebrate?: boolean;
   mode?: MascotMode;
+  /** Quick taps in a row, and whether that made him dizzy. */
+  onTap?: (taps: number, dizzy: boolean) => void;
   className?: string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -27,6 +30,10 @@ export function BlobMascot({
   const palRef = useRef<Scribble | null>(null);
   const mood = mascotMood(mode, happiness);
   const moodRef = useRef(mood);
+  const onTapRef = useRef(onTap);
+  useEffect(() => {
+    onTapRef.current = onTap;
+  }, [onTap]);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -123,6 +130,7 @@ export function BlobMascot({
       if (event.type === "pointercancel" || moved > 0.18) return;
       tapHaptic(10);
       pal.tap(seconds, from[0]);
+      onTapRef.current?.(pal.quickTaps, pal.eyes === "dizzy");
     };
     box.addEventListener("pointerdown", onDown);
     box.addEventListener("pointermove", onMove);
@@ -158,7 +166,7 @@ export function BlobMascot({
       <div
         ref={boxRef}
         role="img"
-        aria-label="Scribble, the mascot. Tap it to play."
+        aria-label="Scribby, the mascot. Tap him to play."
         className="relative h-full w-full cursor-pointer select-none"
         style={{ touchAction: "pan-y" }}
       >
