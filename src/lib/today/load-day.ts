@@ -41,6 +41,8 @@ export type TodaySnapshot = {
   workoutCount: number;
   burn: DayBurnResult;
   nudge: string | null;
+  /** Null when no workout has been finished yet. */
+  daysSinceWorkout?: number | null;
   /** Missing when it could not be worked out. */
   streak?: Streak | null;
 };
@@ -59,6 +61,13 @@ const RECENT_WEIGH_INS = 30;
 function plannedPace(saved: number | string | null | undefined, weightKg: number | null) {
   const pace = Number(saved) || PACE_KG_WEEK.steady;
   return weightKg ? cappedPaceKgWeek(weightKg, pace) : pace;
+}
+
+function daysSince(endedAt: string | null | undefined, today: string): number | null {
+  if (!endedAt) return null;
+  const midnight = new Date(`${today}T00:00:00`).getTime();
+  const that = new Date(endedAt).setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((midnight - that) / 86_400_000));
 }
 
 const LAST_DAY_KEY = "scribble-last-day";
@@ -251,6 +260,7 @@ async function loadTodayFromRemote(
     ok: true,
     data: {
       date,
+      daysSinceWorkout: daysSince(workouts?.[0]?.ended_at, date),
       name: profile?.display_name?.trim() || "friend",
       useFor: profile?.use_for ?? "both",
       goal: profile?.goal ?? null,
@@ -343,6 +353,10 @@ async function loadTodayFromLocal(
     ok: true,
     data: {
       date,
+      daysSinceWorkout: daysSince(
+        workouts.map((w) => w.endedAt).sort().at(-1),
+        date,
+      ),
       name: profile.display_name?.trim() || "friend",
       useFor: profile.use_for ?? "both",
       goal: profile.goal,
