@@ -37,10 +37,17 @@ export const viewport = {
   viewportFit: "cover" as const,
 };
 
+/** Starts the service worker without waiting for React, and lets store checkers
+ *  that only read the HTML find it. The provider below reuses it. */
+const START_WORKER = `if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js",{scope:"/",type:"module"}).catch(function(){})})`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col font-sans text-ink">
+        {process.env.NODE_ENV === "production" ? (
+          <script dangerouslySetInnerHTML={{ __html: START_WORKER }} />
+        ) : null}
         <SerwistProvider>
           <div className="flex min-h-full flex-1 flex-col">{children}</div>
         </SerwistProvider>
