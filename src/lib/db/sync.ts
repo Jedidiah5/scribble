@@ -120,11 +120,31 @@ async function pushEntry(entry: OutboxEntry): Promise<PushResult> {
  * Flush the outbox oldest-first. Safe to call often; no-ops offline.
  * Returns counts for UI / tests.
  */
-export async function flushOutbox(): Promise<{
-  flushed: number;
-  failed: number;
-  remaining: number;
-}> {
+type FlushResult = { flushed: number; failed: number; remaining: number };
+
+let running: Promise<FlushResult> | null = null;
+let again = false;
+
+/** One run at a time, so an older copy of a row can never land after a newer one. */
+export async function flushOutbox(): Promise<FlushResult> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    let result: FlushResult;
+    do {
+      again = false;
+      result = await flushOnce();
+    } while (again);
+    return result;
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function flushOnce(): Promise<FlushResult> {
   if (
     (typeof navigator !== "undefined" && !navigator.onLine) ||
     !canUseRemoteBackend()
@@ -139,8 +159,11 @@ export async function flushOutbox(): Promise<{
     entries,
     pushEntry,
     async (entry, result) => {
-      if (result.ok) await db.outbox.delete(entry.id);
-      else {
+      if (result.ok) {
+        justSent.set(entry.entityId, Date.now());
+        // A change made while this was sending has its own id, so it stays queued.
+        await db.outbox.delete(entry.id);
+      } else {
         await db.outbox.update(entry.id, {
           attempts: entry.attempts + 1,
           lastError: result.error,
@@ -153,13 +176,12 @@ export async function flushOutbox(): Promise<{
   return { flushed, failed, remaining };
 }
 
-/** Enqueue then attempt an immediate flush. */
-export async function enqueueAndFlush(
-  input: EnqueueInput,
-): Promise<{ queued: OutboxEntry; flush: Awaited<ReturnType<typeof flushOutbox>> }> {
+/** Queue on this phone, then send in the background. Nobody waits for the network. */
+export async function enqueueAndFlush(input: EnqueueInput): Promise<OutboxEntry> {
   const queued = await enqueue(input);
-  const flush = await flushOutbox();
-  return { queued, flush };
+  // A failed send stays queued and goes out next time.
+  void flushOutbox().catch(() => {});
+  return queued;
 }
 
 export async function cacheFoodLog(row: CachedFoodLog): Promise<void> {
@@ -316,7 +338,14 @@ export async function syncAll(userId: string): Promise<void> {
   await pullTable("daily_steps", userId);
 }
 
-/** Ids in this table with a change the server does not have yet. */
+/**
+ * Rows sent a moment ago. A read that set off before the row landed comes back
+ * without it, so these still count as pending for a little while.
+ */
+const justSent = new Map<string, number>();
+const JUST_SENT_MS = 10_000;
+
+/** Ids in this table with a change the server may not show yet. */
 export async function pendingIds(
   userId: string,
   table: SyncTable,
@@ -324,7 +353,10 @@ export async function pendingIds(
   const entries = await getDb()
     .outbox.filter((entry) => entry.table === table && entry.userId === userId)
     .toArray();
-  return entries.map((entry) => entry.entityId);
+  const now = Date.now();
+  for (const [id, at] of justSent) if (now - at > JUST_SENT_MS) justSent.delete(id);
+  // Ids are unique across tables, so one from another table finds nothing here.
+  return [...new Set([...entries.map((entry) => entry.entityId), ...justSent.keys()])];
 }
 
 export async function outboxPendingCount(): Promise<number> {

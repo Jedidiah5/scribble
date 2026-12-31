@@ -194,7 +194,7 @@ Motion:
 
 Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipped second copy of the row scaled around its centre, so it works on iPhone. It can be tapped or dragged. True edge refraction (`Refraction.tsx`) is Chromium only, because Safari does not support SVG filters in `backdrop-filter`.
 
-Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame.
+Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame. People call him Scribby. On Today he speaks in an ink bubble (`lib/mascot/remarks.ts`, `SpeechBubble`): the fact first, then the joke, and the number he means lights up. He starts at most once per visit and never repeats a topic in a day. Tone is Sweet, Cheeky (default), Savage or Quiet, set on Me and kept on the phone. He never jokes about weight, bodies or not eating, and is kind on every tone when someone goes over.
 
 Use and goal: onboarding asks "Just food" or "Food and gym" (`profiles.use_for`, editable on Me). `showsTraining` hides the Train tab, workouts and recomp for food only. The `build` goal is shown as "Gain weight": the target is a line to reach, so nothing turns red past it, and Today shows `GainCard`.
 
