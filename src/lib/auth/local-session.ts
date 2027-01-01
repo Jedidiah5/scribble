@@ -1,5 +1,7 @@
 /** Cookie names for on-device Local Mode (no Supabase account). */
 
+/** localStorage: the last day someone saw, so Today opens at once. */
+export const LAST_DAY_KEY = "scribble-last-day";
 export const LOCAL_SESSION_COOKIE = "scribble_local";
 export const LOCAL_PROFILE_COOKIE = "scribble_local_profile";
 

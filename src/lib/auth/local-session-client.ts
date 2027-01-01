@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/dexie";
 import { randomUUID } from "@/lib/id";
 import {
   EMPTY_LOCAL_PROFILE,
+  LAST_DAY_KEY,
   LOCAL_PROFILE_COOKIE,
   LOCAL_SESSION_COOKIE,
   localCookieOptions,
@@ -82,10 +83,20 @@ export async function startLocalSession(): Promise<string> {
   return userId;
 }
 
+/** The last day shown is kept outside the database, so it needs clearing too. */
+function forgetLastDay() {
+  try {
+    localStorage.removeItem(LAST_DAY_KEY);
+  } catch {
+    // Storage blocked, so there is nothing kept there either.
+  }
+}
+
 export async function clearLocalSession(): Promise<void> {
   const userId = readLocalUserId();
   clearCookie(LOCAL_SESSION_COOKIE);
   clearCookie(LOCAL_PROFILE_COOKIE);
+  forgetLastDay();
   try {
     const db = getDb();
     if (userId) {
