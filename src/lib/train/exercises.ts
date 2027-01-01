@@ -7,6 +7,7 @@ import {
   saveLocalExercise,
 } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
+import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
 import { customExerciseSchema, type CustomExerciseInput } from "./schemas";
 import type { ExerciseSummary, ExerciseType } from "./types";
 
@@ -28,6 +29,19 @@ function mapExercise(row: {
   };
 }
 
+let adding: Promise<void> | null = null;
+
+/** Ask the server to add the exercises it does not have yet. Once per visit. */
+export function addShippedExercises(): Promise<void> {
+  adding ??= fetch("/api/exercises/catalog", { method: "POST" }).then((res) => {
+    if (!res.ok) throw new Error(`Exercises not added: ${res.status}`);
+  });
+  adding.catch(() => {
+    adding = null;
+  });
+  return adding;
+}
+
 /** Shared + own exercises, optional name and muscle-group filters. */
 export async function listExercises(
   query = "",
@@ -46,7 +60,7 @@ export async function listExercises(
     .select("id, name, muscle_group, equipment, type, owner_id")
     .is("deleted_at", null)
     .order("name")
-    .limit(80);
+    .limit(200);
 
   if (q.length >= 1) {
     req = req.ilike("name", `%${q}%`);
@@ -55,7 +69,18 @@ export async function listExercises(
     req = req.in("muscle_group", muscleGroups);
   }
 
-  const { data, error } = await req;
+  let { data, error } = await req;
+  if (!error && !q && !muscleGroups?.length && !adding) {
+    const have = new Set((data ?? []).map((row) => row.name));
+    if (EXERCISE_SEEDS.some((seed) => !have.has(seed.name))) {
+      try {
+        await addShippedExercises();
+        ({ data, error } = await req);
+      } catch (err) {
+        console.info("Some exercises are missing", err);
+      }
+    }
+  }
   if (error) return listLocalExercises(query, muscleGroups);
   const rows = (data ?? []).map(mapExercise);
   if (rows.length === 0) return listLocalExercises(query, muscleGroups);

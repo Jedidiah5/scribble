@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import type { CatalogFood } from "@/lib/local/catalog-data";
 import { rankLocalFoods } from "@/lib/local/search-rank";
+import { tryCreateClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { FoodPortion, FoodSummary } from "./types";
 
@@ -13,6 +15,9 @@ const refKey = (food: { source: string; source_ref?: string | null }) =>
 
 /** Over a megabyte, so it is fetched on the first search, not with the page. */
 const loadShipped = () => import("@/lib/local/catalog-data");
+
+/** Fetch the list early, so the first search does not wait for it. */
+export const preloadShipped = () => loadShipped().catch(() => null);
 
 /** True when the server's row already says what the app ships. */
 export function matchesCatalog(
@@ -107,6 +112,23 @@ export async function ensureServerFood(supabase: Client, id: string): Promise<st
   // An older copy on the server is still better than not logging at all.
   if (row) return row.id;
   throw new Error("Couldn't save that food on the server. Try again.");
+}
+
+const lookups = new Map<string, Promise<string>>();
+
+/**
+ * `ensureServerFood`, once per food. Started when a food is picked and waited
+ * for when it is saved, so the time in between is not spent on a blank screen.
+ */
+export function idToLog(id: string): Promise<string> {
+  const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
+  if (!supabase) return Promise.resolve(id);
+  const started = lookups.get(id);
+  if (started) return started;
+  const lookup = ensureServerFood(supabase, id);
+  lookups.set(id, lookup);
+  lookup.catch(() => lookups.delete(id));
+  return lookup;
 }
 
 /** Usual sizes for a shipped food the server does not have yet. */

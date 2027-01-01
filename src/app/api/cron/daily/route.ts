@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -7,8 +8,9 @@ export const instant = false;
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
-  const header = request.headers.get("authorization");
-  return header === `Bearer ${secret}`;
+  const given = Buffer.from(request.headers.get("authorization") ?? "");
+  const wanted = Buffer.from(`Bearer ${secret}`);
+  return given.length === wanted.length && timingSafeEqual(given, wanted);
 }
 
 /**
@@ -31,10 +33,8 @@ export async function GET(request: Request) {
     .limit(1);
 
   if (keepAliveError) {
-    return NextResponse.json(
-      { error: `keep-alive failed: ${keepAliveError.message}` },
-      { status: 500 },
-    );
+    console.error("Keep-alive failed", keepAliveError.message);
+    return NextResponse.json({ error: "keep-alive failed" }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

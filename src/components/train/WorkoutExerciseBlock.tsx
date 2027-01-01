@@ -121,6 +121,11 @@ export function WorkoutExerciseBlock({
           </svg>
           {note ? "Note · On" : "Note"}
         </button>
+        {exercise.targetReps ? (
+          <span className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-muted">
+            Aim for {exercise.targetReps} {exercise.type === "duration" ? "seconds" : "reps"}
+          </span>
+        ) : null}
       </div>
 
       {note ? (

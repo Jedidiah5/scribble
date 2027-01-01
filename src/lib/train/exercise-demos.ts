@@ -246,6 +246,90 @@ const DEMOS: Record<string, ExerciseDemoInfo> = {
     muscles: [{ name: "Core", share: 1.0 }, { name: "Obliques", share: 0.3 }],
     steps: ["Kneel facing a high cable and hold the rope by the head.", "Crunch the ribs toward the hips, rounding the upper back.", "Keep the hips from sitting back.", "Return until the abs are lengthened."],
   },
+  "Knee Push-Up": {
+    clipId: "bodyweight-knee-push-ups",
+    demoName: "Bodyweight Knee Push Ups",
+    muscles: [{ name: "Chest", share: 1.0 }, { name: "Triceps", share: 0.8 }, { name: "Front Delts", share: 0.7 }, { name: "Core", share: 0.4 }],
+    steps: ["Kneel down and place your hands a little wider than your shoulders.", "Make a straight line from your head to your knees.", "Lower your chest towards the floor, elbows about 45 degrees out.", "Press back up without letting the hips sag."],
+  },
+  "Incline Push-Up": {
+    clipId: "incline-push-up",
+    demoName: "Incline Push Up",
+    muscles: [{ name: "Chest", share: 1.0 }, { name: "Triceps", share: 0.8 }, { name: "Front Delts", share: 0.7 }, { name: "Core", share: 0.4 }],
+    steps: ["Put your hands on a sturdy bench, sofa or step that cannot slide.", "Walk your feet back until your body is straight.", "Lower your chest to the edge.", "Press back up. A higher surface makes it easier."],
+  },
+  "Wide Push-Up": {
+    clipId: "wide-push-up",
+    demoName: "Wide Push-Up",
+    muscles: [{ name: "Chest", share: 1.0 }, { name: "Front Delts", share: 0.7 }, { name: "Triceps", share: 0.5 }, { name: "Core", share: 0.4 }],
+    steps: ["Set up like a push-up with your hands wider than your shoulders.", "Keep a straight line from head to heels.", "Lower your chest between your hands.", "Press back up without locking hard at the top."],
+  },
+  "Single-Arm Dumbbell Row": {
+    clipId: "dumbbell-single-arm-row",
+    demoName: "Dumbbell Single Arm Row",
+    muscles: [{ name: "Upper Back", share: 1.0 }, { name: "Lats", share: 0.9 }, { name: "Rear Delts", share: 0.6 }, { name: "Biceps", share: 0.6 }, { name: "Traps", share: 0.5 }, { name: "Lower Back", share: 0.4 }],
+    steps: ["Lean forward with one hand on something sturdy and your back flat.", "Let the dumbbell hang under your shoulder.", "Pull your elbow back towards your hip.", "Lower it slowly, finish the set, then swap sides."],
+  },
+  "Superman": {
+    clipId: "supermans",
+    demoName: "Supermans",
+    muscles: [{ name: "Lower Back", share: 1.0 }, { name: "Glutes", share: 0.8 }, { name: "Upper Back", share: 0.5 }, { name: "Hamstrings", share: 0.4 }, { name: "Rear Delts", share: 0.4 }],
+    steps: ["Lie face down with your arms stretched out in front.", "Lift your arms, chest and legs a little off the floor.", "Hold for a second, looking at the floor.", "Lower slowly. Small and controlled is enough."],
+  },
+  "Goblet Squat": {
+    clipId: "dumbbell-goblet-squat",
+    demoName: "Dumbbell Goblet Squat",
+    muscles: [{ name: "Quads", share: 1.0 }, { name: "Glutes", share: 0.85 }, { name: "Adductors", share: 0.5 }, { name: "Core", share: 0.35 }],
+    steps: ["Hold one dumbbell upright against your chest.", "Stand with your feet about shoulder width apart.", "Sit down between your hips with your chest up.", "Push the floor away to stand."],
+  },
+  "Bodyweight Squat": {
+    clipId: "bodyweight-squat",
+    demoName: "Bodyweight Squat",
+    muscles: [{ name: "Quads", share: 1.0 }, { name: "Glutes", share: 0.85 }, { name: "Adductors", share: 0.5 }, { name: "Hamstrings", share: 0.35 }],
+    steps: ["Stand with your feet about shoulder width apart.", "Sit back and down, arms out in front for balance.", "Keep your heels down and your knees in line with your toes.", "Push through your feet to stand."],
+  },
+  "Reverse Lunge": {
+    clipId: "bodyweight-reverse-lunge",
+    demoName: "Bodyweight Reverse Lunge",
+    muscles: [{ name: "Quads", share: 1.0 }, { name: "Glutes", share: 0.9 }, { name: "Hamstrings", share: 0.45 }, { name: "Adductors", share: 0.4 }, { name: "Calves", share: 0.3 }],
+    steps: ["Stand tall with your feet hip width apart.", "Step one foot back and lower your back knee towards the floor.", "Keep most of your weight on the front foot.", "Push through the front foot to stand, then swap legs."],
+  },
+  "Dumbbell Stiff-Leg Deadlift": {
+    clipId: "dumbbell-stiff-leg-deadlift",
+    demoName: "Dumbbell Stiff Leg Deadlift",
+    muscles: [{ name: "Hamstrings", share: 1.0 }, { name: "Glutes", share: 0.9 }, { name: "Lower Back", share: 0.65 }, { name: "Adductors", share: 0.4 }, { name: "Forearms", share: 0.35 }, { name: "Upper Back", share: 0.3 }],
+    steps: ["Stand with the dumbbells in front of your thighs.", "Keep a soft bend in your knees and push your hips back.", "Lower the weights close to your legs until you feel your hamstrings stretch.", "Squeeze your glutes to stand, with your back flat all the way."],
+  },
+  "Glute Bridge": {
+    clipId: "glute-bridge",
+    demoName: "Glute Bridge",
+    muscles: [{ name: "Glutes", share: 1.0 }, { name: "Hamstrings", share: 0.7 }, { name: "Quads", share: 0.3 }, { name: "Core", share: 0.3 }],
+    steps: ["Lie on your back with your knees bent and feet flat.", "Squeeze your glutes and lift your hips.", "Stop when your body is straight from shoulders to knees.", "Lower slowly. Rest a dumbbell on your hips to make it harder."],
+  },
+  "Single-Leg Calf Raise": {
+    clipId: "single-leg-standing-calf-raise",
+    demoName: "Single-Leg Standing Calf Raise",
+    muscles: [{ name: "Calves", share: 1.0 }],
+    steps: ["Stand on one foot and hold a wall for balance.", "Rise as high as you can onto the ball of your foot.", "Pause at the top.", "Lower slowly, finish the set, then swap legs."],
+  },
+  "Dumbbell Single-Leg Calf Raise": {
+    clipId: "dumbbell-single-leg-calf-raise",
+    demoName: "Dumbbell Single Leg Calf Raise",
+    muscles: [{ name: "Calves", share: 1.0 }],
+    steps: ["Hold a dumbbell on one side and a wall with your other hand.", "Stand on one foot and rise as high as you can.", "Pause at the top.", "Lower slowly, finish the set, then swap legs."],
+  },
+  "Diamond Push-Up": {
+    clipId: "diamond-push-ups",
+    demoName: "Diamond Push Ups",
+    muscles: [{ name: "Triceps", share: 1.0 }, { name: "Chest", share: 0.8 }, { name: "Front Delts", share: 0.6 }, { name: "Core", share: 0.4 }],
+    steps: ["Set up like a push-up with your hands close together under your chest.", "Keep your elbows near your sides.", "Lower your chest to your hands.", "Press back up. Drop to your knees if you need to."],
+  },
+  "Dead Bug": {
+    clipId: "dead-bug",
+    demoName: "Dead Bug",
+    muscles: [{ name: "Core", share: 1.0 }, { name: "Hip Flexors", share: 0.5 }, { name: "Front Delts", share: 0.2 }],
+    steps: ["Lie on your back with your arms up and knees bent over your hips.", "Press your lower back into the floor.", "Lower one arm and the opposite leg slowly.", "Come back to the middle and swap sides."],
+  },
 };
 
 export function normalizeExerciseName(name: string): string {

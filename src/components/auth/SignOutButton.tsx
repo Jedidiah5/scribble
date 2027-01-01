@@ -16,7 +16,9 @@ export function SignOutButton() {
       if (!isLocalModeActive()) {
         const supabase = tryCreateClient();
         if (supabase) {
-          await supabase.auth.signOut();
+          const { error } = await supabase.auth.signOut();
+          // No connection: at least this phone must forget the account.
+          if (error) await supabase.auth.signOut({ scope: "local" });
         }
       }
     } catch {

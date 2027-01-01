@@ -21,7 +21,7 @@ function mapFood(row: {
   fibre_per_100g: number | string;
   is_recipe: boolean;
   source_ref?: string | null;
-}): FoodSummary & { source_ref?: string | null } {
+}): KnownFood {
   return {
     id: row.id,
     name: row.name,
@@ -40,154 +40,136 @@ function mapFood(row: {
   };
 }
 
-/** Recent distinct food ids from the user's diary (most recent first). */
-export async function fetchRecentFoodIds(
-  supabase: Client,
-  userId: string,
-  limit = 20,
-): Promise<string[]> {
-  const { data, error } = await supabase
-    .from("food_logs")
-    .select("food_id, created_at")
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .not("food_id", "is", null)
-    .order("created_at", { ascending: false })
-    .limit(80);
+const FOOD_FIELDS =
+  "id, name, brand, aliases, region, source, source_ref, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe";
 
-  if (error) throw new Error(error.message);
+export type KnownFood = FoodSummary & { source_ref?: string | null };
 
+/** The foods this person uses, loaded once so searching them needs no server. */
+export type MyFoods = {
+  recent: KnownFood[];
+  favourites: KnownFood[];
+  /** Foods and recipes they made themselves. */
+  own: KnownFood[];
+};
+
+export const NO_FOODS: MyFoods = { recent: [], favourites: [], own: [] };
+
+const RECENT_FOODS = 20;
+
+function embeddedFoods(rows: { foods: unknown }[] | null): KnownFood[] {
   const seen = new Set<string>();
-  const ids: string[] = [];
-  for (const row of data ?? []) {
-    const id = row.food_id;
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    ids.push(id);
-    if (ids.length >= limit) break;
+  const out: KnownFood[] = [];
+  for (const { foods } of rows ?? []) {
+    if (!foods || Array.isArray(foods)) continue;
+    const food = mapFood(foods as Parameters<typeof mapFood>[0]);
+    if (seen.has(food.id)) continue;
+    seen.add(food.id);
+    out.push(food);
   }
-  return ids;
+  return out;
 }
 
-/** Recent foods as summaries, most recent first. */
-export async function listRecentFoods(
-  supabase: Client,
-  userId: string,
-  limit = 20,
-): Promise<FoodSummary[]> {
-  const ids = await fetchRecentFoodIds(supabase, userId, limit);
-  return fetchFoodsByIds(supabase, ids);
-}
-
-/**
- * True when local search already has a useful hit for the query
- * (exact-ish name/alias contains), so USDA "search online" stays hidden.
- */
-export function hasGoodLocalMatch(query: string, foods: FoodSummary[]): boolean {
-  const q = query.trim().toLowerCase();
-  if (q.length < 2 || foods.length === 0) return false;
-  return foods.some((f) => {
-    const name = f.name.toLowerCase();
-    if (name === q || name.startsWith(q) || name.includes(q)) return true;
-    return f.aliases.some((a) => {
-      const alias = a.toLowerCase();
-      return alias === q || alias.startsWith(q) || alias.includes(q);
-    });
-  });
-}
-
-async function fetchFoodsByIds(
-  supabase: Client,
-  ids: string[],
-): Promise<FoodSummary[]> {
-  if (ids.length === 0) return [];
-  const { data, error } = await supabase
-    .from("foods")
-    .select(
-      "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
-    )
-    .in("id", ids)
-    .is("deleted_at", null);
-
+export async function loadMyFoods(supabase: Client, userId: string): Promise<MyFoods> {
+  const [logs, favourites, own] = await Promise.all([
+    supabase
+      .from("food_logs")
+      .select(`created_at, foods ( ${FOOD_FIELDS} )`)
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .not("food_id", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(80),
+    supabase
+      .from("favourites")
+      .select(`created_at, foods ( ${FOOD_FIELDS} )`)
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(40),
+    supabase
+      .from("foods")
+      .select(FOOD_FIELDS)
+      .eq("owner_id", userId)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(200),
+  ]);
+  const error = logs.error ?? favourites.error ?? own.error;
   if (error) throw new Error(error.message);
-
-  const byId = new Map((data ?? []).map((row) => [row.id, mapFood(row)]));
-  return ids.map((id) => byId.get(id)).filter((f): f is FoodSummary => !!f);
+  return {
+    recent: embeddedFoods(logs.data).slice(0, RECENT_FOODS),
+    favourites: embeddedFoods(favourites.data),
+    own: (own.data ?? []).map(mapFood),
+  };
 }
 
-/**
- * Search shared + own foods.
- * Rank: favourite hits → recent hits → the foods that ship with the app and the
- * server's matches, ranked together. Empty query returns
- * favourites then recents (caller may also show them as separate sections).
- */
+/** Stays the same when a food swaps its shipped id for the server's. */
+export const sameFoodKey = (food: KnownFood): string =>
+  food.source_ref ? `${food.source}|${food.source_ref}` : food.id;
+
+/** Adds what `more` has to the end, so rows already on screen never move. */
+export function addFoods<T extends KnownFood>(shown: T[], more: T[], limit: number): T[] {
+  const ids = new Set(shown.map((food) => food.id));
+  const keys = new Set(shown.map(sameFoodKey));
+  const out = [...shown];
+  for (const food of more) {
+    if (out.length >= limit) break;
+    if (ids.has(food.id) || keys.has(sameFoodKey(food))) continue;
+    ids.add(food.id);
+    keys.add(sameFoodKey(food));
+    out.push(food);
+  }
+  return out;
+}
+
+/** Favourites, recents and their own foods first, then the list the app ships. No server. */
+export async function searchOnPhone(
+  query: string,
+  mine: MyFoods,
+  limit = 25,
+): Promise<KnownFood[]> {
+  const q = query.trim();
+  if (q.length < 2) return addFoods<KnownFood>([], [...mine.favourites, ...mine.recent], limit);
+  const theirs = addFoods<KnownFood>([], [...mine.favourites, ...mine.recent, ...mine.own], 300);
+  const lower = q.toLowerCase();
+  const used = theirs.filter((food) =>
+    [food.name, ...food.aliases].some((text) => text.toLowerCase().includes(lower)),
+  );
+  return addFoods<KnownFood>(used, await shippedHits(q, limit), limit);
+}
+
+/** Scanned products and close spellings. Only the server knows these. */
+export async function searchServer(
+  supabase: Client,
+  query: string,
+  limit = 25,
+): Promise<KnownFood[]> {
+  const { data, error } = await supabase.rpc("search_foods", { q: query.trim(), lim: limit });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Parameters<typeof mapFood>[0][]).map(mapFood);
+}
+
+/** Search everything and wait for the server. For voice, which needs one answer. */
 export async function searchFoods(
   supabase: Client,
   userId: string,
   query: string,
   limit = 25,
-  favouriteIds: Set<string> = new Set(),
 ): Promise<FoodSummary[]> {
-  const q = query.trim();
-  const recentIds = await fetchRecentFoodIds(supabase, userId);
-  const recentFoods = await fetchFoodsByIds(supabase, recentIds);
-  const favouriteFoods =
-    favouriteIds.size > 0
-      ? await fetchFoodsByIds(supabase, [...favouriteIds])
-      : [];
-
-  if (q.length < 2) {
-    const seen = new Set<string>();
-    const out: FoodSummary[] = [];
-    for (const food of [...favouriteFoods, ...recentFoods]) {
-      if (seen.has(food.id)) continue;
-      seen.add(food.id);
-      out.push(food);
-      if (out.length >= limit) break;
-    }
-    return out;
-  }
-
-  const qLower = q.toLowerCase();
-  const matches = (f: FoodSummary) =>
-    f.name.toLowerCase().includes(qLower) ||
-    f.aliases.some((a) => a.toLowerCase().includes(qLower));
-
-  const favouriteHits = favouriteFoods.filter(matches);
-  const recentHits = recentFoods.filter(matches);
-
-  const [{ data: rpcData, error: rpcError }, { hits, onServer }] = await Promise.all([
-    supabase.rpc("search_foods", { q, lim: limit }),
-    shippedHits(q, limit).then(async (hits) => ({
-      hits,
-      onServer: await findOnServer(supabase, hits),
-    })),
+  const [mine, hits, found] = await Promise.all([
+    loadMyFoods(supabase, userId),
+    shippedHits(query, limit),
+    searchServer(supabase, query, limit),
   ]);
-
-  let ranked: ReturnType<typeof mapFood>[] = [];
-  if (!rpcError && rpcData) {
-    ranked = (rpcData as Parameters<typeof mapFood>[0][]).map(mapFood);
-  } else {
-    // Fallback if RPC not applied yet
-    const { data, error } = await supabase
-      .from("foods")
-      .select(
-        "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe, source_ref",
-      )
-      .is("deleted_at", null)
-      .or(`name.ilike.%${q}%,aliases.cs.{"${q}"}`)
-      .limit(limit);
-    if (error) throw new Error(error.message);
-    ranked = (data ?? []).map(mapFood);
-  }
-
-  const seen = new Set<string>();
-  const out: FoodSummary[] = [];
-  for (const food of [...favouriteHits, ...recentHits, ...mergeWithCatalog(q, hits, ranked, onServer, limit)]) {
-    if (seen.has(food.id)) continue;
-    seen.add(food.id);
-    out.push(food);
-    if (out.length >= limit) break;
-  }
-  return out;
+  const onServer = await findOnServer(supabase, hits);
+  const lower = query.trim().toLowerCase();
+  const used = [...mine.favourites, ...mine.recent].filter((food) =>
+    [food.name, ...food.aliases].some((text) => text.toLowerCase().includes(lower)),
+  );
+  return addFoods<KnownFood>(
+    [],
+    [...used, ...mergeWithCatalog(query, hits, found, onServer, limit)],
+    limit,
+  );
 }

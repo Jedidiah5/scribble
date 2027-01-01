@@ -1,37 +1,61 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { hasGoodLocalMatch } from "./search";
-import type { FoodSummary } from "./types";
+import { addFoods, NO_FOODS, searchOnPhone, type KnownFood } from "./search";
 
-const sample = (name: string, aliases: string[] = []): FoodSummary => ({
-  id: "00000000-0000-0000-0000-000000000001",
+const food = (id: string, name: string, over: Partial<KnownFood> = {}): KnownFood => ({
+  id,
   name,
   brand: null,
-  aliases,
+  aliases: [],
   region: "UK",
-  source: "cofid",
-  confidence: "lab",
+  source: "user",
+  confidence: "label",
   kcal_per_100g: 100,
   protein_per_100g: 5,
   carbs_per_100g: 10,
   fat_per_100g: 2,
   fibre_per_100g: 1,
   is_recipe: false,
+  ...over,
 });
 
-describe("hasGoodLocalMatch", () => {
-  it("is false for short query or empty list", () => {
-    assert.equal(hasGoodLocalMatch("a", [sample("apple")]), false);
-    assert.equal(hasGoodLocalMatch("apple", []), false);
+describe("searchOnPhone", () => {
+  it("finds shipped foods with no server", async () => {
+    const hits = await searchOnPhone("jollof", NO_FOODS);
+    assert.match(hits[0]!.name, /jollof/i);
   });
 
-  it("matches name and alias contains", () => {
-    assert.equal(hasGoodLocalMatch("iyan", [sample("Pounded yam", ["iyan"])]), true);
-    assert.equal(hasGoodLocalMatch("bean", [sample("Baked beans")]), true);
+  it("puts favourites, recents and their own foods first", async () => {
+    const mine = {
+      favourites: [food("f", "Mum's egg stew")],
+      recent: [food("r", "Egg sandwich"), food("f", "Mum's egg stew")],
+      own: [food("o", "Egg muffin")],
+    };
+    const ids = (await searchOnPhone("egg", mine)).slice(0, 4).map((hit) => hit.id);
+    assert.deepEqual(ids.slice(0, 3), ["f", "r", "o"]);
+    assert.ok(ids[3] && !["f", "r", "o"].includes(ids[3]));
   });
 
-  it("rejects unrelated hits", () => {
-    assert.equal(hasGoodLocalMatch("quinoa", [sample("Rice, white")]), false);
+  it("shows a shipped food once when they have logged it before", async () => {
+    const [first] = (await searchOnPhone("jollof", NO_FOODS)) as [KnownFood];
+    const logged = { ...first, id: "server-id" };
+    const hits = await searchOnPhone("jollof", { ...NO_FOODS, recent: [logged] });
+    assert.equal(hits[0]!.id, "server-id");
+    assert.equal(hits.filter((hit) => hit.source_ref === first.source_ref).length, 1);
+  });
+
+  it("lists favourites then recents before they type", async () => {
+    const mine = { ...NO_FOODS, favourites: [food("f", "A")], recent: [food("r", "B")] };
+    assert.deepEqual((await searchOnPhone("", mine)).map((hit) => hit.id), ["f", "r"]);
+  });
+});
+
+describe("addFoods", () => {
+  it("only ever adds to the end", () => {
+    const shown = [food("1", "A"), food("2", "B", { source: "cofid", source_ref: "9" })];
+    const more = [food("3", "C"), food("x", "B", { source: "cofid", source_ref: "9" }), food("1", "A")];
+    assert.deepEqual(addFoods(shown, more, 10).map((hit) => hit.id), ["1", "2", "3"]);
+    assert.equal(addFoods(shown, more, 2).length, 2);
   });
 });

@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 
 import { computeRecipePer100 } from "@/lib/food/recipe";
+import { idToLog } from "@/lib/food/server-catalog";
+import { SAVE_FOOD_FAILED } from "@/lib/food/user-copy";
 import { saveUserRecipe } from "@/lib/food/save-recipe";
 import type { FoodSummary } from "@/lib/food/types";
 import { FoodSearch } from "./FoodSearch";
@@ -43,11 +45,16 @@ export function RecipeBuilder({ userId, onSaved, onCancel }: Props) {
   const submit = () => {
     setError(null);
     startTransition(async () => {
+      const ids = await Promise.all(lines.map((l) => idToLog(l.food.id))).catch(() => null);
+      if (!ids) {
+        setError(SAVE_FOOD_FAILED);
+        return;
+      }
       const result = await saveUserRecipe({
         name,
         cookedYieldG: Number(yieldG),
-        ingredients: lines.map((l) => ({
-          foodId: l.food.id,
+        ingredients: lines.map((l, i) => ({
+          foodId: ids[i]!,
           grams: Number(l.grams),
           role: l.role,
         })),

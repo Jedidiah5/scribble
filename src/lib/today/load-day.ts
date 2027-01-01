@@ -1,5 +1,6 @@
 "use client";
 
+import { LAST_DAY_KEY } from "@/lib/auth/local-session";
 import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { readLocalProfile } from "@/lib/auth/local-session-client";
 import { getDb } from "@/lib/db/dexie";
@@ -70,7 +71,6 @@ function daysSince(endedAt: string | null | undefined, today: string): number | 
   return Math.max(0, Math.round((midnight - that) / 86_400_000));
 }
 
-const LAST_DAY_KEY = "scribble-last-day";
 
 /** The day as this phone last saw it, so opening the app does not wait for the server. */
 export async function readLastSnapshot(

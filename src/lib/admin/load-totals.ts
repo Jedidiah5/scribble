@@ -27,7 +27,8 @@ export async function loadAdminLiveTotals(): Promise<AdminTotalsLoad> {
 
   const { data, error } = await supabase.rpc("admin_live_totals");
   if (error) {
-    return { ok: false, status: 500, error: error.message };
+    console.error("Admin totals failed", error.message);
+    return { ok: false, status: 500, error: "Could not load the totals" };
   }
 
   try {
