@@ -37,23 +37,6 @@ function mapFood(row: {
   };
 }
 
-/** Active favourite food ids for the signed-in user. */
-export async function listFavouriteIds(): Promise<Set<string>> {
-  if (!canUseRemoteBackend()) return new Set();
-  const supabase = tryCreateClient();
-  const user = await getAppUser();
-  if (!supabase || !user) return new Set();
-
-  const { data, error } = await supabase
-    .from("favourites")
-    .select("food_id")
-    .eq("user_id", user.id)
-    .is("deleted_at", null);
-
-  if (error) throw new Error(error.message);
-  return new Set((data ?? []).map((r) => r.food_id));
-}
-
 /** Favourite foods, newest favourite first. */
 export async function listFavouriteFoods(): Promise<FoodSummary[]> {
   if (!canUseRemoteBackend()) return [];

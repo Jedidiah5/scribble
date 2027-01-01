@@ -2,10 +2,7 @@
 
 import { useDeferredValue, useEffect, useState, useTransition } from "react";
 
-import {
-  listFavouriteIds,
-  toggleFavourite,
-} from "@/lib/food/favourites";
+import { toggleFavourite } from "@/lib/food/favourites";
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import {
   listRecentLocalFoods,
@@ -19,8 +16,17 @@ import {
 } from "@/lib/food/external-food";
 import { searchOffFoods, type OffMappedFood } from "@/lib/food/off";
 import { saveOffFood, saveUsdaFood } from "@/lib/food/save-external";
-import { listRecentFoods, searchFoods } from "@/lib/food/search";
-import { ensureServerFood } from "@/lib/food/server-catalog";
+import {
+  addFoods,
+  loadMyFoods,
+  NO_FOODS,
+  sameFoodKey,
+  searchOnPhone,
+  searchServer,
+  type KnownFood,
+  type MyFoods,
+} from "@/lib/food/search";
+import { ensureServerFood, idToLog, preloadShipped } from "@/lib/food/server-catalog";
 import type { FoodSummary } from "@/lib/food/types";
 import type { UsdaMappedFood } from "@/lib/food/usda";
 import {
@@ -40,7 +46,23 @@ type PendingPick =
   | { kind: "usda"; item: UsdaMappedFood }
   | { kind: "off"; item: OffMappedFood };
 
-type SearchHit = FoodSummary & { pending?: PendingPick };
+type SearchHit = KnownFood & { pending?: PendingPick };
+
+/** Typing has stopped for this long before anything goes online. */
+const PAUSE_MS = 300;
+/** With this many foods already showing, the US list has little to add. */
+const ENOUGH = 10;
+const SHOWN = 40;
+
+/** Keeps the good answer when one source is down. */
+async function orNone<T>(work: Promise<T[]>): Promise<T[]> {
+  try {
+    return await work;
+  } catch (err) {
+    console.info("Part of the food search failed", err);
+    return [];
+  }
+}
 
 async function fetchUsdaHits(query: string): Promise<UsdaMappedFood[]> {
   try {
@@ -60,100 +82,120 @@ async function fetchUsdaHits(query: string): Promise<UsdaMappedFood[]> {
 export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }: Props) {
   const [query, setQuery] = useState(startQuery);
   const deferred = useDeferredValue(query);
-  const [results, setResults] = useState<SearchHit[]>([]);
+  const [found, setFound] = useState<{ query: string | null; foods: KnownFood[] }>({
+    query: null,
+    foods: [],
+  });
   const [favouriteIds, setFavouriteIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingFav, startFav] = useTransition();
   const [picking, setPicking] = useState(false);
 
+  const [mine, setMine] = useState<MyFoods>(NO_FOODS);
+  const [online, setOnline] = useState<{ query: string; foods: SearchHit[] }>({
+    query: "",
+    foods: [],
+  });
+
+  // Everything the phone needs is fetched up front, while they start typing.
   useEffect(() => {
+    void preloadShipped();
+    const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
+    if (!supabase) return;
     let cancelled = false;
-    listFavouriteIds()
-      .then((ids) => {
-        if (!cancelled) setFavouriteIds(ids);
+    loadMyFoods(supabase, userId)
+      .then((foods) => {
+        if (cancelled) return;
+        setMine(foods);
+        setFavouriteIds(new Set(foods.favourites.map((food) => food.id)));
       })
-      .catch(() => {
-        if (!cancelled) setFavouriteIds(new Set());
+      .catch((err: unknown) => console.info("Could not load your foods", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // 1. Straight away, from the phone.
+  useEffect(() => {
+    const q = deferred.trim();
+    let cancelled = false;
+    const local = canUseRemoteBackend()
+      ? searchOnPhone(q, mine)
+      : q.length < 2
+        ? listRecentLocalFoods(userId)
+        : searchLocalFoods(q, 25);
+    local
+      .then((foods) => {
+        if (cancelled) return;
+        setError(null);
+        setFound({ query: q, foods });
+      })
+      .catch((err: unknown) => {
+        console.info("Food search failed", err);
+        if (!cancelled) setError(ONLINE_SEARCH_UNAVAILABLE);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [deferred, mine, userId]);
 
+  // 2. Once they pause, whatever only the internet knows. It goes underneath.
+  const shownCount = found.query === deferred.trim() ? found.foods.length : null;
+  const needsUsda = shownCount != null && shownCount < ENOUGH;
+  const ready = shownCount != null;
   useEffect(() => {
-    let cancelled = false;
     const q = deferred.trim();
-
-    async function catalogSearch(): Promise<FoodSummary[]> {
-      if (!q) {
-        if (!canUseRemoteBackend()) return listRecentLocalFoods(userId);
-        const supabase = tryCreateClient();
-        if (!supabase) return listRecentLocalFoods(userId);
-        return listRecentFoods(supabase, userId);
-      }
-
-      if (!canUseRemoteBackend()) return searchLocalFoods(q, 25);
-      const supabase = tryCreateClient();
-      if (!supabase) return searchLocalFoods(q, 25);
-      const ids =
-        favouriteIds.size > 0 ? favouriteIds : await listFavouriteIds();
-      return searchFoods(supabase, userId, q, 25, ids);
-    }
-
-    async function run() {
+    if (q.length < 2 || !ready) return;
+    let cancelled = false;
+    const add = (foods: SearchHit[]) => {
+      if (cancelled) return;
+      setOnline((now) => ({
+        query: q,
+        foods: now.query === q ? addFoods(now.foods, foods, SHOWN) : foods,
+      }));
+    };
+    const timer = setTimeout(() => {
       setLoading(true);
-      setError(null);
-      try {
-        const catalog = await catalogSearch();
-        if (cancelled) return;
-
-        if (q.length < 2) {
-          setResults(catalog);
-          return;
-        }
-
-        setResults(catalog);
-
-        const [usdaFoods, offFoods] = await Promise.all([
-          fetchUsdaHits(q),
-          searchOffFoods(q),
-        ]);
-        if (cancelled) return;
-
-        const extra: SearchHit[] = [
-          ...usdaFoods.map((item) => ({
-            ...foodFromUsda(item, `usda:${item.fdcId}`),
-            pending: { kind: "usda" as const, item },
-          })),
-          ...offFoods.map((item) => ({
-            ...foodFromOff(item, `off:${item.barcode}`),
-            pending: { kind: "off" as const, item },
-          })),
-        ];
-        setResults(mergeSearchFoods(catalog, extra, 40));
-      } catch (err) {
-        console.info("Food search failed", err);
-        if (!cancelled) {
-          setError(ONLINE_SEARCH_UNAVAILABLE);
-          setResults([]);
-        }
-      } finally {
+      const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
+      void Promise.all([
+        supabase ? orNone(searchServer(supabase, q)).then(add) : null,
+        needsUsda
+          ? fetchUsdaHits(q).then((items) =>
+              add(
+                items.map((item) => ({
+                  ...foodFromUsda(item, `usda:${item.fdcId}`),
+                  pending: { kind: "usda" as const, item },
+                })),
+              ),
+            )
+          : null,
+        orNone(searchOffFoods(q)).then((items) =>
+          add(
+            items.map((item) => ({
+              ...foodFromOff(item, `off:${item.barcode}`),
+              pending: { kind: "off" as const, item },
+            })),
+          ),
+        ),
+      ]).finally(() => {
         if (!cancelled) setLoading(false);
-      }
-    }
-
-    const t = setTimeout(() => {
-      void run();
-    }, q.length === 0 ? 0 : 250);
+      });
+    }, PAUSE_MS);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
+      setLoading(false);
     };
-  }, [deferred, userId, favouriteIds]);
+  }, [deferred, ready, needsUsda]);
 
   const q = deferred.trim();
   const showBrowse = q.length < 2;
+  // Until the new word has an answer, the last list stays up instead of flashing empty.
+  const results: SearchHit[] =
+    !showBrowse && online.query === found.query
+      ? mergeSearchFoods(addFoods<SearchHit>(found.foods, online.foods, SHOWN), [], SHOWN)
+      : found.foods;
 
   const star = (foodId: string) => {
     startFav(async () => {
@@ -179,18 +221,15 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
   };
 
   const pick = async (food: SearchHit) => {
-    const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
-    if (!food.pending && !supabase) {
+    if (!food.pending) {
+      // Saving waits for this if it has to. Choosing the amount does not.
+      idToLog(food.id).catch((err: unknown) => console.info("Could not add food yet", err));
       onSelect(food);
       return;
     }
     setPicking(true);
     setError(null);
     try {
-      if (!food.pending) {
-        onSelect({ ...food, id: await ensureServerFood(supabase!, food.id) });
-        return;
-      }
       const saved =
         food.pending.kind === "usda"
           ? await saveUsdaFood(food.pending.item)
@@ -226,11 +265,7 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
         Create custom food
       </button>
 
-      {loading || picking ? (
-        <p className="font-sans text-sm text-muted">
-          {picking ? "Saving…" : "Searching…"}
-        </p>
-      ) : null}
+      {picking ? <p className="font-sans text-sm text-muted">Saving…</p> : null}
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
       {showBrowse ? (
@@ -253,7 +288,7 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
         <ul className="flex flex-col gap-2">
           {results.map((food) => (
             <FoodRow
-              key={food.id}
+              key={sameFoodKey(food)}
               food={food}
               favourited={favouriteIds.has(food.id)}
               pending={pendingFav || picking}
@@ -262,7 +297,12 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
               canFavourite={!food.pending}
             />
           ))}
-          {!loading && results.length === 0 ? (
+          {loading ? (
+            <li className="font-sans text-sm text-muted" role="status">
+              {results.length === 0 ? "Searching…" : "Looking online for more…"}
+            </li>
+          ) : null}
+          {!loading && ready && results.length === 0 ? (
             <li className="font-sans text-sm text-muted">
               No matches for that name. Try iyan, jollof, baked beans, or create
               a custom food.
