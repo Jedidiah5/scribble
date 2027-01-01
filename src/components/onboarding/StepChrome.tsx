@@ -2,6 +2,7 @@
 
 import type { OnboardingStep } from "@/lib/onboarding/schema";
 import { TOTAL_STEPS } from "@/lib/onboarding/schema";
+import { SetupScribby } from "./SetupScribby";
 
 type Props = {
   step: OnboardingStep;
@@ -48,8 +49,9 @@ export function StepChrome({
         <p className="mt-2 font-sans text-sm text-muted">{subtitle}</p>
       ) : null}
 
-      <div key={step} className="push-in mt-6 flex flex-1 flex-col gap-3">
+      <div key={step} className="push-in relative mt-6 flex flex-1 flex-col gap-3">
         {children}
+        <SetupScribby />
       </div>
 
       <div className="mt-8 flex gap-3">
