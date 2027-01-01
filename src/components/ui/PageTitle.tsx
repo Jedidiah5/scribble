@@ -8,14 +8,14 @@ export function PageTitle({
   aside?: React.ReactNode;
 }) {
   return (
-    <header className="flex items-end justify-between gap-3 px-1">
-      <div className="min-w-0">
-        <h1 className="text-[34px] font-bold leading-[1.1] tracking-[-0.035em] text-ink">
+    <header className="px-1">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 text-[34px] font-bold max-[340px]:text-[28px] leading-[1.1] tracking-[-0.035em] text-ink">
           {children}
         </h1>
-        {detail ? <p className="mt-1 text-[15px] text-muted">{detail}</p> : null}
+        {aside}
       </div>
-      {aside}
+      {detail ? <p className="mt-1 text-[15px] text-muted">{detail}</p> : null}
     </header>
   );
 }
