@@ -246,3 +246,11 @@ Full architecture document: https://claude.ai/artifact/9ic5WGj5HyoRRU6cW8FCXL
 ## 14. Out of scope (do not build unless asked)
 
 Native apps, Apple Health / Google Fit sync, image uploads, social feeds, ads, any paid service, AI features before M22.
+
+## Security rules
+
+- `profiles` writes are limited by column. Nobody can set `is_admin` from the app. A new profile column needs its own `grant update`.
+- A row in `foods` or `exercises` with no `owner_id` is shown to everyone. Routes that use the service role must filter on `owner_id`, and never save what a person typed as a shared row.
+- Shared products are looked up again on the server. The request only names the barcode.
+- New outside addresses must be added to `lib/security/headers.ts`, or the browser blocks them.
+- Errors sent to the browser never include database messages.
