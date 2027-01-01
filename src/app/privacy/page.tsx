@@ -158,8 +158,9 @@ export default function PrivacyPage() {
           Mode or clear the site data.
         </p>
         <p>
-          Account data stays until you ask us to delete it. Scribble does
-          not currently offer an in-app delete-account button. Email{" "}
+          Account data stays until you delete it. Open Me and tap Delete my
+          account to remove your account and everything saved with it. If you
+          can&apos;t sign in, email{" "}
           <a href={`mailto:${CONTACT}`} className="underline">
             {CONTACT}
           </a>{" "}

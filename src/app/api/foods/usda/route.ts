@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { callerKey, overLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getServerAppUser } from "@/lib/auth/app-user-server";
 import { tryCreateClient } from "@/lib/supabase/server";
@@ -34,7 +35,12 @@ export async function GET(request: Request) {
     );
   }
 
-  const q = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  // The US list allows 1,000 searches an hour for the whole app.
+  if (overLimit(`usda:${callerKey(request, user)}`, 30)) {
+    return NextResponse.json({ foods: [] }, { status: 429 });
+  }
+
+  const q = new URL(request.url).searchParams.get("q")?.trim().slice(0, 80) ?? "";
   if (q.length < 2) {
     return NextResponse.json(
       { error: "Query must be at least 2 characters" },
@@ -117,11 +123,13 @@ export async function POST(request: Request) {
       "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
     )
     .eq("source_ref", sourceRef)
-    .is("deleted_at", null)
+    .is("owner_id", null)
+        .is("deleted_at", null)
     .maybeSingle();
 
   if (findError) {
-    return NextResponse.json({ error: findError.message }, { status: 500 });
+    console.error("USDA food not saved", findError.message);
+    return NextResponse.json({ error: "Couldn\'t save that food on the server." }, { status: 500 });
   }
 
   if (existing) {
@@ -199,6 +207,7 @@ export async function POST(request: Request) {
           "id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe",
         )
         .eq("source_ref", sourceRef)
+        .is("owner_id", null)
         .is("deleted_at", null)
         .maybeSingle();
       if (raced) {
@@ -222,7 +231,8 @@ export async function POST(request: Request) {
         });
       }
     }
-    return NextResponse.json({ error: insertError.message }, { status: 500 });
+    console.error("USDA food not saved", insertError.message);
+    return NextResponse.json({ error: "Couldn\'t save that food on the server." }, { status: 500 });
   }
 
   return NextResponse.json({

@@ -10,11 +10,13 @@ import {
 } from "@/lib/food/recipe";
 import { countFromLabel, countLabel, plural } from "@/lib/food/count-portions";
 import { fetchPortionOptions, quickPortions } from "@/lib/food/portion-options";
+import { idToLog } from "@/lib/food/server-catalog";
 import { saveFoodLog } from "@/lib/food/save-log";
 import { fetchRecipeIngredients } from "@/lib/food/save-recipe";
 import { saveCalibratedPortion } from "@/lib/food/portions";
 import type { FoodPortion, FoodSummary, Meal } from "@/lib/food/types";
 import { MEALS } from "@/lib/food/types";
+import { SAVE_FOOD_FAILED } from "@/lib/food/user-copy";
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import { getLocalFoodYield } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
@@ -102,10 +104,21 @@ export function AddToMeal({
       .catch(() => {
         // Keep the typical size that is already showing.
       });
+    const onServer = idToLog(food.id);
+    onServer
+      .then(async (id) => {
+        // Sizes they weighed themselves are kept under the server's id.
+        if (id === food.id) return;
+        const rows = await fetchPortionOptions({ ...food, id });
+        if (!cancelled) setPortions(rows);
+      })
+      .catch(() => {
+        // Saving tries again and says so if it still fails.
+      });
 
     if (food.is_recipe) {
       Promise.all([
-        fetchRecipeIngredients(food.id),
+        onServer.then(fetchRecipeIngredients),
         (async () => {
           if (!canUseRemoteBackend()) return getLocalFoodYield(food.id);
           const supabase = tryCreateClient();
@@ -113,7 +126,7 @@ export function AddToMeal({
           const yieldRes = await supabase
             .from("foods")
             .select("cooked_yield_g")
-            .eq("id", food.id)
+            .eq("id", await onServer)
             .maybeSingle();
           return yieldRes.data?.cooked_yield_g != null
             ? Number(yieldRes.data.cooked_yield_g)
@@ -173,8 +186,13 @@ export function AddToMeal({
     const g = Number(calibrateGrams);
     setError(null);
     startTransition(async () => {
+      const foodId = await idToLog(food.id).catch(() => null);
+      if (!foodId) {
+        setError(SAVE_FOOD_FAILED);
+        return;
+      }
       const result = await saveCalibratedPortion({
-        foodId: food.id,
+        foodId,
         unitName: calibrating.unit_name,
         grams: g,
       });
@@ -184,7 +202,7 @@ export function AddToMeal({
       }
       setCalibrating(null);
       setCalibrateGrams("");
-      setPortions(await fetchPortionOptions(food));
+      setPortions(await fetchPortionOptions({ ...food, id: foodId }));
       setPickedUnit(result.portion.unit_name);
       setReweighed(true);
     });
@@ -193,15 +211,20 @@ export function AddToMeal({
   const submit = () => {
     setError(null);
     startTransition(async () => {
+      const foodId = await idToLog(food.id).catch(() => null);
+      if (!foodId) {
+        setError(SAVE_FOOD_FAILED);
+        return;
+      }
       const result = await saveFoodLog({
         id: editing?.id,
         date,
         meal,
-        foodId: food.id,
+        foodId,
         grams: gramsNum,
         portionLabel: portion ? countLabel(countNum, portion.unit_name) : GRAMS,
         oilLevel: food.is_recipe && hasOil ? oilLevel : undefined,
-      }, food);
+      }, { ...food, id: foodId });
       if (!result.ok) {
         setError(result.error);
         return;

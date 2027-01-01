@@ -194,7 +194,7 @@ Motion:
 
 Tab bar (`TabBar.tsx`, `lib/ui/droplet.ts`): the droplet is a real lens, a clipped second copy of the row scaled around its centre, so it works on iPhone. It can be tapped or dragged. True edge refraction (`Refraction.tsx`) is Chromium only, because Safari does not support SVG filters in `backdrop-filter`.
 
-Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame. People call him Scribby. On Today he speaks in an ink bubble (`lib/mascot/remarks.ts`, `SpeechBubble`): the fact first, then the joke, and the number he means lights up. He starts at most once per visit and never repeats a topic in a day. Tone is Sweet, Cheeky (default), Savage or Quiet, set on Me and kept on the phone. He never jokes about weight, bodies or not eating, and is kind on every tone when someone goes over.
+Mascot (`BlobMascot`, `lib/mascot`): Scribble, a ball of black scribbled ink with two hand-drawn round white eyes. No mouth, no cheeks, no colour. Calm: it stares, glances and blinks. Sleepy when nothing is logged, sparks for eyes when a goal is hit. A tap redraws it as a star, heart, dumbbell or flame. People call him Scribby. On Today he speaks in an ink bubble (`lib/mascot/remarks.ts`, `SpeechBubble`): the fact first, then the joke, and the number he means lights up. He starts at most once per visit and never repeats a topic in a day. Tone is Sweet, Cheeky (default), Savage or Quiet, set on Me and kept on the phone. He never jokes about weight, bodies or not eating, and is kind on every tone when someone goes over. On Train he plans the week (`lib/train/plan.ts`): fixed rules, no AI. Each workout is saved as a routine; which day it is on is kept on the phone (`plan-store.ts`). From two days a week up, every part is trained at least twice, and the tests check every combination.
 
 Use and goal: onboarding asks "Just food" or "Food and gym" (`profiles.use_for`, editable on Me). `showsTraining` hides the Train tab, workouts and recomp for food only. The `build` goal is shown as "Gain weight": the target is a line to reach, so nothing turns red past it, and Today shows `GainCard`.
 
@@ -246,3 +246,11 @@ Full architecture document: https://claude.ai/artifact/9ic5WGj5HyoRRU6cW8FCXL
 ## 14. Out of scope (do not build unless asked)
 
 Native apps, Apple Health / Google Fit sync, image uploads, social feeds, ads, any paid service, AI features before M22.
+
+## Security rules
+
+- `profiles` writes are limited by column. Nobody can set `is_admin` from the app. A new profile column needs its own `grant update`.
+- A row in `foods` or `exercises` with no `owner_id` is shown to everyone. Routes that use the service role must filter on `owner_id`, and never save what a person typed as a shared row.
+- Shared products are looked up again on the server. The request only names the barcode.
+- New outside addresses must be added to `lib/security/headers.ts`, or the browser blocks them.
+- Errors sent to the browser never include database messages.

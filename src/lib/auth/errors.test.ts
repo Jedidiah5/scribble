@@ -102,5 +102,9 @@ describe("safeNextPath", () => {
   it("blocks open redirects", () => {
     assert.equal(safeNextPath("https://evil.example"), "/today");
     assert.equal(safeNextPath("//evil.example"), "/today");
+    assert.equal(safeNextPath("/\\evil.example"), "/today");
+    assert.equal(safeNextPath("/\t/evil.example"), "/today");
+    assert.equal(safeNextPath("/..//evil.example"), "/today");
+    assert.equal(safeNextPath("/food?date=2027-01-01#top"), "/food?date=2027-01-01#top");
   });
 });
