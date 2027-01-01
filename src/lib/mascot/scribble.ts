@@ -44,6 +44,8 @@ class Spring {
 export class Scribble {
   mood: MascotMood = "steady";
   shape: ShapeName = "ball";
+  /** Off when he has legs and stands on something. */
+  shadow = true;
 
   private shapes = buildShapes();
   /** Starts as a dot and draws itself out. */
@@ -245,7 +247,7 @@ export class Scribble {
     g.translate(x, y);
     g.scale(unit, -unit);
     g.lineCap = g.lineJoin = "round";
-    this.drawShadow(g, broad);
+    if (this.shadow) this.drawShadow(g, broad);
     g.translate(this.pullX.x * 0.6, this.y - (1 - tall) * 0.95 + this.pullY.x * 0.5);
     g.rotate(
       this.lean.x + (this.eyes === "dizzy" && !this.still ? Math.sin(t * 6) * 0.1 : 0) + (sleepy ? 0.05 : 0),

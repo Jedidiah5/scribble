@@ -5,13 +5,16 @@ type Props = {
   onClick: () => void;
   title: string;
   description?: string;
+  /** First answer of a question: Scribby can stand on it. */
+  first?: boolean;
 };
 
-export function ChoiceButton({ selected, onClick, title, description }: Props) {
+export function ChoiceButton({ selected, onClick, title, description, first }: Props) {
   return (
     <button
       type="button"
       onClick={onClick}
+      data-scribby={first ? "" : undefined}
       aria-pressed={selected}
       className={`min-h-11 w-full rounded-2xl px-4 py-3 text-left transition-colors ${
         selected

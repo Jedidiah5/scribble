@@ -40,11 +40,12 @@ function NumberField({
   suffix?: string;
 }) {
   return (
-    <label className="block" htmlFor={id}>
+    <label className="mt-3 block" htmlFor={id}>
       <span className="font-sans text-sm font-semibold text-ink">{label}</span>
       <div className="mt-1 flex items-center gap-2">
         <input
           id={id}
+          data-scribby=""
           type="text"
           inputMode="decimal"
           autoComplete="off"
@@ -190,6 +191,7 @@ export function OnboardingWizard() {
           <span className="font-sans text-sm font-semibold">Name</span>
           <input
             id="displayName"
+            data-scribby=""
             value={draft.displayName ?? ""}
             onChange={(e) => patch({ displayName: e.target.value })}
             className="mt-1 field min-h-11 w-full rounded-2xl px-3"
@@ -216,9 +218,10 @@ export function OnboardingWizard() {
             ["food", "Just food", "Calories, meals and weight. No gym screens"],
             ["both", "Food and gym", "Everything, plus workouts and exercises"],
           ] as const
-        ).map(([value, title, description]) => (
+        ).map(([value, title, description], i) => (
           <ChoiceButton
             key={value}
+            first={i === 0}
             selected={draft.useFor === value}
             title={title}
             description={description}
@@ -247,9 +250,10 @@ export function OnboardingWizard() {
             ],
             ["recomp", GOAL_LABELS.recomp, "Lose fat slowly while you keep lifting"],
           ] as const
-        ).filter(([value]) => value !== "recomp" || draft.useFor !== "food").map(([value, title, description]) => (
+        ).filter(([value]) => value !== "recomp" || draft.useFor !== "food").map(([value, title, description], i) => (
           <ChoiceButton
             key={value}
+            first={i === 0}
             selected={draft.goal === value}
             title={title}
             description={description}
@@ -262,7 +266,7 @@ export function OnboardingWizard() {
           />
         ))}
         {draft.goal && draft.goal !== "maintain" ? (
-          <div className="flex flex-col gap-2">
+          <div className="mt-2 flex flex-col gap-3">
             <p className="font-sans text-sm font-semibold">Weekly pace</p>
             {(
               [
@@ -270,9 +274,10 @@ export function OnboardingWizard() {
                 ["steady", "Steady", "About 0.5 kg a week"],
                 ["fast", "Fast", "About 0.75 kg a week"],
               ] as const
-            ).map(([value, title, description]) => (
+            ).map(([value, title, description], i) => (
               <ChoiceButton
                 key={value}
+                first={i === 0}
                 selected={draft.paceLabel === value}
                 title={title}
                 description={description}
@@ -322,10 +327,11 @@ export function OnboardingWizard() {
             title="Female"
           />
         </div>
-        <label className="block" htmlFor="birthDate">
+        <label className="mt-3 block" htmlFor="birthDate">
           <span className="font-sans text-sm font-semibold">Date of birth</span>
           <input
             id="birthDate"
+            data-scribby=""
             type="date"
             value={draft.birthDate ?? ""}
             onChange={(e) => patch({ birthDate: e.target.value })}
@@ -387,7 +393,7 @@ export function OnboardingWizard() {
             />
           </>
         )}
-        <p className="font-sans text-sm font-semibold">Daily activity</p>
+        <p className="mt-2 font-sans text-sm font-semibold">Daily activity</p>
         {(
           [
             ["sedentary", "Mostly sitting"],
@@ -396,9 +402,10 @@ export function OnboardingWizard() {
             ["active", "Active"],
             ["very_active", "Very active"],
           ] as const
-        ).map(([value, title]) => (
+        ).map(([value, title], i) => (
           <ChoiceButton
             key={value}
+            first={i === 0}
             selected={draft.activityLevel === value}
             title={title}
             onClick={() => patch({ activityLevel: value })}
@@ -509,6 +516,7 @@ function TargetField({
         <span className="font-sans text-xs text-muted">{suffix}</span>
       </span>
       <input
+        data-scribby="62"
         type="text"
         inputMode="numeric"
         autoComplete="off"
