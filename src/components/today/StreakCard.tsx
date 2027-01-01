@@ -6,9 +6,32 @@ import { streakNote, type Streak, type StreakDay } from "@/lib/today/streak";
 const weekday = (date: string, style: "narrow" | "long") =>
   new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: style });
 
+const CARD_ID = "streak";
+
+/** The flame and the number, next to the date. Opens the week further down. */
+export function StreakChip({ streak }: { streak: Streak }) {
+  if (streak.current < 1) return null;
+  return (
+    <button
+      type="button"
+      aria-label={`${streak.current} day streak. ${streakNote(streak)} Show the week`}
+      onClick={() =>
+        document.getElementById(CARD_ID)?.scrollIntoView({
+          block: "center",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        })
+      }
+      className="-my-1 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-card pl-3 pr-3.5 text-lg font-bold tabular-nums text-ink"
+    >
+      <Flame lit={streak.loggedToday} size={20} />
+      {streak.current}
+    </button>
+  );
+}
+
 export function StreakCard({ streak }: { streak: Streak }) {
   return (
-    <section className="surface p-5" aria-label="Logging streak">
+    <section id={CARD_ID} className="surface scroll-mt-20 p-5" aria-label="Logging streak">
       <div className="flex items-center gap-4">
         <Flame lit={streak.loggedToday} />
         <div className="min-w-0">
@@ -95,12 +118,12 @@ function Day({ day }: { day: StreakDay }) {
 }
 
 /** Filled once today is logged, an outline until then. */
-function Flame({ lit }: { lit: boolean }) {
+function Flame({ lit, size = 34 }: { lit: boolean; size?: number }) {
   return (
     <svg
       viewBox="0 0 32 36"
-      width="34"
-      height="38"
+      width={size}
+      height={Math.round(size * 1.125)}
       aria-hidden="true"
       className="shrink-0 text-ink"
       fill={lit ? "currentColor" : "none"}

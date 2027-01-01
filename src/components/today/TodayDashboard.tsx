@@ -16,7 +16,7 @@ import { isGaining } from "@/lib/nutrition/gaining";
 import { showsTraining } from "@/lib/profile/use-for";
 import { GainCard } from "./GainCard";
 import { MacroBars } from "./MacroBars";
-import { StreakCard } from "./StreakCard";
+import { StreakCard, StreakChip } from "./StreakCard";
 import { TodayBlobHero } from "./TodayBlobHero";
 
 export function TodayDashboard() {
@@ -148,12 +148,11 @@ export function TodayDashboard() {
 
   return (
     <section className="stagger flex flex-1 flex-col gap-4">
-      <PageTitle detail={`Hey ${data.name}`}>
-        {new Date(`${data.date}T12:00:00`).toLocaleDateString("en-GB", {
-          weekday: "long",
-          day: "numeric",
-          month: "short",
-        })}
+      <PageTitle
+        detail={`Hey ${data.name}`}
+        aside={data.streak && foodFirst ? <StreakChip streak={data.streak} /> : null}
+      >
+        {titleDate(data.date)}
       </PageTitle>
 
       {toast ? (
@@ -233,6 +232,18 @@ export function TodayDashboard() {
       {error ? <p className="text-sm text-tomato">{error}</p> : null}
     </section>
   );
+}
+
+/** Long dates lose the full weekday, so the streak fits on the same line. */
+function titleDate(date: string): string {
+  const write = (weekday: "long" | "short") =>
+    new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", {
+      weekday,
+      day: "numeric",
+      month: "short",
+    });
+  const full = write("long");
+  return full.length > 14 ? write("short") : full;
 }
 
 function SectionHead({
