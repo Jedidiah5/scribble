@@ -23,14 +23,17 @@ import type { MuscleMapGroup as FinishMuscle } from "@/lib/train/muscle-week";
 import { BackButton } from "@/components/ui/BackButton";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { Segmented } from "@/components/ui/Segmented";
+import { usePlan, usePlansSkipped } from "@/lib/train/plan-store";
 import { CustomExerciseForm } from "./CustomExerciseForm";
 import { ExerciseCharts } from "./ExerciseCharts";
 import { ExerciseDetail } from "./ExerciseDetail";
+import { AskScribby, PlanOffer, TodaysWorkout } from "./PlanCards";
 import { ExercisePickerRow } from "./ExercisePickerRow";
 import { TrainMuscleMap } from "./TrainMuscleMap";
 import { WorkoutFinishCelebration } from "./WorkoutFinishCelebration";
 import { WorkoutHistory } from "./WorkoutHistory";
 import { WorkoutLogger } from "./WorkoutLogger";
+import { WorkoutPlanner } from "./WorkoutPlanner";
 
 type Mode =
   | "home"
@@ -40,12 +43,15 @@ type Mode =
   | "history"
   | "charts"
   | "detail"
-  | "celebrate";
+  | "celebrate"
+  | "plan";
 
 const TRAIN_TABS = [
   { id: "home", label: "Workouts" },
   { id: "library", label: "Exercises" },
 ] as const;
+
+const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
 export function TrainHome({
   userId,
@@ -58,7 +64,9 @@ export function TrainHome({
 }) {
   const [mode, setMode] = useState<Mode>("home");
   const [session, setSession] = useState<ActiveWorkout | null>(null);
-  const [routines, setRoutines] = useState<RoutineSummary[]>([]);
+  const [routines, setRoutines] = useState<RoutineSummary[] | null>(null);
+  const plan = usePlan(userId);
+  const plansSkipped = usePlansSkipped();
   const [recent, setRecent] = useState<WorkoutHistoryItem[]>([]);
   const [exercises, setExercises] = useState<ExerciseSummary[]>([]);
   const [query, setQuery] = useState("");
@@ -215,6 +223,16 @@ export function TrainHome({
     });
   };
 
+  /** From a plan, where only the name is known. */
+  const openByName = (name: string) => {
+    listExercises(name)
+      .then((rows) => {
+        const exercise = rows.find((row) => row.name === name);
+        if (exercise) openDetail(exercise, "plan");
+      })
+      .catch(() => setError("Could not open that exercise."));
+  };
+
   const openDetail = (exercise: ExerciseSummary, back: Mode) => {
     setDetail(exercise);
     setDetailBack(back);
@@ -315,6 +333,36 @@ export function TrainHome({
     );
   }
 
+  if (screen === "plan") {
+    return (
+      <>
+        <WorkoutPlanner
+          sex={sex}
+          start={plan ?? undefined}
+          onBack={() => setMode("home")}
+          onSaved={() => {
+            void reloadRoutines();
+            setMode("home");
+          }}
+          onOpenExercise={openByName}
+        />
+        {detailSheet}
+      </>
+    );
+  }
+
+  const planned = (plan?.week ?? []).flatMap(({ day, routineId }) => {
+    const routine = routines?.find((row) => row.id === routineId);
+    return routine ? [{ day, routine }] : [];
+  });
+  const notListed = new Set([
+    ...planned.map(({ routine }) => routine.id),
+    ...(plan?.retired ?? []),
+  ]);
+  const otherRoutines = (routines ?? []).filter((routine) => !notListed.has(routine.id));
+  const isNew = routines != null && routines.length === 0 && recent.length === 0;
+  const offerPlan = isNew && !plansSkipped && !session;
+
   const tabs = (
     <Segmented
       label="Train"
@@ -392,6 +440,42 @@ export function TrainHome({
     );
   }
 
+  /** With a plan, or the offer of one, an empty workout is the second choice. */
+  const planFirst = !session && (offerPlan || planned.length > 0);
+  const startButtons = (
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={beginEmpty}
+        className={`min-h-14 flex-1 rounded-full px-4 text-base font-semibold disabled:opacity-40 ${
+          session || planFirst ? "btn-quiet" : "bg-ink text-card"
+        }`}
+      >
+        {session ? "Start new" : "Start empty workout"}
+      </button>
+      {session ? (
+        <button
+          type="button"
+          onClick={() => {
+            startTransition(async () => {
+              const active = await getActiveWorkout(userId);
+              if (active) {
+                setSession(active);
+                setMode("session");
+              } else {
+                setSession(null);
+              }
+            });
+          }}
+          className="order-first min-h-14 flex-1 rounded-full bg-ink px-5 text-base font-semibold text-card"
+        >
+          Resume workout
+        </button>
+      ) : null}
+    </div>
+  );
+
   return (
     <>
     <section className="stagger flex flex-1 flex-col gap-4">
@@ -405,41 +489,27 @@ export function TrainHome({
       ) : null}
       {error ? <p className="font-sans text-sm text-tomato">{error}</p> : null}
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={beginEmpty}
-          className={`min-h-14 flex-1 rounded-full px-4 text-base font-semibold disabled:opacity-40 ${
-            session ? "btn-quiet" : "bg-ink text-card"
-          }`}
-        >
-          {session ? "Start new" : "Start empty workout"}
-        </button>
-        {session ? (
-          <button
-            type="button"
-            onClick={() => {
-              startTransition(async () => {
-                const active = await getActiveWorkout(userId);
-                if (active) {
-                  setSession(active);
-                  setMode("session");
-                } else {
-                  setSession(null);
-                }
-              });
-            }}
-            className="order-first min-h-14 flex-1 rounded-full bg-ink px-5 text-base font-semibold text-card"
-          >
-            Resume workout
-          </button>
-        ) : null}
-      </div>
+      {planFirst ? null : startButtons}
 
-      <div className="surface px-5 py-4">
-        <h2 className="text-xl font-bold tracking-tight text-ink">Routines</h2>
-        {routines.length === 0 ? (
+      {planned.length > 0 ? (
+        <TodaysWorkout
+          planned={planned}
+          cardioDay={plan?.cardioDay ?? null}
+          doneToday={recent.find((row) => isToday(row.endedAt))?.routineName ?? null}
+          disabled={pending}
+          onStart={beginRoutine}
+          onChange={() => setMode("plan")}
+        />
+      ) : offerPlan ? (
+        <PlanOffer onPlan={() => setMode("plan")} />
+      ) : null}
+      {planFirst ? startButtons : null}
+
+      <div className={`surface px-5 py-4 ${planned.length > 0 && otherRoutines.length === 0 ? "hidden" : ""}`}>
+        <h2 className="text-xl font-bold tracking-tight text-ink">
+          {planned.length > 0 ? "Other routines" : "Routines"}
+        </h2>
+        {otherRoutines.length === 0 ? (
           <>
             <p className="mt-1 text-[15px] text-muted">
               Start with ready-made Push, Pull and Legs days.
@@ -455,7 +525,7 @@ export function TrainHome({
           </>
         ) : (
           <ul className="mt-2 divide-y divide-line">
-            {routines.map((routine) => (
+            {otherRoutines.map((routine) => (
               <li key={routine.id}>
                 <button
                   type="button"
@@ -480,6 +550,9 @@ export function TrainHome({
             ))}
           </ul>
         )}
+        {routines != null && planned.length === 0 && !offerPlan ? (
+          <AskScribby onPlan={() => setMode("plan")} />
+        ) : null}
       </div>
 
       <div className="surface px-5 py-4">
