@@ -91,8 +91,11 @@ export async function syncCatalogFood(
   const id = existing.id;
   done.set(food.id, id);
 
-  if (changed && food.is_recipe) await syncRecipe(admin, food, id, done);
-  await syncPortions(admin, food, id);
+  // Someone is waiting to log this, so nothing here queues behind anything else.
+  await Promise.all([
+    changed && food.is_recipe ? syncRecipe(admin, food, id, done) : null,
+    syncPortions(admin, food, id),
+  ]);
   return id;
 }
 
@@ -102,18 +105,22 @@ async function syncRecipe(
   id: string,
   done: Map<string, string>,
 ): Promise<void> {
-  const rows = [];
-  for (const line of CATALOG_RECIPE_INGREDIENTS.filter((l) => l.recipeFoodId === food.id)) {
-    const ingredient = byId.get(line.ingredientFoodId);
-    if (!ingredient) continue;
-    rows.push({
-      id: crypto.randomUUID(),
-      recipe_food_id: id,
-      ingredient_food_id: await syncCatalogFood(admin, ingredient, done),
-      grams: line.grams,
-      role: line.role,
-    });
-  }
+  const lines = CATALOG_RECIPE_INGREDIENTS.filter((line) => line.recipeFoodId === food.id);
+  const rows = (
+    await Promise.all(
+      lines.map(async (line) => {
+        const ingredient = byId.get(line.ingredientFoodId);
+        if (!ingredient) return null;
+        return {
+          id: crypto.randomUUID(),
+          recipe_food_id: id,
+          ingredient_food_id: await syncCatalogFood(admin, ingredient, done),
+          grams: line.grams,
+          role: line.role,
+        };
+      }),
+    )
+  ).filter((row) => row != null);
   const old = await admin
     .from("recipe_ingredients")
     .update({ deleted_at: new Date().toISOString() })
@@ -136,13 +143,14 @@ async function syncPortions(admin: Admin, food: CatalogFood, id: string): Promis
   if (error) throw new Error(error.message);
 
   const have = new Map((data ?? []).map((row) => [row.unit_name.toLowerCase(), row]));
-  for (const portion of wanted) {
-    const row = have.get(portion.unit_name.toLowerCase());
-    have.delete(portion.unit_name.toLowerCase());
-    if (row && Number(row.grams) === portion.grams) continue;
-    const { error: writeError } = row
-      ? await admin.from("food_portions").update({ grams: portion.grams }).eq("id", row.id)
-      : await admin.from("food_portions").insert({
+  const writes = wanted.flatMap((portion) => {
+    const key = portion.unit_name.toLowerCase();
+    const row = have.get(key);
+    have.delete(key);
+    if (row && Number(row.grams) === portion.grams) return [];
+    return row
+      ? admin.from("food_portions").update({ grams: portion.grams }).eq("id", row.id)
+      : admin.from("food_portions").insert({
           id: crypto.randomUUID(),
           food_id: id,
           owner_id: null,
@@ -150,14 +158,15 @@ async function syncPortions(admin: Admin, food: CatalogFood, id: string): Promis
           grams: portion.grams,
           calibrated: false,
         });
-    if (writeError) throw new Error(writeError.message);
-  }
+  });
   // Shared sizes the app no longer ships, such as "wrap" on dry yam flour.
-  for (const row of have.values()) {
-    const { error: dropError } = await admin
+  const dropped = [...have.values()].map((row) =>
+    admin
       .from("food_portions")
       .update({ deleted_at: new Date().toISOString() })
-      .eq("id", row.id);
-    if (dropError) throw new Error(dropError.message);
+      .eq("id", row.id),
+  );
+  for (const result of await Promise.all([...writes, ...dropped])) {
+    if (result.error) throw new Error(result.error.message);
   }
 }
