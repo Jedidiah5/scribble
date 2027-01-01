@@ -7,6 +7,7 @@ import { BodyMeasurements } from "@/components/body/BodyMeasurements";
 import { AppleHealthSteps } from "@/components/body/AppleHealthSteps";
 import { StepsLog } from "@/components/body/StepsLog";
 import { InstallRow } from "@/components/pwa/InstallRow";
+import { DeleteAccount } from "@/components/me/DeleteAccount";
 import { ScribbyTone } from "@/components/me/ScribbyTone";
 import { ProfileEditor } from "@/components/me/ProfileEditor";
 import { SyncStatus } from "@/components/me/SyncStatus";
@@ -74,6 +75,7 @@ async function MeContent() {
           </Link>
         ) : null}
         <SignOutButton />
+        {user.mode === "remote" ? <DeleteAccount /> : null}
       </div>
     </section>
   );
