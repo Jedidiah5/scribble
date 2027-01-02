@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { VisitCounter } from "@/components/analytics/VisitCounter";
 import { SerwistProvider } from "@/components/pwa/SerwistProvider";
 import "./globals.css";
 
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SerwistProvider>
           <div className="flex min-h-full flex-1 flex-col">{children}</div>
         </SerwistProvider>
+        <VisitCounter />
       </body>
     </html>
   );
