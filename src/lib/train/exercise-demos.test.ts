@@ -57,4 +57,11 @@ describe("exercise demos", () => {
     assert.deepEqual(missingCatalog, []);
     assert.deepEqual(missingPosters, []);
   });
+
+  it("has the machines people look for in a gym", () => {
+    const names = EXERCISE_SEEDS.map((seed) => seed.name);
+    for (const name of ["Chest Press Machine", "Chest Fly Machine (Pec Deck)", "Shoulder Press Machine", "Seated Leg Curl", "Hip Abduction Machine"])
+      assert.ok(names.includes(name), name);
+    assert.equal(new Set(names).size, names.length);
+  });
 });

@@ -29,6 +29,10 @@ function mapExercise(row: {
   };
 }
 
+/** The words of a search, without the marks the database would read as "anything". */
+export const searchWords = (query: string) =>
+  query.toLowerCase().replace(/[%_\\]/g, " ").split(/\s+/).filter(Boolean);
+
 let adding: Promise<void> | null = null;
 
 /** Ask the server to add the exercises it does not have yet. Once per visit. */
@@ -60,10 +64,11 @@ export async function listExercises(
     .select("id, name, muscle_group, equipment, type, owner_id")
     .is("deleted_at", null)
     .order("name")
-    .limit(200);
+    .limit(500);
 
   if (q.length >= 1) {
-    req = req.ilike("name", `%${q}%`);
+    // Any order: "machine chest press" is "Chest Press Machine".
+    for (const word of searchWords(q)) req = req.ilike("name", `%${word}%`);
   }
   if (muscleGroups && muscleGroups.length > 0) {
     req = req.in("muscle_group", muscleGroups);

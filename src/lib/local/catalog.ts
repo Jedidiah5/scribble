@@ -423,10 +423,11 @@ export async function listLocalExercises(
     if (!unique.has(key)) unique.set(key, row);
   }
   const deduped = [...unique.values()];
-  const q = query.trim().toLowerCase();
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const muscles = muscleGroups?.map((group) => group.toLowerCase()) ?? [];
   const matched = deduped.filter((row) => {
-    const nameOk = !q || row.name.toLowerCase().includes(q);
+    const name = row.name.toLowerCase();
+    const nameOk = words.every((word) => name.includes(word));
     const muscleOk =
       muscles.length === 0 ||
       (row.muscle_group != null &&
@@ -434,7 +435,7 @@ export async function listLocalExercises(
     return nameOk && muscleOk;
   });
   matched.sort((a, b) => a.name.localeCompare(b.name));
-  return matched.slice(0, 80).map(exerciseFromRow);
+  return matched.slice(0, 500).map(exerciseFromRow);
 }
 
 export async function saveLocalExercise(
