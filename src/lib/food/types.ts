@@ -16,6 +16,17 @@ export type FoodSummary = {
   fat_per_100g: number;
   fibre_per_100g: number;
   is_recipe: boolean;
+  /** How it was logged the last time. Only on foods from someone's own diary. */
+  last?: LastLog;
+};
+
+export type LastLog = {
+  grams: number;
+  portion_label: string | null;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
 };
 
 export type FoodPortion = {

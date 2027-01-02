@@ -654,7 +654,8 @@ button.press-none:active {
   border-radius: 0 1rem 1rem 0;
 }
 
-body[data-workout-logger="true"] .app-header {
+body[data-workout-logger="true"] .app-header,
+body[data-bare="true"] .app-header {
   display: none;
 }
 
@@ -683,4 +684,93 @@ body[data-workout-logger="true"] .app-header {
     scale: 1;
     transition: opacity 0.2s;
   }
+}
+
+/* Voice: the button breathes out while it listens. */
+.mic-on::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  animation: mic-ring 1.6s ease-out infinite;
+  pointer-events: none;
+}
+
+.mic-on > svg {
+  position: relative;
+}
+
+@keyframes mic-ring {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.voice-wave i {
+  width: 5px;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+  transform: scaleY(0.14);
+  animation: voice-wave 990ms ease-in-out infinite;
+}
+
+@keyframes voice-wave {
+  0%,
+  100% {
+    transform: scaleY(0.14);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Inside a sheet, a card is just its contents. */
+.sheet .surface {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+/* Opening the app: he breathes while the day loads. */
+.splash-ball {
+  animation: splash-in 620ms var(--spring) backwards, splash-breathe 2.6s ease-in-out 620ms infinite;
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+
+@keyframes splash-breathe {
+  50% {
+    transform: translateY(-5px) scale(1.035, 0.985);
+  }
+}
+
+/* The box around the input shows the focus instead. */
+.ring-parent:focus-visible {
+  outline: none;
+}
+
+/* Sheets with forms are plain white, so grey fields stand out and can scroll. */
+.sheet-solid {
+  position: relative;
+  background-color: var(--card);
+}
+
+.sheet-solid :is(.btn-quiet, .field) {
+  background-color: var(--fill);
+}
+
+.sheet-solid h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.035em;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { VisitCounter } from "@/components/analytics/VisitCounter";
 import { SerwistProvider } from "@/components/pwa/SerwistProvider";
+import { launchImages } from "@/lib/pwa/launch-screens";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "default",
     title: "Scribble",
+    startupImage: launchImages,
   },
   formatDetection: {
     telephone: false,

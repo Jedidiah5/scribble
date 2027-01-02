@@ -7,10 +7,10 @@ import { isCloseMatch } from "@/lib/local/search-rank";
 import { readCountry } from "@/lib/profile/country";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { amountFor, findVoiceFoods, type VoiceLookups } from "./match-voice";
-import { parseVoiceTranscript, type VoiceSegment } from "./parse-voice";
+import { parseVoiceTranscript, splitFoods, type VoiceSegment } from "./parse-voice";
 import { fetchPortionsForUser } from "./portions";
 import { searchFoods } from "./search";
-import { hitsElsewhere } from "./server-catalog";
+import { hitsElsewhere, shippedHits } from "./server-catalog";
 import type { FoodSummary } from "./types";
 
 export type VoiceCandidate = {
@@ -47,9 +47,21 @@ export async function resolveVoiceTranscript(
   userId: string,
 ): Promise<VoiceCandidate[]> {
   const lookups = lookupsFor(userId);
-  return Promise.all(
+  const segments = await Promise.all(
     parseVoiceTranscript(transcript).map(async (segment) => {
-      const { food, suggestions } = await findVoiceFoods(segment.foodQuery, lookups);
+      const found = await findVoiceFoods(segment.foodQuery, lookups);
+      if (found.food) return [{ segment, found }];
+      const parts = await splitFoods(segment, async (words) =>
+        (await shippedHits(words, 1)).some((food) => isCloseMatch(food, words)),
+      );
+      if (!parts) return [{ segment, found }];
+      return Promise.all(
+        parts.map(async (part) => ({ segment: part, found: await findVoiceFoods(part.foodQuery, lookups) })),
+      );
+    }),
+  );
+  return Promise.all(
+    segments.flat().map(async ({ segment, found: { food, suggestions } }) => {
       const amount = food ? await amountFor(food, segment, lookups) : null;
       return {
         segment,

@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { clearLocalSession, isLocalModeActive } from "@/lib/auth/local-session-client";
-import { tryCreateClient } from "@/lib/supabase/client";
+import { signOutHere } from "@/lib/auth/sign-out";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -12,23 +11,7 @@ export function SignOutButton() {
 
   async function onClick() {
     setPending(true);
-    try {
-      if (!isLocalModeActive()) {
-        const supabase = tryCreateClient();
-        if (supabase) {
-          const { error } = await supabase.auth.signOut();
-          // No connection: at least this phone must forget the account.
-          if (error) await supabase.auth.signOut({ scope: "local" });
-        }
-      }
-    } catch {
-      // Still clear local state and leave.
-    }
-    try {
-      await clearLocalSession();
-    } catch {
-      // Ignore IndexedDB failures while signing out.
-    }
+    await signOutHere();
     router.replace("/login");
     router.refresh();
   }

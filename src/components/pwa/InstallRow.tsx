@@ -10,7 +10,7 @@ export function InstallRow() {
     <button
       type="button"
       onClick={showInstallSteps}
-      className="inline-flex min-h-13 items-center text-left text-[17px] font-medium"
+      className="inline-flex min-h-14 items-center text-left text-[17px] font-semibold tracking-[-0.015em]"
     >
       Add to Home Screen
     </button>

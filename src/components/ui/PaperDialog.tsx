@@ -16,6 +16,8 @@ type Props = {
   pending?: boolean;
   /** A card in the middle of the screen, instead of a sheet from the bottom. */
   centered?: boolean;
+  /** The content starts with its own heading, so the title is only read aloud. */
+  titleHidden?: boolean;
   onConfirm?: () => void;
   onCancel: () => void;
 };
@@ -29,6 +31,7 @@ export function PaperDialog({
   tone = "default",
   pending = false,
   centered = false,
+  titleHidden = false,
   onConfirm,
   onCancel,
 }: Props) {
@@ -68,7 +71,8 @@ export function PaperDialog({
 
   useEffect(() => {
     if (!open) return;
-    cancelRef.current?.focus();
+    // Long sheets must open at the top, not at the button.
+    cancelRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCancel();
     };
@@ -99,13 +103,13 @@ export function PaperDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`sheet liquid liquid-sheet w-full max-w-md rounded-[2.25rem] px-6 pb-6 ${
-          centered ? "max-h-full overflow-y-auto overscroll-contain pt-6" : ""
+        className={`sheet ${titleHidden ? "sheet-solid" : "liquid liquid-sheet"} max-h-full w-full max-w-md overflow-y-auto overscroll-contain rounded-[2.25rem] px-6 pb-6 ${
+          centered ? "pt-6" : ""
         }`}
       >
         {centered ? null : (
           <div
-            className="-mx-6 flex h-8 touch-none cursor-grab items-center justify-center"
+            className={`sticky top-0 z-[4] -mx-6 flex h-8 touch-none cursor-grab items-center justify-center ${titleHidden ? "bg-card" : ""}`}
             onPointerDown={(event) => {
               dragFrom.current = event.clientY;
               event.currentTarget.setPointerCapture(event.pointerId);
@@ -117,7 +121,7 @@ export function PaperDialog({
             <span className="h-[5px] w-9 rounded-full bg-black/20" />
           </div>
         )}
-        <h2 id={titleId} className="font-sans text-2xl font-bold tracking-tight text-ink">
+        <h2 id={titleId} className={titleHidden ? "sr-only" : "font-sans text-2xl font-bold tracking-tight text-ink"}>
           {title}
         </h2>
         <div className="mt-2 font-sans text-[15px] text-muted">{children}</div>

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 
 import { AppShell } from "@/components/shell/AppShell";
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { Splash } from "@/components/ui/Splash";
 import { loadPageUser } from "@/lib/auth/app-user-server";
 import { maybeSendWelcomeEmail } from "@/lib/email/welcome-server";
 import { isProfileOnboarded } from "@/lib/onboarding/profile-complete";
@@ -36,11 +36,7 @@ export default function AppLayout({
 }) {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-16">
-          <PageSkeleton label="Loading Scribble" />
-        </div>
-      }
+      fallback={<Splash />}
     >
       <AuthedAppLayout>{children}</AuthedAppLayout>
     </Suspense>

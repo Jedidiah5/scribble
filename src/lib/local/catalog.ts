@@ -8,7 +8,8 @@ import {
   type LocalRecipeIngredientRow,
 } from "@/lib/db/dexie";
 import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
-import type { FoodPortion, FoodSummary } from "@/lib/food/types";
+import { foodName } from "@/lib/food/product-name";
+import type { FoodPortion, FoodSummary, LastLog } from "@/lib/food/types";
 import type { RecipeIngredientLine } from "@/lib/food/recipe";
 import type { ExerciseSummary } from "@/lib/train/types";
 import { readCountry } from "@/lib/profile/country";
@@ -25,7 +26,7 @@ const EXERCISE_SEED_KEY = "localExerciseCatalog";
 function foodFromRow(row: LocalFoodRow): FoodSummary {
   return {
     id: row.id,
-    name: row.name,
+    name: foodName(row),
     brand: row.brand,
     aliases: row.aliases,
     region: row.region,
@@ -296,20 +297,25 @@ export async function listRecentLocalFoods(
     .filter((row) => row.deletedAt == null && row.food_id)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
-  const ids: string[] = [];
-  const seen = new Set<string>();
+  const lasts = new Map<string, LastLog>();
   for (const log of live) {
-    const id = log.food_id;
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    ids.push(id);
-    if (ids.length >= limit) break;
+    if (!log.food_id || lasts.has(log.food_id)) continue;
+    const { grams, portion_label, kcal, protein, carbs, fat } = log;
+    lasts.set(log.food_id, { grams, portion_label, kcal, protein, carbs, fat });
+    if (lasts.size >= limit) break;
   }
 
-  const rows = await getDb().localFoods.bulkGet(ids);
+  const rows = await getDb().localFoods.bulkGet([...lasts.keys()]);
   return rows
     .filter((row): row is LocalFoodRow => !!row)
-    .map(foodFromRow);
+    .map((row) => ({ ...foodFromRow(row), last: lasts.get(row.id) }));
+}
+
+/** Foods and recipes made on this phone. */
+export async function listOwnLocalFoods(userId: string): Promise<FoodSummary[]> {
+  await ensureLocalFoods();
+  const rows = await getDb().localFoods.filter((row) => row.ownerId === userId).toArray();
+  return rows.map(foodFromRow).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function getLocalFood(id: string): Promise<FoodSummary | null> {
@@ -423,10 +429,11 @@ export async function listLocalExercises(
     if (!unique.has(key)) unique.set(key, row);
   }
   const deduped = [...unique.values()];
-  const q = query.trim().toLowerCase();
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const muscles = muscleGroups?.map((group) => group.toLowerCase()) ?? [];
   const matched = deduped.filter((row) => {
-    const nameOk = !q || row.name.toLowerCase().includes(q);
+    const name = row.name.toLowerCase();
+    const nameOk = words.every((word) => name.includes(word));
     const muscleOk =
       muscles.length === 0 ||
       (row.muscle_group != null &&
@@ -434,7 +441,7 @@ export async function listLocalExercises(
     return nameOk && muscleOk;
   });
   matched.sort((a, b) => a.name.localeCompare(b.name));
-  return matched.slice(0, 80).map(exerciseFromRow);
+  return matched.slice(0, 500).map(exerciseFromRow);
 }
 
 export async function saveLocalExercise(

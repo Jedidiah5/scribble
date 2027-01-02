@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { IngestFoodInput } from "./ingest-schema";
 import { fetchOffByBarcode } from "./off";
+import { foodName } from "./product-name";
 import { macrosWithinAtwater } from "./sanity";
 import type { FoodSummary } from "./types";
 
@@ -35,6 +36,7 @@ export class FoodNumbersWrong extends Error {}
 
 export const toFood = (row: Row): FoodSummary => ({
   ...row,
+  name: foodName(row),
   aliases: row.aliases ?? [],
   confidence: row.confidence as FoodSummary["confidence"],
   kcal_per_100g: Number(row.kcal_per_100g),

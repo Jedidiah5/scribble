@@ -3,66 +3,19 @@
 import { canUseRemoteBackend, getAppUser } from "@/lib/auth/app-user";
 import { randomUUID } from "@/lib/id";
 import { tryCreateClient } from "@/lib/supabase/client";
-import type { FoodSummary } from "./types";
 
-function mapFood(row: {
-  id: string;
-  name: string;
-  brand: string | null;
-  aliases: string[] | null;
-  region: string;
-  source: string;
-  confidence: string;
-  kcal_per_100g: number | string;
-  protein_per_100g: number | string;
-  carbs_per_100g: number | string;
-  fat_per_100g: number | string;
-  fibre_per_100g: number | string;
-  is_recipe: boolean;
-}): FoodSummary {
-  return {
-    id: row.id,
-    name: row.name,
-    brand: row.brand,
-    aliases: row.aliases ?? [],
-    region: row.region,
-    source: row.source,
-    confidence: row.confidence as FoodSummary["confidence"],
-    kcal_per_100g: Number(row.kcal_per_100g),
-    protein_per_100g: Number(row.protein_per_100g),
-    carbs_per_100g: Number(row.carbs_per_100g),
-    fat_per_100g: Number(row.fat_per_100g),
-    fibre_per_100g: Number(row.fibre_per_100g),
-    is_recipe: row.is_recipe,
-  };
-}
-
-/** Favourite foods, newest favourite first. */
-export async function listFavouriteFoods(): Promise<FoodSummary[]> {
-  if (!canUseRemoteBackend()) return [];
-  const supabase = tryCreateClient();
+export async function isFavourite(foodId: string): Promise<boolean> {
+  const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
   const user = await getAppUser();
-  if (!supabase || !user) return [];
-
-  const { data, error } = await supabase
+  if (!supabase || !user) return false;
+  const { data } = await supabase
     .from("favourites")
-    .select(
-      "food_id, created_at, foods ( id, name, brand, aliases, region, source, confidence, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fibre_per_100g, is_recipe )",
-    )
+    .select("id")
     .eq("user_id", user.id)
+    .eq("food_id", foodId)
     .is("deleted_at", null)
-    .order("created_at", { ascending: false })
-    .limit(40);
-
-  if (error) throw new Error(error.message);
-
-  const out: FoodSummary[] = [];
-  for (const row of data ?? []) {
-    const food = row.foods;
-    if (!food || Array.isArray(food)) continue;
-    out.push(mapFood(food as Parameters<typeof mapFood>[0]));
-  }
-  return out;
+    .maybeSingle();
+  return data != null;
 }
 
 export type ToggleFavouriteResult =

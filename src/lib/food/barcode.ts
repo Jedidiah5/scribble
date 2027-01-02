@@ -7,6 +7,7 @@ import { tryCreateClient } from "@/lib/supabase/client";
 import { offMissNeedsManual } from "./external-food";
 import { fetchOffByBarcode } from "./off";
 import { ensurePackPortions, savePackPortions } from "./portion-options";
+import { foodName } from "./product-name";
 import { saveOffFood } from "./save-external";
 import type { FoodSummary } from "./types";
 import {
@@ -31,7 +32,7 @@ function mapRow(row: {
 }): FoodSummary {
   return {
     id: row.id,
-    name: row.name,
+    name: foodName(row),
     brand: row.brand,
     aliases: row.aliases ?? [],
     region: row.region,
