@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { packPortions, type CountPortion } from "./count-portions";
+import { cleanProductName } from "./product-name";
 
 /**
  * Open Food Facts product lookup — client only, by barcode (never type-ahead).
@@ -36,6 +37,7 @@ const offProductSchema = z.object({
   serving_quantity: looseNumber,
   product_quantity: looseNumber,
   countries_tags: z.array(z.string()).optional(),
+  categories_tags: z.array(z.string()).nullish().catch(null),
 });
 
 const offSearchSchema = z.object({
@@ -106,11 +108,9 @@ export function mapOffProduct(
     return null;
   }
 
-  const name =
-    product.product_name?.trim() ||
-    product.product_name_en?.trim() ||
-    null;
-  if (!name) return null;
+  const typed = product.product_name?.trim() || product.product_name_en?.trim();
+  if (!typed) return null;
+  const name = cleanProductName(typed);
 
   return {
     barcode,
@@ -125,6 +125,7 @@ export function mapOffProduct(
     source_ref: `off:${barcode}`,
     portions: packPortions({
       name,
+      categories: product.categories_tags ?? [],
       servingSize: product.serving_size,
       servingGrams: product.serving_quantity,
       packGrams: product.product_quantity,
@@ -154,6 +155,7 @@ export async function fetchOffByBarcode(
     "serving_quantity",
     "product_quantity",
     "countries_tags",
+    "categories_tags",
   ].join(",");
 
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`;

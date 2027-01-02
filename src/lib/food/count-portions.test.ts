@@ -84,6 +84,16 @@ describe("packPortions", () => {
     assert.deepEqual(units({ name: "Ready Salted Crisps", packGrams: 32.5 }), ["bag 32.5"]);
   });
 
+  it("counts by the kind of product when the name does not say", () => {
+    const cookies = ["en:snacks", "en:biscuits-and-cakes", "en:biscuits", "en:chocolate-chip-cookies"];
+    assert.deepEqual(units({ name: "Triple Treat", categories: cookies, packGrams: 200 }), ["cookie 20", "pack 200"]);
+    assert.deepEqual(
+      units({ name: "Triple Treat", categories: cookies, servingSize: "2 cookies (22 g)", packGrams: 200 }),
+      ["cookie 11", "pack 200"],
+    );
+    assert.deepEqual(units({ name: "Plain Thing", categories: ["en:biscuits-and-cakes"] }), []);
+  });
+
   it("leaves big packs out", () => {
     assert.deepEqual(units({ name: "Basmati Rice", packGrams: 5000 }), []);
   });
