@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   parseVoiceSegment,
-  parseVoiceTranscript,
+  parseVoiceTranscript, splitFoods,
   splitVoiceItems,
 } from "./parse-voice";
 
@@ -71,5 +71,23 @@ describe("parseVoiceTranscript", () => {
       count: 1,
       unit: "piece",
     });
+  });
+});
+
+describe("splitFoods", () => {
+  const foods = new Set(["eba", "egusi soup", "fried rice", "plantain", "chicken"]);
+  const isFood = async (words: string) => foods.has(words);
+  const one = (foodQuery: string) => ({ raw: foodQuery, foodQuery, quantity: { kind: "portion" as const, count: 1, unit: "wrap" } });
+
+  it("cuts foods said without a pause, and the amount stays with the first", async () => {
+    const parts = await splitFoods(one("eba egusi soup"), isFood);
+    assert.deepEqual(parts?.map((part) => part.foodQuery), ["eba", "egusi soup"]);
+    assert.deepEqual(parts?.map((part) => part.quantity.kind), ["portion", "unknown"]);
+    const three = await splitFoods(one("fried rice plantain chicken"), isFood);
+    assert.deepEqual(three?.map((part) => part.foodQuery), ["fried rice", "plantain", "chicken"]);
+  });
+
+  it("leaves words it does not know alone", async () => {
+    assert.equal(await splitFoods(one("mystery egusi soup"), isFood), null);
   });
 });

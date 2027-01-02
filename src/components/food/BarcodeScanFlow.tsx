@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { resolveBarcode } from "@/lib/food/barcode";
 import type { FoodSummary } from "@/lib/food/types";
+import { BarcodeLooking } from "./BarcodeLooking";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { ManualLabelForm, type LabelDraft } from "./ManualLabelForm";
 
@@ -31,6 +32,14 @@ export function BarcodeScanFlow({ onFood, onCancel }: Props) {
   const [error, setError] = useState<string | null>(null);
   const lastRef = useRef<{ code: string; at: number } | null>(null);
 
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
+
   const handleDetected = useCallback(async (barcode: string) => {
     const now = Date.now();
     const last = lastRef.current;
@@ -44,6 +53,8 @@ export function BarcodeScanFlow({ onFood, onCancel }: Props) {
 
     try {
       const result = await resolveBarcode(barcode);
+      // Cancelled while it was looking.
+      if (left.current) return;
       if (result.status === "local" || result.status === "ingested") {
         onFood(result.food);
         return;
@@ -78,20 +89,7 @@ export function BarcodeScanFlow({ onFood, onCancel }: Props) {
   }
 
   if (phase.kind === "looking") {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="font-sans text-sm text-muted">
-          Looking up {phase.barcode}…
-        </p>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="btn-quiet min-h-11 rounded-full px-3 font-sans text-sm font-semibold"
-        >
-          Cancel
-        </button>
-      </div>
-    );
+    return <BarcodeLooking barcode={phase.barcode} onCancel={onCancel} />;
   }
 
   return (

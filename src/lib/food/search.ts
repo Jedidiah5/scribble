@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { foodName } from "./product-name";
 import { findOnServer, mergeWithCatalog, shippedHits } from "./server-catalog";
-import type { FoodSummary } from "./types";
+import type { FoodSummary, LastLog } from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -58,15 +58,30 @@ export const NO_FOODS: MyFoods = { recent: [], favourites: [], own: [] };
 
 const RECENT_FOODS = 20;
 
-function embeddedFoods(rows: { foods: unknown }[] | null): KnownFood[] {
+type LoggedRow = { foods: unknown } & Partial<Record<keyof LastLog, number | string | null>>;
+
+function lastLog(row: LoggedRow): LastLog | undefined {
+  if (!(Number(row.grams) > 0)) return undefined;
+  return {
+    grams: Number(row.grams),
+    portion_label: row.portion_label == null ? null : String(row.portion_label),
+    kcal: Number(row.kcal),
+    protein: Number(row.protein),
+    carbs: Number(row.carbs),
+    fat: Number(row.fat),
+  };
+}
+
+function embeddedFoods(rows: LoggedRow[] | null): KnownFood[] {
   const seen = new Set<string>();
   const out: KnownFood[] = [];
-  for (const { foods } of rows ?? []) {
+  for (const row of rows ?? []) {
+    const { foods } = row;
     if (!foods || Array.isArray(foods)) continue;
     const food = mapFood(foods as Parameters<typeof mapFood>[0]);
     if (seen.has(food.id)) continue;
     seen.add(food.id);
-    out.push(food);
+    out.push({ ...food, last: lastLog(row) });
   }
   return out;
 }
@@ -75,7 +90,7 @@ export async function loadMyFoods(supabase: Client, userId: string): Promise<MyF
   const [logs, favourites, own] = await Promise.all([
     supabase
       .from("food_logs")
-      .select(`created_at, foods ( ${FOOD_FIELDS} )`)
+      .select(`created_at, grams, portion_label, kcal, protein, carbs, fat, foods ( ${FOOD_FIELDS} )`)
       .eq("user_id", userId)
       .is("deleted_at", null)
       .not("food_id", "is", null)
@@ -98,10 +113,13 @@ export async function loadMyFoods(supabase: Client, userId: string): Promise<MyF
   ]);
   const error = logs.error ?? favourites.error ?? own.error;
   if (error) throw new Error(error.message);
+  const logged = embeddedFoods(logs.data);
+  const lasts = new Map(logged.map((food) => [food.id, food.last]));
+  const withLast = (food: KnownFood): KnownFood => ({ ...food, last: lasts.get(food.id) });
   return {
-    recent: embeddedFoods(logs.data).slice(0, RECENT_FOODS),
-    favourites: embeddedFoods(favourites.data),
-    own: (own.data ?? []).map(mapFood),
+    recent: logged.slice(0, RECENT_FOODS),
+    favourites: embeddedFoods(favourites.data).map(withLast),
+    own: (own.data ?? []).map(mapFood).map(withLast),
   };
 }
 

@@ -35,6 +35,7 @@ import { AddToMeal } from "./AddToMeal";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { FoodSearch } from "./FoodSearch";
 import { ManualFoodForm } from "./ManualFoodForm";
+import { MealHeader } from "./MealHeader";
 import { RecipeBuilder } from "./RecipeBuilder";
 import { speechSupported, VoiceLog } from "./VoiceLog";
 import { BackButton } from "@/components/ui/BackButton";
@@ -48,6 +49,12 @@ const BarcodeScanFlow = dynamic(
   () => import("./BarcodeScanFlow").then((mod) => mod.BarcodeScanFlow),
   { ssr: false, loading: () => <div className="skeleton aspect-[3/4] w-full" /> },
 );
+
+const SCAN_ICON = <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8.5 8.5v7M12 8.5v7M15.5 8.5v7" />;
+
+const VOICE_ICON = <path d="M12 3.5a2.7 2.7 0 0 1 2.7 2.7v5a2.7 2.7 0 0 1-5.4 0v-5A2.7 2.7 0 0 1 12 3.5ZM6 11.5a6 6 0 0 0 12 0M12 17.5v3" />;
+
+const RECIPE_ICON = <path d="M6 4h10.5A1.5 1.5 0 0 1 18 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5V4ZM9.5 8.5h5M9.5 12h5" />;
 
 type Mode =
   | { kind: "diary" }
@@ -205,6 +212,16 @@ export function FoodDiary({
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
+  // Adding food has its own header, so the logo makes room.
+  const bare = mode.kind === "search";
+  useEffect(() => {
+    if (!bare) return;
+    document.body.dataset.bare = "true";
+    return () => {
+      delete document.body.dataset.bare;
+    };
+  }, [bare]);
+
   // Each screen in this flow starts at its own top.
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -349,46 +366,35 @@ export function FoodDiary({
 
   if (mode.kind === "search") {
     return (
-      <Panel onBack={() => setMode({ kind: "diary" })} title="Add food">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setMode({ kind: "scan", meal: mode.meal })}
-            className="min-h-11 rounded-full bg-ink px-3 font-sans text-xs font-semibold text-card"
-          >
-            Scan barcode
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode({ kind: "recipe", meal: mode.meal })}
-            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
-          >
-            Recipe builder
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode({ kind: "combos", meal: mode.meal })}
-            className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
-          >
-            Combos
-          </button>
-          {micOk ? (
-            <button
-              type="button"
-              onClick={() => setMode({ kind: "voice", meal: mode.meal })}
-              className="btn-quiet min-h-11 rounded-full px-3 font-sans text-xs font-semibold"
-            >
-              Voice
-            </button>
-          ) : null}
-        </div>
+      <section key="search" className="push-in flex flex-1 flex-col gap-3.5 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <MealHeader
+          meal={mode.meal}
+          onBack={() => setMode({ kind: "diary" })}
+          onMeal={(meal) => setMode({ kind: "search", meal })}
+        />
         <FoodSearch
           userId={userId}
+          logTo={{ date, meal: mode.meal, onChange: () => void reload() }}
           startQuery={startFind}
           onCreateManual={() => setMode({ kind: "manual", meal: mode.meal })}
           onSelect={(food) => setMode({ kind: "add", meal: mode.meal, food })}
-        />
-      </Panel>
+        >
+          <div className="grid grid-cols-4 gap-2">
+            <QuickAction label="Scan" onClick={() => setMode({ kind: "scan", meal: mode.meal })}>
+              {SCAN_ICON}
+            </QuickAction>
+            <QuickAction label={micOk ? "Voice" : "Type"} onClick={() => setMode({ kind: "voice", meal: mode.meal })}>
+              {VOICE_ICON}
+            </QuickAction>
+            <QuickAction label="Recipe" onClick={() => setMode({ kind: "recipe", meal: mode.meal })}>
+              {RECIPE_ICON}
+            </QuickAction>
+            <QuickAction label="Combos" onClick={() => setMode({ kind: "combos", meal: mode.meal })}>
+              <path d="m12 3.5 8.5 4.3-8.5 4.3-8.5-4.3zM3.5 12.2l8.5 4.3 8.5-4.3M3.5 16.500l8.5 4.3 8.5-4.3" />
+            </QuickAction>
+          </div>
+        </FoodSearch>
+      </section>
     );
   }
 
@@ -437,21 +443,17 @@ export function FoodDiary({
 
   if (mode.kind === "voice") {
     return (
-      <Panel
+      <VoiceLog
+        userId={userId}
+        date={date}
+        meal={mode.meal}
+        onMeal={(meal) => setMode({ kind: "voice", meal })}
         onBack={() => setMode({ kind: "search", meal: mode.meal })}
-        title="Voice log"
-      >
-        <VoiceLog
-          userId={userId}
-          date={date}
-          meal={mode.meal}
-          onBack={() => setMode({ kind: "search", meal: mode.meal })}
-          onDone={async () => {
-            await reload();
-            setMode({ kind: "diary" });
-          }}
-        />
-      </Panel>
+        onDone={async () => {
+          await reload();
+          setMode({ kind: "diary" });
+        }}
+      />
     );
   }
 
@@ -599,19 +601,19 @@ export function FoodDiary({
           label="Scan"
           onClick={() => setMode({ kind: "scan", meal: activeMealNow() })}
         >
-          <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8.5 8.5v7M12 8.5v7M15.5 8.5v7" />
+          {SCAN_ICON}
         </QuickAction>
         <QuickAction
           label={micOk ? "Voice" : "Quick type"}
           onClick={() => setMode({ kind: "voice", meal: activeMealNow() })}
         >
-          <path d="M12 3.5a2.7 2.7 0 0 1 2.7 2.7v5a2.7 2.7 0 0 1-5.4 0v-5A2.7 2.7 0 0 1 12 3.5ZM6 11.5a6 6 0 0 0 12 0M12 17.5v3" />
+          {VOICE_ICON}
         </QuickAction>
         <QuickAction
           label="Recipe"
           onClick={() => setMode({ kind: "recipe", meal: activeMealNow() })}
         >
-          <path d="M6 4h10.5A1.5 1.5 0 0 1 18 5.5V20H7.5A1.5 1.5 0 0 1 6 18.5V4ZM9.5 8.5h5M9.5 12h5" />
+          {RECIPE_ICON}
         </QuickAction>
       </div>
 

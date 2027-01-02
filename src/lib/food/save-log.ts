@@ -228,14 +228,16 @@ export async function withSavedChanges(
 
 /**
  * Log the same entries again on another day. The calories come from the entries
- * themselves, so nothing has to be looked up.
+ * themselves, so nothing has to be looked up. Gives back the new ids.
  */
-export async function repeatFoodLogs(rows: FoodLogRow[], date: string): Promise<void> {
+export async function repeatFoodLogs(rows: Omit<FoodLogRow, "id" | "date">[], date: string): Promise<string[]> {
   const user = await getAppUser();
   if (!user) throw new Error("Not signed in");
 
+  const added: string[] = [];
   for (const row of rows) {
     const id = randomUUID();
+    added.push(id);
     const updatedAt = new Date().toISOString();
     const { meal, food_id, grams, portion_label, kcal, protein, carbs, fat } = row;
     const entry = { id, date, meal, food_id, grams, portion_label, kcal, protein, carbs, fat };
@@ -256,6 +258,7 @@ export async function repeatFoodLogs(rows: FoodLogRow[], date: string): Promise<
       updatedAt,
     });
   }
+  return added;
 }
 
 /** What this phone already has for the day, to show while the server answers. */

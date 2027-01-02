@@ -22,6 +22,7 @@ import { getLocalFoodYield } from "@/lib/local/catalog";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { CountStepper } from "./CountStepper";
+import { FavouriteStar } from "./FavouriteStar";
 
 type Props = {
   food: FoodSummary;
@@ -242,7 +243,10 @@ export function AddToMeal({
             {Math.round(effectiveFood.kcal_per_100g)} kcal / 100 g
           </p>
         </div>
-        <ConfidenceBadge confidence={food.confidence} />
+        <div className="flex shrink-0 items-center gap-2">
+          <ConfidenceBadge confidence={food.confidence} />
+          {canUseRemoteBackend() ? <FavouriteStar foodId={food.id} name={food.name} /> : null}
+        </div>
       </div>
 
       <fieldset>
