@@ -10,7 +10,7 @@ import {
   readLastSnapshot,
   type TodaySnapshot,
 } from "@/lib/today/load-day";
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { markOpened, OpeningScreen } from "@/components/ui/OpeningScreen";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { isGaining } from "@/lib/nutrition/gaining";
 import { showsTraining } from "@/lib/profile/use-for";
@@ -84,8 +84,13 @@ export function TodayDashboard() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [reload]);
 
+  const shown = data != null || error != null;
+  useEffect(() => {
+    if (shown) markOpened();
+  }, [shown]);
+
   if (!data && !error) {
-    return <PageSkeleton label="Loading today" />;
+    return <OpeningScreen label="Loading today" />;
   }
 
   if (error && !data) {

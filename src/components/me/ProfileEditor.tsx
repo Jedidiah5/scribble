@@ -36,6 +36,7 @@ type Props = {
   activityLevel: string | null;
   paceKgWeek: number | null;
   targetMode: string | null;
+  onSaved?: () => void;
 };
 
 const GOALS: Goal[] = ["lose", "maintain", "build", "recomp"];
@@ -56,6 +57,8 @@ function asGoal(value: string | null): Goal {
   return "maintain";
 }
 
+export type ProfileProps = Omit<Props, "onSaved">;
+
 export function ProfileEditor({
   displayName,
   goal,
@@ -72,9 +75,9 @@ export function ProfileEditor({
   activityLevel,
   paceKgWeek,
   targetMode,
+  onSaved,
 }: Props) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState(displayName);
   const [nextGoal, setNextGoal] = useState<Goal>(asGoal(goal));
   const [nextUse, setNextUse] = useState<UseFor>(asUse(useFor));
@@ -178,42 +181,14 @@ export function ProfileEditor({
       }
       setSaved(true);
       router.refresh();
+      onSaved?.();
     });
   };
 
   return (
     <section className="surface p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-sans text-xl font-bold tracking-tight text-ink">Daily targets</h2>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="btn-quiet min-h-11 rounded-full px-5 text-sm font-semibold"
-        >
-          {open ? "Close" : "Edit"}
-        </button>
-      </div>
-
-      {!open ? (
-        <dl className="mt-4 grid grid-cols-4 divide-x divide-line text-center">
-          {(
-            [
-              ["kcal", kcalTarget],
-              ["Protein", proteinG],
-              ["Carbs", carbsG],
-              ["Fat", fatG],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label} className="flex flex-col-reverse">
-              <dt className="text-[13px] text-muted">{label}</dt>
-              <dd className="text-xl font-bold tracking-tight tabular-nums text-ink">
-                {value != null ? value.toLocaleString("en-GB") : "–"}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <div className="rise mt-4 flex flex-col gap-4">
+      <h2 className="text-2xl font-bold tracking-[-0.035em] text-ink">You and your targets</h2>
+        <div className="mt-4 flex flex-col gap-4">
           <label className="block" htmlFor="me-name">
             <span className="font-sans text-sm font-semibold">Display name</span>
             <input
@@ -385,7 +360,6 @@ export function ProfileEditor({
             {pending ? "Saving…" : "Save profile"}
           </button>
         </div>
-      )}
     </section>
   );
 }

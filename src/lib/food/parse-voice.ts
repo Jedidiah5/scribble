@@ -306,3 +306,24 @@ export function parseVoiceSegment(phrase: string): VoiceSegment {
 export function parseVoiceTranscript(transcript: string): VoiceSegment[] {
   return splitVoiceItems(transcript).map(parseVoiceSegment);
 }
+
+/**
+ * Phones leave out the commas, so "eba egusi soup" arrives as one food. Cuts it
+ * where both sides are foods, keeping the longest name on the left. Null when
+ * there is no such place.
+ */
+export async function splitFoods(
+  segment: VoiceSegment,
+  isFood: (words: string) => Promise<boolean>,
+): Promise<VoiceSegment[] | null> {
+  const words = segment.foodQuery.split(" ").filter(Boolean);
+  for (let cut = words.length - 1; cut > 0; cut--) {
+    const left = words.slice(0, cut).join(" ");
+    const right = words.slice(cut).join(" ");
+    if (!(await isFood(left))) continue;
+    const rest: VoiceSegment = { raw: right, foodQuery: right, quantity: { kind: "unknown" } };
+    const after = (await isFood(right)) ? [rest] : await splitFoods(rest, isFood);
+    if (after) return [{ ...segment, raw: left, foodQuery: left }, ...after];
+  }
+  return null;
+}
