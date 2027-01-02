@@ -100,7 +100,7 @@ describe("restaurant food", () => {
   });
 });
 
-test("a food from another country can be told apart from a loose match at home", async () => {
+it("a food from another country can be told apart from a loose match at home", async () => {
   const { isCloseMatch } = await import("./search-rank");
   const { foods } = await loadCountryList("ca");
   assert.ok(foods.some((food) => isCloseMatch(food, "poutine")));
