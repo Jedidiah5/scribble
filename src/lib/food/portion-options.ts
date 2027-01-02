@@ -9,9 +9,11 @@ import { fetchPortionsForUser } from "./portions";
 import type { FoodPortion, FoodSummary } from "./types";
 
 const PACK_ID = "pack:";
+/** A usual size for this kind of product, when the pack does not say. */
+const KIND_ID = "kind:";
 const LOOKUP_MS = 2000;
 
-const checkedKey = (foodId: string) => `packSize:${foodId}`;
+const checkedKey = (foodId: string) => `packSize2:${foodId}`;
 
 /** Keeps what the pack says on this phone, and notes that the pack was checked. */
 export async function savePackPortions(
@@ -20,7 +22,7 @@ export async function savePackPortions(
 ): Promise<void> {
   for (const portion of portions) {
     await saveLocalPortion({
-      id: `${PACK_ID}${foodId}:${portion.unit}`,
+      id: `${portion.from === "pack" ? PACK_ID : KIND_ID}${foodId}:${portion.unit}`,
       foodId,
       ownerId: null,
       unit_name: portion.unit,
@@ -101,12 +103,15 @@ export async function fetchPortionOptions(
     }));
   const own = known.filter((portion) => portion.calibrated);
   const tables = known
-    .filter((portion) => !portion.calibrated && !portion.id.startsWith(PACK_ID))
+    .filter((portion) => !portion.calibrated && !/^(pack|kind):/.test(portion.id))
     .sort(clearestFirst);
   const onePiece = pack.filter((portion) => portion.unit_name !== "pack");
   const wholePack = pack.filter((portion) => portion.unit_name === "pack");
   // The pack already says how to count it, so there is no need to guess.
-  const typical = onePiece.length > 0 || tables.length > 0 ? [] : guess(food);
+  const kind: FoodPortion[] = saved
+    .filter((row) => row.id.startsWith(KIND_ID))
+    .map((row) => ({ id: row.id, unit_name: row.unit_name, grams: row.grams, calibrated: false, from: "typical" }));
+  const typical = onePiece.length > 0 || tables.length > 0 ? [] : [...guess(food), ...kind];
 
   const byUnit = new Map<string, FoodPortion>();
   for (const portion of [...own, ...onePiece, ...tables, ...typical, ...wholePack]) {

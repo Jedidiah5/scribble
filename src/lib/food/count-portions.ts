@@ -11,6 +11,9 @@ export type CountPortion = {
 
 type Rule = [words: string, unit: string, grams: number];
 
+/** The pack says two are 20 g, half the size of most cookies. */
+const MARYLAND_G = 10;
+
 /** Names are matched on whole words, and the last match in the name wins. */
 const RULES: Rule[] = [
   // Bread and bakery
@@ -33,6 +36,7 @@ const RULES: Rule[] = [
   // Biscuits and snacks
   ["biscuit digestive bourbon shortbread custard-cream hobnob rich-tea oreo", "biscuit", 14],
   ["cookie", "cookie", 20],
+  ["maryland-double maryland-choc maryland-chocolate maryland-cookie", "cookie", MARYLAND_G],
   ["cracker cream-cracker ryvita crispbread", "cracker", 9],
   ["rice-cake corn-cake", "rice cake", 9],
   ["oatcake", "oatcake", 10],
@@ -97,6 +101,7 @@ export function typicalPortion(name: string): CountPortion | null {
       }
     }
   }
+  if (best?.rule[1] === "cookie" && head.startsWith(" maryland ")) return { unit: "cookie", grams: MARYLAND_G, from: "typical" };
   return best ? { unit: best.rule[1], grams: best.rule[2], from: "typical" } : null;
 }
 
@@ -153,6 +158,8 @@ const MAX_PACK_GRAMS = 1000;
 /** Everything a pack says about counting: one biscuit, and the whole pack when it is small. */
 export function packPortions(pack: {
   name: string;
+  /** What kind of product it is, such as "en:chocolate-chip-cookies", widest first. */
+  categories?: string[];
   servingSize?: string | null;
   servingGrams?: number | null;
   packGrams?: number | null;
@@ -160,9 +167,11 @@ export function packPortions(pack: {
   const out: CountPortion[] = [];
   const one = packPortion(pack.servingSize, pack.servingGrams);
   if (one) out.push(one);
+  const named = typicalPortion(pack.name);
+  const kind = named ? null : portionFromCategories(pack.categories ?? []);
   const whole = pack.packGrams ?? 0;
   if (whole > 0 && whole <= MAX_PACK_GRAMS && whole !== one?.grams) {
-    const typical = typicalPortion(pack.name);
+    const typical = named ?? kind;
     const single =
       !one &&
       typical &&
@@ -172,7 +181,19 @@ export function packPortions(pack: {
     const unit = !single ? "pack" : typical.unit === "can" && whole >= 450 ? "bottle" : typical.unit;
     out.push({ unit, grams: whole, from: "pack" });
   }
+  // The name never says "cookie", but its category does.
+  if (kind && !out.some((portion) => portion.unit !== "pack")) out.unshift(kind);
   return out;
+}
+
+function portionFromCategories(categories: string[]): CountPortion | null {
+  for (const tag of [...categories].reverse()) {
+    // "biscuits-and-cakes" could be either.
+    if (!tag.startsWith("en:") || tag.includes("-and-")) continue;
+    const portion = typicalPortion(tag.slice(3));
+    if (portion) return portion;
+  }
+  return null;
 }
 
 /** "slice" → "slices", "sandwich" → "sandwiches", "can" → "cans". */

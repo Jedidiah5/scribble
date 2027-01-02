@@ -11,6 +11,7 @@ import { macrosForGrams } from "./macros";
 import { computeRecipePer100, isOilIngredient } from "./recipe";
 import { fetchRecipeIngredients } from "./save-recipe";
 import { foodLogInputSchema, type FoodLogInput } from "./schemas";
+import { foodName } from "./product-name";
 import type { FoodLogRow, FoodSummary, Meal } from "./types";
 import { ensureServerFood } from "./server-catalog";
 
@@ -61,7 +62,7 @@ async function loadFood(
     }
     return {
       id: data.id,
-      name: data.name,
+      name: foodName(data),
       brand: data.brand,
       aliases: data.aliases ?? [],
       region: data.region,
@@ -330,7 +331,7 @@ export async function fetchDayLogs(
   const { data, error } = await supabase
     .from("food_logs")
     .select(
-      "id, date, meal, food_id, grams, portion_label, kcal, protein, carbs, fat, updated_at, foods(name, confidence)",
+      "id, date, meal, food_id, grams, portion_label, kcal, protein, carbs, fat, updated_at, foods(name, confidence, source)",
     )
     .eq("user_id", user.id)
     .eq("date", date)
@@ -343,10 +344,11 @@ export async function fetchDayLogs(
 
   const logs: FoodLogRow[] = (data ?? []).map((row) => {
     const foodsJoin = row.foods as
-      | { name: string; confidence: string }
-      | { name: string; confidence: string }[]
+      | { name: string; confidence: string; source: string }
+      | { name: string; confidence: string; source: string }[]
       | null;
-    const foods = Array.isArray(foodsJoin) ? foodsJoin[0] ?? null : foodsJoin;
+    const joined = Array.isArray(foodsJoin) ? foodsJoin[0] ?? null : foodsJoin;
+    const foods = joined && { name: foodName(joined), confidence: joined.confidence };
 
     void cacheFoodLog({
       id: row.id,

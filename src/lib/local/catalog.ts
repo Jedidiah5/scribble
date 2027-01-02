@@ -8,6 +8,7 @@ import {
   type LocalRecipeIngredientRow,
 } from "@/lib/db/dexie";
 import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
+import { foodName } from "@/lib/food/product-name";
 import type { FoodPortion, FoodSummary } from "@/lib/food/types";
 import type { RecipeIngredientLine } from "@/lib/food/recipe";
 import type { ExerciseSummary } from "@/lib/train/types";
@@ -25,7 +26,7 @@ const EXERCISE_SEED_KEY = "localExerciseCatalog";
 function foodFromRow(row: LocalFoodRow): FoodSummary {
   return {
     id: row.id,
-    name: row.name,
+    name: foodName(row),
     brand: row.brand,
     aliases: row.aliases,
     region: row.region,

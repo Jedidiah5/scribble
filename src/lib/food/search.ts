@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/database";
+import { foodName } from "./product-name";
 import { findOnServer, mergeWithCatalog, shippedHits } from "./server-catalog";
 import type { FoodSummary } from "./types";
 
@@ -24,7 +25,7 @@ function mapFood(row: {
 }): KnownFood {
   return {
     id: row.id,
-    name: row.name,
+    name: foodName(row),
     brand: row.brand,
     aliases: row.aliases ?? [],
     region: row.region,
