@@ -13,7 +13,7 @@ import type { RecipeIngredientLine } from "@/lib/food/recipe";
 import type { ExerciseSummary } from "@/lib/train/types";
 import { readCountry } from "@/lib/profile/country";
 import type { CatalogFood, CatalogPortion } from "./catalog-data";
-import { homeRegions, listsFor, loadCountryList } from "./country-foods";
+import { homeRegions, listOf, listsFor, loadCountryList } from "./country-foods";
 import countryVersions from "./data/country-versions.json";
 import catalog from "./data/version.json";
 import { rankLocalFoods } from "./search-rank";
@@ -105,6 +105,21 @@ async function seedCountryFoods(): Promise<void> {
       await markSeeded(key);
     });
   }
+}
+
+/** Keep one food from another country's list, so it can be logged without an account. */
+export async function keepCountryFood(id: string): Promise<void> {
+  const list = listOf(id);
+  if (!list) return;
+  const db = getDb();
+  if (await db.localFoods.get(id)) return;
+  const { foods, portions } = await loadCountryList(list);
+  const food = foods.find((row) => row.id === id);
+  if (!food) return;
+  await db.transaction("rw", db.localFoods, db.localPortions, async () => {
+    await db.localFoods.put(toFoodRow(food));
+    await db.localPortions.bulkPut(portions.filter((row) => row.foodId === id).map(toPortionRow));
+  });
 }
 
 async function seedLocalFoods(): Promise<void> {

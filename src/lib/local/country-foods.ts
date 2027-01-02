@@ -12,8 +12,12 @@ const LISTS: Partial<Record<Country, CountryList[]>> = { US: ["us"], CA: ["ca", 
 export const listsFor = (country: Country): CountryList[] => LISTS[country] ?? [];
 
 /** Whose foods come first, best first. */
-const HOME: Partial<Record<Country, string[]>> = { US: ["US"], CA: ["CA", "US"] };
+const HOME: Partial<Record<Country, string[]>> = { NG: ["NG"], UK: ["UK"], US: ["US"], CA: ["CA", "US"] };
 export const homeRegions = (country: Country): string[] => HOME[country] ?? [];
+
+/** The lists someone does not have, for when they type a food from there. */
+export const listsElsewhere = (country: Country): CountryList[] =>
+  (["us", "ca"] as const).filter((list) => !listsFor(country).includes(list));
 
 const KINDS = {
   us: { digit: "1", region: "US", source: "usda", ref: "usda:" },

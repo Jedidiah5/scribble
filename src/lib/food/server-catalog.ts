@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import type { CatalogFood } from "@/lib/local/catalog-data";
-import { homeRegions, listOf, listsFor, loadCountryList } from "@/lib/local/country-foods";
+import { homeRegions, listOf, listsElsewhere, listsFor, loadCountryList } from "@/lib/local/country-foods";
 import { rankLocalFoods } from "@/lib/local/search-rank";
 import { readCountry } from "@/lib/profile/country";
 import { tryCreateClient } from "@/lib/supabase/client";
@@ -92,6 +92,15 @@ export function mergeWithCatalog(
 
 export async function shippedHits(query: string, limit: number): Promise<CatalogFood[]> {
   return rankLocalFoods((await shippedFoods()).flat(), query, homeRegions(readCountry())).slice(0, limit);
+}
+
+/**
+ * Foods from the lists other countries get, so "poutine" works in London too.
+ * Only fetched when the foods from home are not enough.
+ */
+export async function hitsElsewhere(query: string, limit: number): Promise<CatalogFood[]> {
+  const lists = await Promise.all(listsElsewhere(readCountry()).map((list) => loadCountryList(list)));
+  return rankLocalFoods(lists.flatMap((list) => list.foods), query, ["US", "CA"]).slice(0, limit);
 }
 
 /** Which of these shipped foods the server has, by where they came from. */

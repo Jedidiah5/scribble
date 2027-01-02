@@ -109,11 +109,25 @@ function homeFirst(a: RankableFood, b: RankableFood, home: string[]): number {
   if (home.length === 0) return 0;
   const place = (food: RankableFood) => (home.indexOf(food.region ?? "") + 1 || home.length + 1);
   const gap = place(a) - place(b);
+  // Nigerian and British foods share one list with names made for it, so there
+  // a finished dish still beats an ingredient from home.
+  if (!hasOwnList(home)) return compareDish(a, b) || gap;
   return gap || (place(a) <= home.length ? a.name.length - b.name.length : 0);
 }
 
+const hasOwnList = (home: string[]) => home.some((region) => region !== "NG" && region !== "UK");
+
+const compareDish = (a: RankableFood, b: RankableFood) =>
+  Number(b.is_recipe ?? false) - Number(a.is_recipe ?? false);
+
 function compare(a: RankableFood, b: RankableFood): number {
-  return Number(b.is_recipe ?? false) - Number(a.is_recipe ?? false) || a.name.localeCompare(b.name);
+  return compareDish(a, b) || a.name.localeCompare(b.name);
+}
+
+/** True when a name or alias starts with what they typed, so it is probably the food they mean. */
+export function isCloseMatch(food: RankableFood, query: string): boolean {
+  const q = plain(query);
+  return q !== "" && scoreFood(food, q, wordKey(q).split(" "), everydayFood(q)?.food) <= 5;
 }
 
 /**
@@ -131,7 +145,7 @@ export function rankLocalFoods<T extends RankableFood>(
   }
   const words = wordKey(q).split(" ");
   // These are British names, so they only help where British foods come first.
-  const usual = home.length === 0 ? everydayFood(q)?.food : undefined;
+  const usual = !hasOwnList(home) ? everydayFood(q)?.food : undefined;
   const hits = foods
     .map((food) => ({ food, score: scoreFood(food, q, words, usual) }))
     .filter((row) => row.score < 99)
