@@ -27,6 +27,7 @@ const UNIT_WORDS: Record<string, string> = {
   glass: "glass",
   glasse: "glass",
   piece: "piece",
+  platter: "platter",
   plate: "plate",
   scoop: "scoop",
   slice: "slice",

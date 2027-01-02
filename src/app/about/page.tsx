@@ -45,9 +45,22 @@ export default function AboutPage() {
             for UK generic foods, including the on-device Local Mode library.
           </li>
           <li>
-            <strong>USDA FoodData Central</strong> — generic US foods via the
-            “Search online” button when local search has no good match (server
-            route only; results are cached after you pick one).
+            <strong>USDA FoodData Central</strong> — the FNDDS 2021–2023 foods
+            shown to people in the US and Canada, and generic US foods found
+            online for everyone else.
+          </li>
+          <li>
+            <strong>Canadian Nutrient File, Health Canada, 2026</strong> —
+            Canadian foods. Contains information licensed under the{" "}
+            <a
+              href="https://open.canada.ca/en/open-government-licence-canada"
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open Government Licence – Canada
+            </a>
+            .
           </li>
           <li>
             <strong>Talk to Fit 3D exercises</strong> — lift demos and the Train

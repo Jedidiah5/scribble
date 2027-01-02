@@ -55,7 +55,7 @@ export async function ensurePackPortions(
 }
 
 /** Measures that say little about how the food is served, so they are offered last. */
-const VAGUE = ["serving spoon", "cooking spoon", "cup", "handful", "tablespoon", "teaspoon", "derica", "serving"];
+const VAGUE = ["serving spoon", "cooking spoon", "cup", "handful", "tablespoon", "teaspoon", "derica", "fl oz", "oz", "serving"];
 
 /** Whole things and plates first: a wrap or a piece is easier to picture than a cup. */
 const clearestFirst = (a: FoodPortion, b: FoodPortion) =>

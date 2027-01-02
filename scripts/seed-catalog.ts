@@ -52,7 +52,7 @@ async function main() {
 
   const done = new Map<string, string>();
   for (const [i, food] of foods.entries()) {
-    await syncCatalogFood(admin, catalogFood(food.id)!, done);
+    await syncCatalogFood(admin, (await catalogFood(food.id))!, done);
     if ((i + 1) % 25 === 0) console.log(`${i + 1}/${foods.length}`);
   }
   console.log(`Done. ${foods.length} foods are up to date.`);

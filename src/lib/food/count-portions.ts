@@ -178,6 +178,7 @@ export function packPortions(pack: {
 /** "slice" → "slices", "sandwich" → "sandwiches", "can" → "cans". */
 export function plural(unit: string, count: number): string {
   if (count === 1 || (count > 0 && count < 1)) return unit;
+  if (/^(fl )?oz$/.test(unit)) return unit;
   if (/(ch|sh|s|x)$/.test(unit)) return `${unit}es`;
   if (/[^aeiou]y$/.test(unit)) return `${unit.slice(0, -1)}ies`;
   return `${unit}s`;

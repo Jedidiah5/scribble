@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { AdminLiveMetrics } from "@/components/admin/AdminLiveMetrics";
+import { AdminPlaces } from "@/components/admin/AdminPlaces";
+import { loadAdminPlaces } from "@/lib/admin/load-places";
 import { loadAdminLiveTotals } from "@/lib/admin/load-totals";
 import { getServerAppUser, getServerProfile } from "@/lib/auth/app-user-server";
 
@@ -21,7 +23,7 @@ async function AdminContent() {
     redirect("/today");
   }
 
-  const result = await loadAdminLiveTotals();
+  const [result, places] = await Promise.all([loadAdminLiveTotals(), loadAdminPlaces()]);
   const initialUpdatedAt = new Date().toISOString();
 
   return (
@@ -41,6 +43,8 @@ async function AdminContent() {
         initialError={result.ok ? null : result.error}
         initialUpdatedAt={initialUpdatedAt}
       />
+
+      <AdminPlaces places={places} />
 
       <Link
         href="/today"

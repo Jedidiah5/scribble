@@ -5,6 +5,7 @@ export type RankableFood = {
   aliases: string[];
   /** Finished dishes come before ingredients that match equally well. */
   is_recipe?: boolean;
+  region?: string;
 };
 
 type Keys = {
@@ -20,6 +21,8 @@ type Keys = {
 const plain = (text: string) =>
   text
     .toLowerCase()
+    // iPhones type a curly one.
+    .replace(/[’‘]/g, "'")
     .replace(/[-&/]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -101,22 +104,52 @@ function misspelled<T extends RankableFood>(foods: T[], query: string): T[] {
     .map((row) => row.food);
 }
 
-function compare(a: RankableFood, b: RankableFood): number {
-  return Number(b.is_recipe ?? false) - Number(a.is_recipe ?? false) || a.name.localeCompare(b.name);
+/** Foods from where they live come first, and among those the plainest name. */
+function homeFirst(a: RankableFood, b: RankableFood, home: string[]): number {
+  if (home.length === 0) return 0;
+  const place = (food: RankableFood) => (home.indexOf(food.region ?? "") + 1 || home.length + 1);
+  const gap = place(a) - place(b);
+  // Nigerian and British foods share one list with names made for it, so there
+  // a finished dish still beats an ingredient from home.
+  if (!hasOwnList(home)) return compareDish(a, b) || gap;
+  return gap || (place(a) <= home.length ? a.name.length - b.name.length : 0);
 }
 
-/** Rank foods so alias hits like “iyan” beat long lab names. */
-export function rankLocalFoods<T extends RankableFood>(foods: T[], query: string): T[] {
+const hasOwnList = (home: string[]) => home.some((region) => region !== "NG" && region !== "UK");
+
+const compareDish = (a: RankableFood, b: RankableFood) =>
+  Number(b.is_recipe ?? false) - Number(a.is_recipe ?? false);
+
+function compare(a: RankableFood, b: RankableFood): number {
+  return compareDish(a, b) || a.name.localeCompare(b.name);
+}
+
+/** True when a name or alias starts with what they typed, so it is probably the food they mean. */
+export function isCloseMatch(food: RankableFood, query: string): boolean {
+  const q = plain(query);
+  return q !== "" && scoreFood(food, q, wordKey(q).split(" "), everydayFood(q)?.food) <= 5;
+}
+
+/**
+ * Rank foods so alias hits like “iyan” beat long lab names. `home` is the
+ * regions to put first when foods fit equally well.
+ */
+export function rankLocalFoods<T extends RankableFood>(
+  foods: T[],
+  query: string,
+  home: string[] = [],
+): T[] {
   const q = plain(query);
   if (!q) {
     return [...foods].sort((a, b) => a.name.localeCompare(b.name));
   }
   const words = wordKey(q).split(" ");
-  const usual = everydayFood(q)?.food;
+  // These are British names, so they only help where British foods come first.
+  const usual = !hasOwnList(home) ? everydayFood(q)?.food : undefined;
   const hits = foods
     .map((food) => ({ food, score: scoreFood(food, q, words, usual) }))
     .filter((row) => row.score < 99)
-    .sort((a, b) => a.score - b.score || compare(a.food, b.food))
+    .sort((a, b) => a.score - b.score || homeFirst(a.food, b.food, home) || compare(a.food, b.food))
     .map((row) => row.food);
   return hits.length > 0 ? hits : misspelled(foods, q);
 }

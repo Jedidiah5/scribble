@@ -6,6 +6,7 @@ import {
   CATALOG_RECIPE_INGREDIENTS,
   type CatalogFood,
 } from "@/lib/local/catalog-data";
+import { listOf, loadCountryList } from "@/lib/local/country-foods";
 import type { Database } from "@/types/database";
 import { matchesCatalog } from "./server-catalog";
 
@@ -13,9 +14,14 @@ type Admin = SupabaseClient<Database>;
 
 const byId = new Map(CATALOG_FOODS.map((food) => [food.id, food]));
 
-export function catalogFood(id: string): CatalogFood | null {
-  return byId.get(id) ?? null;
+export async function catalogFood(id: string): Promise<CatalogFood | null> {
+  const list = listOf(id);
+  if (!list) return byId.get(id) ?? null;
+  return (await loadCountryList(list)).foods.find((food) => food.id === id) ?? null;
 }
+
+/** The database only knows these places. */
+const REGIONS = new Set(["NG", "UK", "US"]);
 
 async function findShared(admin: Admin, food: CatalogFood) {
   const { data, error } = await admin
@@ -52,7 +58,7 @@ export async function syncCatalogFood(
   const row = {
     name: food.name,
     aliases,
-    region: food.region,
+    region: REGIONS.has(food.region) ? food.region : "OTHER",
     confidence: food.confidence,
     kcal_per_100g: food.kcal_per_100g,
     protein_per_100g: food.protein_per_100g,
@@ -132,7 +138,9 @@ async function syncRecipe(
 }
 
 async function syncPortions(admin: Admin, food: CatalogFood, id: string): Promise<void> {
-  const wanted = CATALOG_PORTIONS.filter((portion) => portion.foodId === food.id);
+  const list = listOf(food.id);
+  const all = list ? (await loadCountryList(list)).portions : CATALOG_PORTIONS;
+  const wanted = all.filter((portion) => portion.foodId === food.id);
   if (wanted.length === 0) return;
   const { data, error } = await admin
     .from("food_portions")

@@ -12,6 +12,8 @@ export type VoiceAmount = {
 export type VoiceLookups = {
   search: (query: string, limit: number) => Promise<FoodSummary[]>;
   portions: (foodId: string) => Promise<FoodPortion[]>;
+  /** Regions whose foods win over the British everyday names. */
+  home?: string[];
 };
 
 const SHARED_SOURCES = new Set(["wafct", "cofid", "recipe", "usda", "off"]);
@@ -74,12 +76,13 @@ export async function findVoiceFoods(
   // A food the user made themselves beats our guess at what they meant.
   const own = all.find((food) => !SHARED_SOURCES.has(food.source) && distance(food, spoken) === 0);
   const usual = everyday && all.find((food) => food.name === everyday.food);
+  const local = all.find((food) => lookups.home?.includes(food.region) && distance(food, spoken) === 0);
   const ranked = all.sort((a, b) => distance(a, spoken) - distance(b, spoken));
   const close = ranked.filter((food) => {
     const have = wordKey([food.name, ...food.aliases].join(" ")).split(" ");
     return want.split(" ").some((word) => have.includes(word));
   });
-  const food = own ?? usual ?? close[0] ?? ranked[0] ?? null;
+  const food = own ?? local ?? usual ?? close[0] ?? ranked[0] ?? null;
   const suggestions = [...(food ? [food] : []), ...(close.length ? close : ranked).filter((f) => f !== food)];
   return { food, suggestions: suggestions.slice(0, 5) };
 }
@@ -107,8 +110,10 @@ export async function amountFor(
   const known = (unit: string) => portions.find((p) => p.unit_name.toLowerCase() === unit)?.grams;
 
   if (quantity.kind === "unknown") {
-    const own = known("serving");
-    if (own) return { grams: own, portionLabel: "1 serving", estimated: true };
+    for (const unit of ["serving", "platter"]) {
+      const own = known(unit);
+      if (own) return { grams: own, portionLabel: `1 ${unit}`, estimated: true };
+    }
     if (everyday) return { grams: everyday.serving, portionLabel: "1 serving", estimated: true };
     if (MEAL.test(food.name.toLowerCase())) {
       return { grams: 300, portionLabel: "1 serving", estimated: true };
@@ -118,7 +123,7 @@ export async function amountFor(
 
   const scale = quantity.count * (quantity.size === "large" ? 1.25 : quantity.size === "small" ? 0.75 : 1);
   const total = (grams: number) => Math.max(1, Math.round(grams * scale));
-  const measured = known(quantity.unit) ?? (quantity.unit === "each" ? known("piece") : undefined);
+  const measured = known(quantity.unit) ?? (quantity.unit === "each" ? (known("piece") ?? known("platter")) : undefined);
   if (measured) {
     return {
       grams: total(measured),
@@ -131,7 +136,7 @@ export async function amountFor(
     return { grams: total(typical), portionLabel: label(quantity, quantity.unit), estimated: true };
   }
   // No such unit for this food ("a wrap of egusi"): use its serving size.
-  const serving = known("serving") ?? everyday?.serving;
+  const serving = known("serving") ?? known("platter") ?? everyday?.serving;
   const small = /spoon|splash|handful|slice|scoop|rasher/.test(quantity.unit);
   if (serving && !small) {
     return { grams: total(serving), portionLabel: label(quantity, "serving"), estimated: true };
