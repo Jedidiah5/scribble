@@ -17,6 +17,7 @@ import { cmFromIn, kgFromLb, lbFromKg } from "@/lib/nutrition/units";
 import { GOAL_LABELS } from "@/lib/nutrition/gaining";
 import { INITIAL_DRAFT, type DraftState } from "@/lib/onboarding/defaults";
 import { isLocalModeActive } from "@/lib/auth/local-session-client";
+import { signOutHere } from "@/lib/auth/sign-out";
 import { saveLocalOnboardingProfile } from "@/lib/onboarding/save-local-profile";
 import { saveOnboardingProfile } from "@/lib/onboarding/save-profile";
 import type { OnboardingStep } from "@/lib/onboarding/schema";
@@ -119,6 +120,15 @@ export function OnboardingWizard() {
     setStep(n);
   };
 
+  const [leaving, setLeaving] = useState(false);
+  /** Back to the sign-in page. It only opens for people who are signed out. */
+  const leave = async () => {
+    setLeaving(true);
+    await signOutHere();
+    // A full load, so nothing remembers the account they left.
+    window.location.replace("/login");
+  };
+
   const finish = () => {
     if (!computed) {
       setError("Fill in the earlier steps so we can calculate targets.");
@@ -167,6 +177,9 @@ export function OnboardingWizard() {
         step={1}
         title="Name and goal"
         subtitle="A short setup so Scribble can greet you and set a daily target."
+        onBack={() => void leave()}
+        backLabel={leaving ? "Going back…" : "Back"}
+        backDisabled={leaving}
         onNext={() => {
           if (!draft.displayName?.trim()) {
             setError("Add a name to continue.");

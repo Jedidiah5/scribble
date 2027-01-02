@@ -10,6 +10,8 @@ type Props = {
   subtitle?: string;
   children: React.ReactNode;
   onBack?: () => void;
+  backLabel?: string;
+  backDisabled?: boolean;
   onNext?: () => void;
   nextLabel?: string;
   nextDisabled?: boolean;
@@ -22,6 +24,8 @@ export function StepChrome({
   subtitle,
   children,
   onBack,
+  backLabel = "Back",
+  backDisabled,
   onNext,
   nextLabel = "Continue",
   nextDisabled,
@@ -59,9 +63,10 @@ export function StepChrome({
           <button
             type="button"
             onClick={onBack}
-            className="btn-quiet min-h-14 flex-1 rounded-full px-4 text-base font-semibold"
+            disabled={backDisabled}
+            className="btn-quiet min-h-14 flex-1 rounded-full px-4 text-base font-semibold disabled:opacity-60"
           >
-            Back
+            {backLabel}
           </button>
         ) : (
           <div className="flex-1" />
