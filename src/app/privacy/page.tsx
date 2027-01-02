@@ -13,7 +13,7 @@ const CONTACT = "jedidiahonotu@gmail.com";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="29 December 2026">
+    <LegalPage title="Privacy Policy" updated="2 January 2027">
       <p>
         This policy explains what Scribble collects, where it is stored, and
         the choices you have. Scribble is a free, open-source fitness PWA for
@@ -77,6 +77,12 @@ export default function PrivacyPage() {
             signed in, and standard hosting logs such as IP address and
             browser type that Vercel processes to run the site.
           </li>
+          <li>
+            <strong>Visit counts:</strong> which page was opened, the site
+            you came from, your country, and your device and browser type.
+            This sets no cookies, and never includes your name, your email,
+            or anything you log or search for.
+          </li>
         </ul>
         <p>
           Food, workout, measurement, and step logs can reveal information
@@ -114,7 +120,7 @@ export default function PrivacyPage() {
             apply to that step.
           </li>
           <li>
-            <strong>Vercel</strong> hosts the website.
+            <strong>Vercel</strong> hosts the website and counts visits to it.
           </li>
           <li>
             <strong>Resend</strong> delivers account emails (confirmation and

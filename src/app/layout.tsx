@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
+import { VisitCounter } from "@/components/analytics/VisitCounter";
 import { SerwistProvider } from "@/components/pwa/SerwistProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://getscribble.fit"),
   title: "Scribble",
-  description: "Eat. Lift. Scribble.",
+  description: "Eat. Lift. Scribble. Track your food and your gym in one free app.",
+  openGraph: {
+    type: "website",
+    siteName: "Scribble",
+    title: "Scribble: food and gym in one free app",
+    description:
+      "Log Nigerian and UK food, get a workout plan, and see how to do every move.",
+  },
+  twitter: { card: "summary_large_image" },
   applicationName: "Scribble",
   icons: {
     icon: [
@@ -51,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SerwistProvider>
           <div className="flex min-h-full flex-1 flex-col">{children}</div>
         </SerwistProvider>
+        <VisitCounter />
       </body>
     </html>
   );
