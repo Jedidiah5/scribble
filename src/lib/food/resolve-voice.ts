@@ -2,6 +2,8 @@
 
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import { searchLocalFoods } from "@/lib/local/catalog";
+import { homeRegions } from "@/lib/local/country-foods";
+import { readCountry } from "@/lib/profile/country";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { amountFor, findVoiceFoods, type VoiceLookups } from "./match-voice";
 import { parseVoiceTranscript, type VoiceSegment } from "./parse-voice";
@@ -25,6 +27,7 @@ function lookupsFor(userId: string): VoiceLookups {
     search: (query, limit) =>
       supabase ? searchFoods(supabase, userId, query, limit) : searchLocalFoods(query, limit),
     portions: fetchPortionsForUser,
+    home: homeRegions(readCountry()),
   };
 }
 

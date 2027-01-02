@@ -11,6 +11,10 @@ import { EXERCISE_SEEDS } from "../../../supabase/seed/exercises";
 import type { FoodPortion, FoodSummary } from "@/lib/food/types";
 import type { RecipeIngredientLine } from "@/lib/food/recipe";
 import type { ExerciseSummary } from "@/lib/train/types";
+import { readCountry } from "@/lib/profile/country";
+import type { CatalogFood, CatalogPortion } from "./catalog-data";
+import { homeRegions, listsFor, loadCountryList } from "./country-foods";
+import countryVersions from "./data/country-versions.json";
 import catalog from "./data/version.json";
 import { rankLocalFoods } from "./search-rank";
 
@@ -59,6 +63,50 @@ async function isSeeded(key: string): Promise<boolean> {
   return row != null;
 }
 
+const toFoodRow = (food: CatalogFood): LocalFoodRow => ({
+  id: food.id,
+  ownerId: null,
+  name: food.name,
+  brand: food.brand,
+  aliases: food.aliases,
+  region: food.region,
+  source: food.source,
+  confidence: food.confidence,
+  kcal_per_100g: food.kcal_per_100g,
+  protein_per_100g: food.protein_per_100g,
+  carbs_per_100g: food.carbs_per_100g,
+  fat_per_100g: food.fat_per_100g,
+  fibre_per_100g: food.fibre_per_100g,
+  is_recipe: food.is_recipe,
+  cooked_yield_g: food.cooked_yield_g,
+  barcode: null,
+  source_ref: food.source_ref,
+});
+
+const toPortionRow = (portion: CatalogPortion): LocalPortionRow => ({
+  id: portion.id,
+  foodId: portion.foodId,
+  ownerId: null,
+  unit_name: portion.unit_name,
+  grams: portion.grams,
+  calibrated: portion.calibrated,
+});
+
+/** The extra foods for where they live. Kept if they move, so old entries still open. */
+async function seedCountryFoods(): Promise<void> {
+  const db = getDb();
+  for (const list of listsFor(readCountry())) {
+    const key = `localFoodCatalog:${list}:${countryVersions[list]}`;
+    if (await isSeeded(key)) continue;
+    const { foods, portions } = await loadCountryList(list);
+    await db.transaction("rw", db.localFoods, db.localPortions, db.syncMeta, async () => {
+      await db.localFoods.bulkPut(foods.map(toFoodRow));
+      await db.localPortions.bulkPut(portions.map(toPortionRow));
+      await markSeeded(key);
+    });
+  }
+}
+
 async function seedLocalFoods(): Promise<void> {
   const db = getDb();
   if ((await isSeeded(FOOD_SEED_KEY)) && (await db.localFoods.count()) > 0) return;
@@ -67,25 +115,7 @@ async function seedLocalFoods(): Promise<void> {
   const { CATALOG_FOODS, CATALOG_PORTIONS, CATALOG_RECIPE_INGREDIENTS } =
     await import("./catalog-data");
 
-  const foodRows: LocalFoodRow[] = CATALOG_FOODS.map((food) => ({
-    id: food.id,
-    ownerId: null,
-    name: food.name,
-    brand: food.brand,
-    aliases: food.aliases,
-    region: food.region,
-    source: food.source,
-    confidence: food.confidence,
-    kcal_per_100g: food.kcal_per_100g,
-    protein_per_100g: food.protein_per_100g,
-    carbs_per_100g: food.carbs_per_100g,
-    fat_per_100g: food.fat_per_100g,
-    fibre_per_100g: food.fibre_per_100g,
-    is_recipe: food.is_recipe,
-    cooked_yield_g: food.cooked_yield_g,
-    barcode: null,
-    source_ref: food.source_ref,
-  }));
+  const foodRows = CATALOG_FOODS.map(toFoodRow);
 
   const ingredientRows: LocalRecipeIngredientRow[] =
     CATALOG_RECIPE_INGREDIENTS.map((line, index) => ({
@@ -96,14 +126,7 @@ async function seedLocalFoods(): Promise<void> {
       role: line.role,
     }));
 
-  const portionRows: LocalPortionRow[] = CATALOG_PORTIONS.map((portion) => ({
-    id: portion.id,
-    foodId: portion.foodId,
-    ownerId: null,
-    unit_name: portion.unit_name,
-    grams: portion.grams,
-    calibrated: portion.calibrated,
-  }));
+  const portionRows = CATALOG_PORTIONS.map(toPortionRow);
 
   await db.transaction(
     "rw",
@@ -134,7 +157,10 @@ let foodSeedLock: Promise<void> | null = null;
 
 /** Store the shipped food library on the device, again whenever it changes. */
 export async function ensureLocalFoods(): Promise<void> {
-  foodSeedLock ??= seedLocalFoods().finally(() => {
+  foodSeedLock ??= seedLocalFoods()
+    // Without a connection the main list still works. It tries again next time.
+    .then(() => seedCountryFoods().catch((err) => console.info("Country foods not stored yet", err)))
+    .finally(() => {
     foodSeedLock = null;
   });
   await foodSeedLock;
@@ -291,7 +317,7 @@ export async function searchLocalFoods(
   const rows = await getDb().localFoods.toArray();
   const q = query.trim();
   if (!q) return [];
-  return rankLocalFoods(rows, q).slice(0, limit).map(foodFromRow);
+  return rankLocalFoods(rows, q, homeRegions(readCountry())).slice(0, limit).map(foodFromRow);
 }
 
 export async function listLocalRecipeIngredients(

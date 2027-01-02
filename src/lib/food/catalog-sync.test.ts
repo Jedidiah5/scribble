@@ -75,8 +75,8 @@ describe("putting shipped foods on the server", () => {
     assert.equal(db.tables.foods!.find((row) => row.id === "old-id")!.name, "Nigerian stew");
   });
 
-  it("only knows foods that ship with the app", () => {
-    assert.equal(catalogFood("00000000-0000-4000-8000-000000000000"), null);
+  it("only knows foods that ship with the app", async () => {
+    assert.equal(await catalogFood("00000000-0000-4000-8000-000000000000"), null);
   });
 });
 

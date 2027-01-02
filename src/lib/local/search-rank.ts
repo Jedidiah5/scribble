@@ -5,6 +5,7 @@ export type RankableFood = {
   aliases: string[];
   /** Finished dishes come before ingredients that match equally well. */
   is_recipe?: boolean;
+  region?: string;
 };
 
 type Keys = {
@@ -20,6 +21,8 @@ type Keys = {
 const plain = (text: string) =>
   text
     .toLowerCase()
+    // iPhones type a curly one.
+    .replace(/[’‘]/g, "'")
     .replace(/[-&/]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -101,22 +104,38 @@ function misspelled<T extends RankableFood>(foods: T[], query: string): T[] {
     .map((row) => row.food);
 }
 
+/** Foods from where they live come first, and among those the plainest name. */
+function homeFirst(a: RankableFood, b: RankableFood, home: string[]): number {
+  if (home.length === 0) return 0;
+  const place = (food: RankableFood) => (home.indexOf(food.region ?? "") + 1 || home.length + 1);
+  const gap = place(a) - place(b);
+  return gap || (place(a) <= home.length ? a.name.length - b.name.length : 0);
+}
+
 function compare(a: RankableFood, b: RankableFood): number {
   return Number(b.is_recipe ?? false) - Number(a.is_recipe ?? false) || a.name.localeCompare(b.name);
 }
 
-/** Rank foods so alias hits like “iyan” beat long lab names. */
-export function rankLocalFoods<T extends RankableFood>(foods: T[], query: string): T[] {
+/**
+ * Rank foods so alias hits like “iyan” beat long lab names. `home` is the
+ * regions to put first when foods fit equally well.
+ */
+export function rankLocalFoods<T extends RankableFood>(
+  foods: T[],
+  query: string,
+  home: string[] = [],
+): T[] {
   const q = plain(query);
   if (!q) {
     return [...foods].sort((a, b) => a.name.localeCompare(b.name));
   }
   const words = wordKey(q).split(" ");
-  const usual = everydayFood(q)?.food;
+  // These are British names, so they only help where British foods come first.
+  const usual = home.length === 0 ? everydayFood(q)?.food : undefined;
   const hits = foods
     .map((food) => ({ food, score: scoreFood(food, q, words, usual) }))
     .filter((row) => row.score < 99)
-    .sort((a, b) => a.score - b.score || compare(a.food, b.food))
+    .sort((a, b) => a.score - b.score || homeFirst(a.food, b.food, home) || compare(a.food, b.food))
     .map((row) => row.food);
   return hits.length > 0 ? hits : misspelled(foods, q);
 }

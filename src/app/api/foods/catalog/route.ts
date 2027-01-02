@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  const food = parsed.success ? catalogFood(parsed.data.id) : null;
+  const food = parsed.success ? await catalogFood(parsed.data.id) : null;
   if (!food) return NextResponse.json({ error: "Unknown food" }, { status: 404 });
 
   try {
