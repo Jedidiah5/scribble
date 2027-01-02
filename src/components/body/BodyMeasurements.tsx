@@ -42,14 +42,15 @@ function formatNum(n: number) {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
 
-const KIND_OPTIONS = MEASUREMENT_KINDS.map((id) => ({
+const KIND_OPTIONS = MEASUREMENT_KINDS.filter((id) => id !== "weight").map((id) => ({
   id,
   label: id === "body_fat" ? "Fat %" : KIND_META[id].label,
 }));
 
-export function BodyMeasurements({ units }: { units: string }) {
+/** One thing at a time: weight on its own, or the tape-measure ones together. */
+export function BodyMeasurements({ units, show }: { units: string; show: "weight" | "sizes" }) {
   const imperial = units === "imperial";
-  const [kind, setKind] = useState<MeasurementKind>("weight");
+  const [kind, setKind] = useState<MeasurementKind>(show === "weight" ? "weight" : KIND_OPTIONS[0]!.id);
   const [date, setDate] = useState(todayISO);
   const [value, setValue] = useState("");
   const [rows, setRows] = useState<BodyMeasurement[]>([]);
@@ -133,13 +134,14 @@ export function BodyMeasurements({ units }: { units: string }) {
     });
   }
 
+  const latest = kindRows.at(-1);
   const recent = [...kindRows].reverse().slice(0, 12);
 
   return (
     <section className="surface p-5">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="min-w-0 text-xl font-bold tracking-tight text-ink">Body</h2>
-        {weightAvg7d != null ? (
+        <h2 className="min-w-0 text-2xl font-bold tracking-[-0.035em] text-ink">{show === "weight" ? "Weight" : "Measurements"}</h2>
+        {show === "weight" && weightAvg7d != null ? (
           <p className="min-w-0 text-right text-sm tabular-nums text-muted">
             7-day average{" "}
             <span className="font-semibold text-ink">
@@ -150,6 +152,7 @@ export function BodyMeasurements({ units }: { units: string }) {
         ) : null}
       </div>
 
+{show === "sizes" ? (
       <Segmented
         label="Measurement"
         options={KIND_OPTIONS}
@@ -158,40 +161,42 @@ export function BodyMeasurements({ units }: { units: string }) {
         onCard
         className="mt-4"
       />
+) : null}
 
-      <div className="mt-4">
-        <Sparkline values={chartValues} labels={chartLabels} />
-      </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <label className="flex min-w-0 flex-col gap-1 font-sans text-sm text-muted">
-            Date
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="field min-h-12 w-full min-w-0 rounded-2xl px-4"
-            />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 font-sans text-sm text-muted">
-            {meta.label} ({unitLabel})
-            <input
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              className="field min-h-12 w-full min-w-0 rounded-2xl px-4 tabular-nums"
-              placeholder={`e.g. ${kind === "weight" ? (imperial ? "176" : "80") : "…"}`}
-            />
-          </label>
+      {kindRows.length > 1 ? (
+        <div className="mt-4">
+          <Sparkline values={chartValues} labels={chartLabels} />
         </div>
+      ) : null}
+
+      <label className="mt-4 flex items-baseline justify-center gap-2 rounded-[1.375rem] bg-fill focus-within:ring-2 focus-within:ring-ink">
+        <span className="sr-only">{meta.label}</span>
+        <input
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value.replace(",", "."))}
+          placeholder={latest ? formatNum(displayValue(kind, latest.value, imperial)) : kind === "weight" ? (imperial ? "176" : "80") : "0"}
+          className="ring-parent h-[72px] w-32 bg-transparent text-right text-4xl font-bold tracking-[-0.04em] tabular-nums text-ink placeholder:text-[#a5a5ab]"
+        />
+        <span aria-hidden="true" className="w-20 text-lg font-medium text-muted">{unitLabel}</span>
+      </label>
+      <label className="mt-2 flex min-h-12 items-center justify-between gap-3 text-[15px] text-muted">
+        Date
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="field min-h-11 rounded-full px-4 !text-[15px] font-medium text-ink"
+        />
+      </label>
 
         <button
           type="button"
           onClick={onSave}
           disabled={pending}
-          className="mt-4 min-h-12 w-full rounded-full bg-ink px-3 text-[15px] font-semibold text-card disabled:opacity-60"
+          className="mt-3 min-h-14 w-full rounded-full bg-ink px-3 text-base font-semibold text-card disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save"}
         </button>
