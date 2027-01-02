@@ -17,6 +17,8 @@ const DEMO_MUSCLE_TO_GROUP: Record<string, MuscleMapGroup> = {
   triceps: "triceps",
   forearms: "forearms",
   core: "core",
+  obliques: "core",
+  abductors: "glutes",
   quads: "quads",
   adductors: "quads",
   hamstrings: "hamstrings",
