@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import type { CatalogFood } from "@/lib/local/catalog-data";
+import { homeRegions, listOf, listsElsewhere, listsFor, loadCountryList } from "@/lib/local/country-foods";
 import { rankLocalFoods } from "@/lib/local/search-rank";
+import { readCountry } from "@/lib/profile/country";
 import { tryCreateClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import type { FoodPortion, FoodSummary } from "./types";
@@ -16,8 +18,25 @@ const refKey = (food: { source: string; source_ref?: string | null }) =>
 /** Over a megabyte, so it is fetched on the first search, not with the page. */
 const loadShipped = () => import("@/lib/local/catalog-data");
 
-/** Fetch the list early, so the first search does not wait for it. */
-export const preloadShipped = () => loadShipped().catch(() => null);
+/** The list everyone has, and the one for where they live. */
+async function shippedFoods(): Promise<CatalogFood[][]> {
+  const lists = listsFor(readCountry());
+  const [main, ...extra] = await Promise.all([
+    loadShipped().then((catalog) => catalog.CATALOG_FOODS),
+    // Without a connection the main list still works.
+    ...lists.map((list) => loadCountryList(list).then((found) => found.foods).catch(() => [])),
+  ]);
+  return [main, ...extra];
+}
+
+/** Fetch the lists early, so the first search does not wait for them. */
+export const preloadShipped = () => shippedFoods().catch(() => null);
+
+async function shippedFood(id: string): Promise<CatalogFood | undefined> {
+  const list = listOf(id);
+  const foods = list ? (await loadCountryList(list)).foods : (await loadShipped()).CATALOG_FOODS;
+  return foods.find((food) => food.id === id);
+}
 
 /** True when the server's row already says what the app ships. */
 export function matchesCatalog(
@@ -65,15 +84,23 @@ export function mergeWithCatalog(
     return summary(food, row && matchesCatalog(row, food) ? row.id : food.id);
   });
   const others = found.filter((food) => !shippedRefs.has(refKey(food)));
-  const ranked = rankLocalFoods([...shipped, ...others], query);
+  const ranked = rankLocalFoods([...shipped, ...others], query, homeRegions(readCountry()));
   const seen = new Set(ranked.map((food) => food.id));
   // The server also forgives spelling, so keep its looser matches at the end.
   return [...ranked, ...others.filter((food) => !seen.has(food.id))].slice(0, limit);
 }
 
 export async function shippedHits(query: string, limit: number): Promise<CatalogFood[]> {
-  const { CATALOG_FOODS } = await loadShipped();
-  return rankLocalFoods(CATALOG_FOODS, query).slice(0, limit);
+  return rankLocalFoods((await shippedFoods()).flat(), query, homeRegions(readCountry())).slice(0, limit);
+}
+
+/**
+ * Foods from the lists other countries get, so "poutine" works in London too.
+ * Only fetched when the foods from home are not enough.
+ */
+export async function hitsElsewhere(query: string, limit: number): Promise<CatalogFood[]> {
+  const lists = await Promise.all(listsElsewhere(readCountry()).map((list) => loadCountryList(list)));
+  return rankLocalFoods(lists.flatMap((list) => list.foods), query, ["US", "CA"]).slice(0, limit);
 }
 
 /** Which of these shipped foods the server has, by where they came from. */
@@ -94,8 +121,7 @@ export async function findOnServer(supabase: Client, foods: CatalogFood[]) {
  * has, so a shipped food that is missing there is added first.
  */
 export async function ensureServerFood(supabase: Client, id: string): Promise<string> {
-  const { CATALOG_FOODS } = await loadShipped();
-  const food = CATALOG_FOODS.find((row) => row.id === id);
+  const food = await shippedFood(id);
   if (!food) return id;
   const row = (await findOnServer(supabase, [food])).find((r) => refKey(r) === refKey(food));
   if (row && matchesCatalog(row, food)) return row.id;
@@ -133,8 +159,9 @@ export function idToLog(id: string): Promise<string> {
 
 /** Usual sizes for a shipped food the server does not have yet. */
 export async function catalogPortions(foodId: string): Promise<FoodPortion[]> {
-  const { CATALOG_PORTIONS } = await loadShipped();
-  return CATALOG_PORTIONS.filter((portion) => portion.foodId === foodId).map(
+  const list = listOf(foodId);
+  const portions = list ? (await loadCountryList(list)).portions : (await loadShipped()).CATALOG_PORTIONS;
+  return portions.filter((portion) => portion.foodId === foodId).map(
     ({ id, unit_name, grams, calibrated }) => ({ id, unit_name, grams, calibrated }),
   );
 }

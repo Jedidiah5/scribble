@@ -613,6 +613,7 @@ export type Database = {
           activity_level: string | null
           birth_date: string | null
           carbs_g: number | null
+          country: string | null
           created_at: string
           deleted_at: string | null
           display_name: string | null
@@ -627,6 +628,7 @@ export type Database = {
           kcal_target: number | null
           pace_kg_week: number | null
           protein_g: number | null
+          region: string | null
           sex: string | null
           target_mode: string
           training_days: number | null
@@ -640,6 +642,7 @@ export type Database = {
           activity_level?: string | null
           birth_date?: string | null
           carbs_g?: number | null
+          country?: string | null
           created_at?: string
           deleted_at?: string | null
           display_name?: string | null
@@ -654,6 +657,7 @@ export type Database = {
           kcal_target?: number | null
           pace_kg_week?: number | null
           protein_g?: number | null
+          region?: string | null
           sex?: string | null
           target_mode?: string
           training_days?: number | null
@@ -666,6 +670,7 @@ export type Database = {
           activity_level?: string | null
           birth_date?: string | null
           carbs_g?: number | null
+          country?: string | null
           created_at?: string
           deleted_at?: string | null
           display_name?: string | null
@@ -680,6 +685,7 @@ export type Database = {
           kcal_target?: number | null
           pace_kg_week?: number | null
           protein_g?: number | null
+          region?: string | null
           sex?: string | null
           target_mode?: string
           training_days?: number | null
@@ -994,6 +1000,10 @@ export type Database = {
           total_workouts: number
           workouts_today: number
         }[]
+      }
+      admin_places: {
+        Args: Record<PropertyKey, never>
+        Returns: { country: string | null; region: string | null; people: number }[]
       }
       foods_aliases_text: { Args: { aliases: string[] }; Returns: string }
       search_foods: {

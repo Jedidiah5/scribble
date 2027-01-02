@@ -61,6 +61,13 @@ export default function PrivacyPage() {
             targets.
           </li>
           <li>
+            <strong>Where you live:</strong> if you have an account, your
+            country, and your state or region worked out from your internet
+            connection. Scribble shows foods from your country first and counts
+            how many people are in each place. It does not save your address,
+            your exact location, or your IP address with this.
+          </li>
+          <li>
             <strong>Logs you enter:</strong> foods and meals (calories and
             macros are copied at the time you log them), custom foods and
             recipes, workouts and sets, body measurements such as weight,

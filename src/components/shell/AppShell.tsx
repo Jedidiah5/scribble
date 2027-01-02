@@ -1,5 +1,6 @@
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { SyncBootstrap } from "@/components/pwa/SyncBootstrap";
+import { PlaceRecorder } from "@/components/me/PlaceRecorder";
 import { AppHeader } from "./AppHeader";
 import { TabBar } from "./TabBar";
 
@@ -13,6 +14,7 @@ export function AppShell({
   return (
     <div className="flex min-h-full flex-1 flex-col overflow-x-clip">
       <SyncBootstrap />
+      <PlaceRecorder />
       <AppHeader />
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-36 pt-1">
         {children}

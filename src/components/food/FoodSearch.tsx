@@ -5,9 +5,12 @@ import { useDeferredValue, useEffect, useState, useTransition } from "react";
 import { toggleFavourite } from "@/lib/food/favourites";
 import { canUseRemoteBackend } from "@/lib/auth/app-user";
 import {
+  keepCountryFood,
   listRecentLocalFoods,
   searchLocalFoods,
 } from "@/lib/local/catalog";
+import { listOf } from "@/lib/local/country-foods";
+import { isCloseMatch } from "@/lib/local/search-rank";
 import { tryCreateClient } from "@/lib/supabase/client";
 import {
   foodFromOff,
@@ -26,7 +29,7 @@ import {
   type KnownFood,
   type MyFoods,
 } from "@/lib/food/search";
-import { ensureServerFood, idToLog, preloadShipped } from "@/lib/food/server-catalog";
+import { ensureServerFood, hitsElsewhere, idToLog, preloadShipped } from "@/lib/food/server-catalog";
 import type { FoodSummary } from "@/lib/food/types";
 import type { UsdaMappedFood } from "@/lib/food/usda";
 import {
@@ -144,6 +147,8 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
   const shownCount = found.query === deferred.trim() ? found.foods.length : null;
   const needsUsda = shownCount != null && shownCount < ENOUGH;
   const ready = shownCount != null;
+  // Nothing from home fits, so an exact food from another country goes on top.
+  const missing = ready && !found.foods.some((food) => isCloseMatch(food, deferred));
   useEffect(() => {
     const q = deferred.trim();
     if (q.length < 2 || !ready) return;
@@ -158,7 +163,10 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
     const timer = setTimeout(() => {
       setLoading(true);
       const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
+      const elsewhere =
+        needsUsda || missing ? orNone(hitsElsewhere(q, missing ? SHOWN / 2 : ENOUGH)).then(add) : null;
       void Promise.all([
+        elsewhere,
         supabase ? orNone(searchServer(supabase, q)).then(add) : null,
         needsUsda
           ? fetchUsdaHits(q).then((items) =>
@@ -187,21 +195,23 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
       clearTimeout(timer);
       setLoading(false);
     };
-  }, [deferred, ready, needsUsda]);
+  }, [deferred, ready, needsUsda, missing]);
 
   const q = deferred.trim();
   const showBrowse = q.length < 2;
   // Until the new word has an answer, the last list stays up instead of flashing empty.
-  const results: SearchHit[] =
-    !showBrowse && online.query === found.query
-      ? mergeSearchFoods(addFoods<SearchHit>(found.foods, online.foods, SHOWN), [], SHOWN)
-      : found.foods;
+  const extra = !showBrowse && online.query === found.query ? online.foods : null;
+  const exact = extra && missing ? extra.filter((food) => listOf(food.id) && isCloseMatch(food, q)) : [];
+  const results: SearchHit[] = extra
+    ? mergeSearchFoods(addFoods<SearchHit>([...exact, ...found.foods], extra, SHOWN), [], SHOWN)
+    : found.foods;
 
   const star = (foodId: string) => {
     startFav(async () => {
       const supabase = canUseRemoteBackend() ? tryCreateClient() : null;
       let result: Awaited<ReturnType<typeof toggleFavourite>>;
       try {
+        if (!supabase) await keepCountryFood(foodId);
         const id = supabase ? await ensureServerFood(supabase, foodId) : foodId;
         result = await toggleFavourite(id);
       } catch (err) {
@@ -222,6 +232,7 @@ export function FoodSearch({ userId, startQuery = "", onSelect, onCreateManual }
 
   const pick = async (food: SearchHit) => {
     if (!food.pending) {
+      if (!canUseRemoteBackend()) await keepCountryFood(food.id).catch(() => null);
       // Saving waits for this if it has to. Choosing the amount does not.
       idToLog(food.id).catch((err: unknown) => console.info("Could not add food yet", err));
       onSelect(food);
